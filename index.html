@@ -16,8 +16,12 @@
 <link rel="apple-touch-icon" href="icons/selo2-apple-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
 <style>
+.solic-sel { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: stretch; }
+.solic-sel > label { display: grid; place-items: center; cursor: pointer; }
+.solic-sel input { width: 22px; height: 22px; accent-color: var(--brand); }
+.solic-sel > .row { padding-left: 4px; min-width: 0; }
 /* Layout: app de uma coluna para celular — faixa verde no topo, lista no meio, navegação fixa embaixo. */
 :root {
   --bg: #f2f5f3;

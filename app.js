@@ -1,1 +1,4983 @@
-"use strict";const CFG=window.APP_CONFIG||{},DEMO="function"==typeof window.DEMO_API,APP_VERSION="1.8.7",MIN_SERVER="1.8.6",$=(a,t=document)=>t.querySelector(a),$$=(a,t=document)=>Array.from(t.querySelectorAll(a)),esc=a=>String(null==a?"":a).replace(/[&<>"']/g,a=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[a])),BRL=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}),NUM=new Intl.NumberFormat("pt-BR"),money=a=>BRL.format(+a||0),moneyShort=a=>(a=+a||0,Math.abs(a)>=1e6?"R$ "+(a/1e6).toLocaleString("pt-BR",{maximumFractionDigits:2})+" mi":Math.abs(a)>=1e4?"R$ "+(a/1e3).toLocaleString("pt-BR",{maximumFractionDigits:1})+" mil":BRL.format(a)),kShort=a=>(a=+a||0)>=1e6?(a/1e6).toLocaleString("pt-BR",{maximumFractionDigits:1})+"mi":a>=1e3?(a/1e3).toLocaleString("pt-BR",{maximumFractionDigits:a>=1e4?0:1})+"k":String(Math.round(a)),int=a=>NUM.format(Math.round(+a||0)),pad=a=>String(a).padStart(2,"0"),ymdOf=a=>a.getFullYear()+"-"+pad(a.getMonth()+1)+"-"+pad(a.getDate()),today=()=>ymdOf(new Date),ontem=()=>{const a=new Date;return a.setDate(a.getDate()-1),ymdOf(a)},isMaster=()=>!(!S.user||"Master"!==S.user.perfil),isConsulta=()=>!(!S.user||"Consulta"!==S.user.perfil),veAnalises=()=>isMaster()||isConsulta(),inicioPerfil=()=>isConsulta()?"painel":"rota",verLt=(a,t)=>{const e=String(a||"0").split(".").map(Number),s=String(t).split(".").map(Number);for(let a=0;a<3;a++)if((e[a]||0)!==(s[a]||0))return(e[a]||0)<(s[a]||0);return!1},nowStr=()=>{const a=new Date;return ymdOf(a)+" "+pad(a.getHours())+":"+pad(a.getMinutes())+":"+pad(a.getSeconds())},dBR=a=>a?a.slice(8,10)+"/"+a.slice(5,7)+"/"+a.slice(0,4):"",dShort=a=>a?a.slice(8,10)+"/"+a.slice(5,7):"",dtBR=a=>a?dBR(a.slice(0,10))+(a.length>10?" "+a.slice(11,16):""):"",MESES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"],DOW=["domingo","segunda","terça","quarta","quinta","sexta","sábado"],mesNome=a=>MESES[+a.slice(5,7)-1]+" "+a.slice(0,4),daysIn=a=>new Date(+a.slice(0,4),+a.slice(5,7),0).getDate(),addMonth=(a,t)=>{const e=new Date(+a.slice(0,4),+a.slice(5,7)-1+t,1);return e.getFullYear()+"-"+pad(e.getMonth()+1)},diaLongo=a=>{const t=new Date(+a.slice(0,4),+a.slice(5,7)-1,+a.slice(8,10));return DOW[t.getDay()]+", "+t.getDate()+" de "+MESES[t.getMonth()]},uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(4))).map(a=>a.toString(16).padStart(2,"0")).join(""),norm=a=>String(a||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase(),initials=a=>String(a||"?").replace(/[^\p{L}\p{N} ]/gu," ").trim().split(/\s+/).slice(0,2).map(a=>a[0]).join("").toUpperCase()||"?",HUES=[160,200,25,280,340,45,120,230,0,185],hueOf=a=>{let t=0;for(const e of String(a))t=31*t+e.charCodeAt(0)>>>0;return HUES[t%HUES.length]},ICON={back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>',search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',sync:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',cloudOff:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 2 20 20"/><path d="M5.8 5.8A6 6 0 0 0 6.5 17H17m3.6-1.2A4.5 4.5 0 0 0 17.5 9h-1A7 7 0 0 0 9.4 4.3"/></svg>',store:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 4.5 4h15L21 9.5"/><path d="M3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8"/><path d="M10 20v-5h4v5"/></svg>',hist:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>',chart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',dollar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2v20M17 6.5C17 4.6 14.8 4 12 4S7 5 7 7.5s2.5 3 5 3.5 5.5 1 5.5 3.7S15 19.5 12 19.5s-5.5-.8-5.5-3"/></svg>',edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',note:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>',check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',left:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',right:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>',plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>',cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',route:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></svg>',mall:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l1 13H5Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>'},KV=(()=>{let a=null;const t={};function e(){return a||(a=new Promise((a,t)=>{try{const e=indexedDB.open("auditoria-vendas",1);e.onupgradeneeded=()=>e.result.createObjectStore("kv"),e.onsuccess=()=>a(e.result),e.onerror=()=>t(e.error)}catch(a){t(a)}}).catch(()=>null)),a}return{get:async function(a){const s=await e();return s?new Promise(e=>{try{const o=s.transaction("kv").objectStore("kv").get(a);o.onsuccess=()=>e(o.result),o.onerror=()=>e(t[a])}catch(s){e(t[a])}}):t[a]},set:async function(a,s){t[a]=s;const o=await e();if(o)return new Promise(t=>{try{const e=o.transaction("kv","readwrite");e.objectStore("kv").put(s,a),e.oncomplete=()=>t(),e.onerror=()=>t()}catch(a){t()}})}}})(),COLMAP={VendaId:"id",HoraRegistro:"hora",Data:"data",Auditor:"auditor",Contrato:"contrato",Loja:"loja","Nome Fantasia":"nome",ABL:"abl",Piso:"piso",Tipo:"tipo",Categoria:"categoria",Segmento:"segmento",Vendas:"vendas",Ticket:"ticket",Responsavel:"resp",Assinatura:"assin",Email:"email",Vendas1:"v1",Vendas2:"v2",Vendas3:"v3"},S={apiUrl:"",user:null,data:null,vmap:new Map,queue:[],logos:{},lojaFetched:new Set,mesFetched:new Set,lastSync:0,syncing:!1,syncErr:"",ver:0,stack:[{v:"lojas",p:{}}],ui:{filtro:"todas",piso:"",ordem:"luc",busca:"",inativas:!1,ref:"",histTab:"vendas",histMes:"",histAud:"",histBusca:"",painelMes:"",rankBy:"vendas",buscaAberta:!1},installEvt:null,fotos:{},audList:null,auditoresLogin:[]};function rowsToVendas(a,t){const e=a.map(a=>COLMAP[a]||a);return t.map(a=>{const t={};return e.forEach((e,s)=>{t[e]=a[s]}),t})}async function persist(){await KV.set("state",{apiUrl:S.apiUrl,user:S.user,data:S.data,queue:S.queue,lastSync:S.lastSync,ui:{filtro:S.ui.filtro,ordem:S.ui.ordem,piso:S.ui.piso,inativas:S.ui.inativas}})}async function persistLogos(){await KV.set("logos",S.logos)}async function api(a,t={},e={}){const s=Object.assign({action:a},t);let o;if(!1!==e.auth&&S.user&&(s.auth=S.user.token?{id:S.user.id,token:S.user.token}:{id:S.user.id,nome:S.user.nome,senha:S.user.senha}),DEMO)await new Promise(a=>setTimeout(a,120)),o=window.DEMO_API(JSON.stringify(s));else{if(!S.apiUrl)throw Object.assign(new Error("Endereço do servidor não configurado"),{config:!0});let a;try{a=await fetch(S.apiUrl,{method:"POST",body:JSON.stringify(s),headers:{"Content-Type":"text/plain;charset=utf-8"},redirect:"follow"})}catch(a){throw Object.assign(new Error("Sem conexão com o servidor"),{network:!0})}try{o=await a.json()}catch(a){throw Object.assign(new Error('Resposta inválida do servidor. Confira se o App da Web foi publicado com acesso "Qualquer pessoa".'),{network:!0})}}if(!o.ok){const a=new Error(String(o.error||"Erro no servidor").replace(/^(AUTH|DUPLICADO|PERMISSAO|BLOQUEADO):\s*/,""));throw a.server=!0,/^(AUTH|BLOQUEADO)/.test(o.error)&&(a.auth=!0),/^BLOQUEADO/.test(o.error)&&(a.bloq=!0),/^DUPLICADO/.test(o.error)&&(a.dup=!0),a}return o}function applyBootstrap(a){const t=rowsToVendas(a.cols,a.vendas);for(const[t,e]of S.vmap)e.data>=a.corte&&S.vmap.delete(t);t.forEach(a=>S.vmap.set(a.id,a)),S.data=Object.assign({},a,{vendas:t,solicitacoes:a.solicitacoes||[]}),S.serverOld=verLt(a.version,"1.8.6"),a.me&&S.user&&a.me.perfil!==S.user.perfil&&(S.user.perfil=a.me.perfil),S.user&&"Master"===S.user.perfil&&a.auditores&&(S.loginTodos=a.auditores.filter(a=>!1!==a.ativo).map(a=>({id:a.id,nome:a.nome,foto:a.foto,perfil:a.perfil})),KV.set("loginTodos",S.loginTodos)),S.ver++}function rebuildFromData(){S.vmap=new Map,S.data&&S.data.vendas&&S.data.vendas.forEach(a=>S.vmap.set(a.id,a)),S.ver++}let mergedCache={ver:-1,qlen:-1,list:[],byId:new Map};function merged(){const a=S.queue.length+":"+S.queue.map(a=>a.qid+(a.error||"")).join(",");if(mergedCache.ver===S.ver&&mergedCache.qlen===a)return mergedCache;const t=new Map(S.vmap);for(const a of S.queue)if("venda"===a.type){const e=t.get(a.venda.VendaId)||{},s=lojaById(a.venda.Loja)||{};t.set(a.venda.VendaId,Object.assign({},e,{id:a.venda.VendaId,data:a.venda.Data,loja:a.venda.Loja,vendas:+a.venda.Vendas,ticket:+a.venda.Ticket,v1:null!=a.venda.Vendas1?+a.venda.Vendas1:e.v1,v2:null!=a.venda.Vendas2?+a.venda.Vendas2:e.v2,v3:null!=a.venda.Vendas3?+a.venda.Vendas3:e.v3,resp:a.venda.Responsavel,hora:e.hora||a.hora,auditor:e.auditor||S.user&&S.user.nome,nome:s.NomeFantasia,contrato:s.Contrato,abl:s.ABL,piso:s.Piso,tipo:s.Tipo,categoria:s.Categoria,segmento:s.Segmento,assin:e.assin||"",email:e.email||"",_pending:!0,_error:a.error||"",_sig:a.assinatura||e._sig}))}else"excluirVenda"===a.type&&t.delete(a.id);const e=Array.from(t.values()),s=new Map;for(const a of e)s.set(a.loja+"|"+a.data,a);return mergedCache={ver:S.ver,qlen:a,list:e,byId:t,byLojaData:s},mergedCache}function motivosAll(){const a=S.data&&S.data.motivos||[],t=S.queue.filter(a=>"motivo"===a.type).map(a=>Object.assign({},a.motivo,{auditor:S.user&&S.user.id,_pending:!0,_error:a.error||""}));return a.concat(t)}function solicAll(){const a=S.data&&S.data.solicitacoes||[],t=S.queue.filter(a=>"solic"===a.type).map(a=>Object.assign({},a.solic,{Solicitante:S.user&&S.user.nome,Status:"Pendente",_pending:!0,_error:a.error||""}));return a.concat(t)}function solicPendente(a){return solicAll().find(t=>t.VendaId===a&&"Pendente"===t.Status)}const resolvendo=a=>(S.resolvendo||{})[a],solicAberta=a=>"Pendente"===a.Status&&!(resolvendo(a.id_solicitacao)&&!resolvendo(a.id_solicitacao).erro);function lojas(){return S.data&&S.data.lojas||[]}function lojaById(a){const t=S.queue.filter(t=>"loja"===t.type&&t.loja.IdLoja===a).pop();return t?t.loja:lojas().find(t=>t.IdLoja===a)}function lojasAll(){const a=lojas().slice();for(const t of S.queue){if("loja"!==t.type)continue;const e=a.findIndex(a=>a.IdLoja===t.loja.IdLoja);e>=0?a[e]=Object.assign({},a[e],t.loja,{_pending:!0}):a.push(Object.assign({},t.loja,{_pending:!0}))}return a}function audNome(a){if(!a)return"";const t=(S.data&&S.data.auditores||[]).find(t=>t.id===a);return t?t.nome:a}function enqueue(a){a.qid=uid(),a.at=Date.now(),S.queue.push(a),S.ver++,persist(),sync({full:!1})}let syncTimer=null;async function sync({full:a=!0,quiet:t=!0,forcar:e=!1}={}){if(S.user)if(S.syncing)S.syncAgain=S.syncAgain||a;else{if(!DEMO&&!navigator.onLine)return S.syncErr="Sem internet",void updateChrome();S.syncing=!0,updateChrome();try{await garantirChave();const s=S.queue.slice().filter(a=>!a.error||a.retry);for(let a=0;a<s.length;a++){const e=s[a];if(S.queue.some(a=>a.qid===e.qid)){if("venda"===e.type&&!S.semLote){const o=[e];for(;o.length<10&&s[a+1]&&"venda"===s[a+1].type;)o.push(s[++a]);if(o.length>1){if(await enviarLote(o,t))continue;a-=o.length-1}}try{await pushItem(e),S.queue=S.queue.filter(a=>a.qid!==e.qid),S.ver++,updateChrome()}catch(a){if(a.auth)throw a;if(!a.server)throw a;e.error=a.message,e.retry=!1,S.ver++,t||toast(a.message)}}}if(await persist(),a){const a=await api("bootstrap",!e&&S.data&&S.data.rev?{rev:S.data.rev}:{forcar:!0});a.semMudanca||applyBootstrap(a),S.lastSync=Date.now()}S.syncErr=""}catch(a){if(S.syncErr=a.message,a.auth)return toast(a.message||"Seu acesso expirou. Entre novamente."),logout(!0);t||toast(a.message)}finally{if(S.syncing=!1,await persist(),refresh(),loadLogos(),loadFotos(),veAnalises()&&loadAnal(),void 0!==S.syncAgain){const a=S.syncAgain;S.syncAgain=void 0,sync({full:a})}}}}async function enviarLote(a,t){let e;try{e=await api("salvarVendas",{itens:a.map(a=>({qid:a.qid,venda:a.venda,assinatura:a.assinatura||void 0}))})}catch(a){if(a.server&&/desconhecida/i.test(a.message))return S.semLote=!0,!1;throw a}const s=[];return(e.itens||[]).forEach(t=>{const o=a.find(a=>a.qid===t.qid);if(o)if(t.ok){if(t.row){const a=rowsToVendas(e.cols,[t.row])[0];S.vmap.set(a.id,a),S.data&&upsertRecent(a)}S.queue=S.queue.filter(a=>a.qid!==o.qid)}else o.error=String(t.error||"Erro no servidor").replace(/^(AUTH|DUPLICADO|PERMISSAO|BLOQUEADO):\s*/,""),o.retry=!1,s.push(o.error)}),S.ver++,updateChrome(),persist(),s.length&&!t&&toast(1===s.length?s[0]:s.length+" vendas não foram aceitas. Veja a fila em Conta."),!0}async function pushItem(a){if("venda"===a.type){const t=await api("salvarVenda",{venda:a.venda,assinatura:a.assinatura||void 0});if(t.row){const a=rowsToVendas(t.cols,[t.row])[0];S.vmap.set(a.id,a),S.data&&upsertRecent(a)}}else if("excluirVenda"===a.type)await api("excluirVenda",{id:a.id}),S.vmap.delete(a.id),S.data&&(S.data.vendas=S.data.vendas.filter(t=>t.id!==a.id));else if("motivo"===a.type){const t=await api("salvarMotivo",{motivo:a.motivo});S.data&&(S.data.motivos=S.data.motivos.concat([t.motivo]))}else if("solic"===a.type){const t=await api("solicitar",{solic:a.solic});S.data&&t.solicitacao&&(S.data.solicitacoes=(S.data.solicitacoes||[]).filter(a=>a.id_solicitacao!==t.solicitacao.id_solicitacao).concat([t.solicitacao]))}else if("cnpj"===a.type){const t=await api("salvarCnpj",{id:a.id,cnpj:a.cnpj});if(S.data&&t.loja){const a=S.data.lojas.findIndex(a=>a.IdLoja===t.loja.IdLoja);a>=0&&(S.data.lojas[a]=t.loja)}}else if("loja"===a.type){const t=await api("salvarLoja",{loja:a.loja,logo:a.logo||void 0});if(S.data&&t.loja){const e=S.data.lojas.findIndex(a=>a.IdLoja===t.loja.IdLoja);e>=0?S.data.lojas[e]=t.loja:S.data.lojas.push(t.loja),a.logo&&(S.logos[t.loja.IdLoja]={path:t.loja.Logo,data:a.logo},persistLogos())}}}function upsertRecent(a){const t=S.data.vendas.findIndex(t=>t.id===a.id);a.data>=S.data.corte&&(t>=0?S.data.vendas[t]=a:S.data.vendas.push(a));const e=S.data.stats[a.loja]||(S.data.stats[a.loja]={ultima:"",total:0});t<0&&e.total++,a.hora>e.ultima&&(e.ultima=a.hora)}let logosBusy=!1;async function loadLogos(){if(logosBusy||!S.user||!DEMO&&!navigator.onLine)return;const a=lojasAll().filter(a=>{const t=S.logos[a.IdLoja];return a.Logo&&(!t||t.path!==a.Logo||!t.data&&Date.now()-(t.at||0)>18e5)}).map(a=>a.IdLoja);if(a.length){logosBusy=!0;try{for(let t=0;t<a.length;t+=10){const e=await api("logos",{ids:a.slice(t,t+10)});Object.keys(e.logos).forEach(a=>{S.logos[a]=Object.assign({},e.logos[a],{at:Date.now()})}),await persistLogos(),refresh(!0)}}catch(a){}logosBusy=!1}}async function ensureLoja(a){if(!S.lojaFetched.has(a)&&(DEMO||navigator.onLine)){S.lojaFetched.add(a);try{const t=await api("vendas",{loja:a});rowsToVendas(t.cols,t.rows).forEach(a=>S.vmap.set(a.id,a)),S.ver++,refresh()}catch(t){S.lojaFetched.delete(a)}}}async function ensureMes(a){if(!(!S.data||a+"-01">=S.data.corte||S.mesFetched.has(a)||!DEMO&&!navigator.onLine)){S.mesFetched.add(a),S.loadingMes=a,refresh();try{const t=await api("vendas",{de:a+"-01",ate:a+"-"+pad(daysIn(a))});rowsToVendas(t.cols,t.rows).forEach(a=>S.vmap.set(a.id,a)),S.ver++}catch(t){S.mesFetched.delete(a),toast("Não foi possível carregar "+mesNome(a))}S.loadingMes="",refresh()}}let refreshT=null,histOk=!0;function cur(){return S.stack[S.stack.length-1]}function go(a,t={}){clearTimeout(refreshT),S.stack.push({v:a,p:t});try{history.pushState({d:S.stack.length},"")}catch(a){histOk=!1}render(),window.scrollTo(0,0)}function replace(a,t={}){clearTimeout(refreshT),S.stack[S.stack.length-1]={v:a,p:t},render(),window.scrollTo(0,0)}function back(){if(!(S.stack.length<=1)){if(histOk)try{return void history.back()}catch(a){}S.stack.pop(),render()}}function tab(a){const t=S.stack.length-1;if(S.stack=[{v:a,p:{}}],t>0&&histOk)try{history.go(-t)}catch(a){}render(),window.scrollTo(0,0)}window.addEventListener("popstate",()=>{S.stack.length>1&&(S.stack.pop(),render())});let toastT=null;function toast(a){const t=$("#toast");t.textContent=a,t.hidden=!1,clearTimeout(toastT),toastT=setTimeout(()=>{t.hidden=!0},3200)}const SELO=(a,t=4)=>`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="34" fill="none" stroke="${a}" stroke-width="${t}"/><path d="M32 55 Q39 47 46 46.5 Q50 46.3 51.5 43 Q54 37 55 29 Q56 23 58.5 23 Q61 23 61 29 Q61 45 63 54 Q63.7 57.2 64.3 59.1" fill="none" stroke="${a}" stroke-width="${t}" stroke-linecap="round" stroke-linejoin="round"/><path d="M29 67 Q47 56 71 60" fill="none" stroke="${a}" stroke-width="${t}" stroke-linecap="round"/></svg>`,SHOP_LOGO=window.SHOP_LOGO||"icons/shopping-logo.png";function temaAtual(){try{return localStorage.getItem("tema")||"auto"}catch(a){return S.temaMem||"auto"}}function aplicarTema(a){const t=document.documentElement;"light"===a||"dark"===a?t.setAttribute("data-theme",a):t.removeAttribute("data-theme");const e="dark"===a||"light"!==a&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches,s=document.querySelector('meta[name="theme-color"]');s&&s.setAttribute("content",e?"#11392f":"#17705c")}function setTema(a){S.temaMem=a;try{"auto"===a?localStorage.removeItem("tema"):localStorage.setItem("tema",a)}catch(a){}aplicarTema(a)}const CFG_PADRAO={rota_dias:30,pts_prazo:10,pts_atraso_curto:5,pts_atraso_longo:2,pts_motivo:3,pts_correcao:-5,pts_exclusao:-10,pts_sequencia:5,pts_conquista:20,desafio_titulo:"",desafio_tipo:"prazo",desafio_meta:90,desafio_ate:"",div_limite:5,mapa_vendas_verm:3e4,mapa_vendas_verde:8e4,mapa_m2_verm:600,mapa_m2_verde:1500,mapa_cresc_verm:0,mapa_cresc_verde:10,mapa_div_verde:2,mapa_div_verm:5,abl_total:0,cto_limite:12,aviso_dias:10},cfg=a=>S.data&&S.data.config&&a in S.data.config?S.data.config[a]:CFG_PADRAO[a];function janelaAtraso(){let a=Math.max(1,Math.min(60,Math.round(+cfg("rota_dias")||30)));return S.data&&S.data.corte&&(a=Math.min(a,diasEntre(today(),S.data.corte))),Math.max(1,a)}const ehEventual=a=>!!a&&"Eventual"===a.Operacao;function periodosDe(a){return a&&a.Periodos?String(a.Periodos).split(";").map(a=>a.split("..")).filter(a=>/^\d{4}-\d{2}-\d{2}$/.test(a[0])).map(a=>[a[0],a[1]||""]):a&&a.Inicio?[[a.Inicio,a.Fim||""]]:[]}const diaSemanaDe=a=>new Date(+a.slice(0,4),+a.slice(5,7)-1,+a.slice(8,10)).getDay(),diasSemanaDe=a=>a&&a.DiasSemana?String(a.DiasSemana).split(",").filter(a=>/^[0-6]$/.test(a)).map(Number):[],noPeriodo=(a,t)=>periodosDe(a).some(([a,e])=>t>=a&&(!e||t<=e));function lojaEsperada(a,t){if(!a||"Inativo"===a["Situação"])return!1;if(!ehEventual(a))return!0;if(!noPeriodo(a,t))return!1;const e=diasSemanaDe(a);return!e.length||e.includes(diaSemanaDe(t.slice(0,10)))}const NOMES_DIA=["dom","seg","ter","qua","qui","sex","sáb"];function perEstado(a){if(!S.ui.perEd||S.ui.perEd.id!==a.IdLoja){const t=periodosDe(a);S.ui.perEd={id:a.IdLoja,rows:t.length?t.map(a=>a.slice()):[["",""]],dias:diasSemanaDe(a)}}return S.ui.perEd}function editorPeriodos(a){const t=perEstado(a),e=esc(a.IdLoja),s=JSON.stringify([t.rows.filter(a=>a[0]||a[1]),t.dias.slice().sort()])!==JSON.stringify([periodosDe(a),diasSemanaDe(a).slice().sort()]);return`<span class="muted" style="font-size:12.5px">A eventual só conta como pendente nos dias em que opera: dentro dos períodos abaixo e, se marcar, só nos dias da semana escolhidos.</span>\n    <div style="display:grid;gap:6px">${t.rows.map((a,s)=>`<div class="per-linha">\n      <label class="field" style="gap:2px;margin:0"><span style="font-size:12px;font-weight:700">${t.rows.length>1?"Período "+(s+1)+": de":"De"}</span><input class="input" type="date" data-per="${s}" data-k="0" data-id="${e}" value="${esc(a[0])}" ></label>\n      <label class="field" style="gap:2px;margin:0"><span style="font-size:12px;font-weight:700">até</span><input class="input" type="date" data-per="${s}" data-k="1" data-id="${e}" value="${esc(a[1])}" ></label>\n      <button class="btn" data-act="perDel" data-id="${e}" data-i="${s}" aria-label="Tirar este período" style="min-height:42px;padding:6px 8px">${ICON.x}</button></div>`).join("")}\n      <button class="btn" data-act="perAdd" data-id="${e}" style="min-height:38px;justify-self:start">${ICON.plus}Outro período</button>\n      <span class="muted" style="font-size:12px">"até" em branco = continua operando (só no último período).</span></div>\n    <div style="display:grid;gap:6px"><b style="font-size:13px">Abre só nestes dias da semana</b>\n      <div class="dias-sem">${[1,2,3,4,5,6,0].map(a=>`<button type="button" data-act="perDia" data-id="${e}" data-d="${a}" aria-pressed="${t.dias.includes(a)}">${NOMES_DIA[a]}</button>`).join("")}</div>\n      <span class="muted" style="font-size:12px">${t.dias.length?diasSemanaTxt({DiasSemana:t.dias.join(",")})+" dentro dos períodos":"Nenhum marcado = todos os dias dos períodos."}</span></div>\n    <div style="display:grid;grid-template-columns:${s?"minmax(0,1fr) minmax(0,1.4fr)":"minmax(0,1fr)"};gap:8px">${s?'<button class="btn" data-act="perDesfazer">Desfazer</button>':""}<button class="btn ${s?"primary":""}" data-act="salvarPeriodo" data-id="${e}" ${s?"":"disabled"}>${ICON.check}${s?"Salvar datas":"Datas salvas"}</button></div>`}function diasSemanaTxt(a){const t=diasSemanaDe(a);if(!t.length)return"";const e=[1,2,3,4,5,6,0].filter(a=>t.includes(a)).map(a=>NOMES_DIA[a]);return"só "+(e.length>1?e.slice(0,-1).join(", ")+" e "+e[e.length-1]:e[0])}function periodoTxt(a,t){if(!ehEventual(a))return"";const e=periodosDe(a);if(!e.length)return"sem período definido";const s=([a,t])=>t?a===t?dShort(a):`${dShort(a)} a ${dShort(t)}`:`desde ${dShort(a)}`;let o;if(1===e.length)o="opera "+(e[0][1]?"de ":"")+s(e[0]);else if(t||e.length<=2)o="opera "+e.map(s).join(" e ");else{const a=today(),t=e.find(([t,e])=>!e||e>=a);o=`${e.length} períodos`+(t?` · ${t[0]<=a?"agora":"próximo"}: ${s(t)}`:" · já terminaram")}const n=diasSemanaTxt(a);return o+(n?" · "+n:"")}const naRota=a=>!(!a||"Inativo"===a["Situação"]||"Não"===a.Rota)&&(!ehEventual(a)||!(!a.Inicio||a.Inicio>ontem())&&(!a.Fim||a.Fim>=addDias(ontem(),-janelaAtraso()))),lojasRota=()=>lojasAll().filter(naRota);function diasEsperadosNoMes(a,t){if(!a||"Inativo"===a["Situação"])return 0;const e=daysIn(t);if(!ehEventual(a))return e;let s=0;for(let o=1;o<=e;o++)lojaEsperada(a,t+"-"+pad(o))&&s++;return s}const addDias=(a,t)=>{const e=new Date(a.slice(0,10)+"T12:00:00");return e.setDate(e.getDate()+t),ymdOf(e)},diasEntre=(a,t)=>Math.round((Date.parse(a.slice(0,10)+"T12:00:00Z")-Date.parse(t.slice(0,10)+"T12:00:00Z"))/864e5);function audInfo(a){const t=[S.data&&S.data.auditores||[],S.auditoresLogin||[],S.loginTodos||[],S.audList||[]];for(const e of t){const t=e.find(t=>t.nome===a||t.id===a);if(t)return t}return null}function audAvatar(a,t=38){const e=audInfo(a),s=e?e.nome:audNome(a)||"?",o=e&&e.foto&&S.fotos[e.foto],n=`width:${t}px;height:${t}px;border-radius:50%;font-size:${Math.round(.36*t)}px;flex:none;`;return o?`<span class="avatar" style="${n}"><img src="${o}" alt="" style="object-fit:cover"></span>`:`<span class="avatar" style="${n}background:hsl(${hueOf(s)} 42% 38%)">${esc(initials(s))}</span>`}let fotosBusy=!1;async function loadFotos(){if(fotosBusy||!DEMO&&!navigator.onLine)return;const a=new Set;if([S.data&&S.data.auditores||[],S.auditoresLogin||[],S.loginTodos||[],S.audList||[]].forEach(t=>t.forEach(t=>{t.foto&&!(t.foto in S.fotos)&&a.add(t.foto)})),a.size){fotosBusy=!0;try{const t=await api("fotosAuditores",{paths:Array.from(a)},{auth:!1});a.forEach(a=>{S.fotos[a]=t.fotos&&t.fotos[a]||""}),await KV.set("fotos",S.fotos);const e=$("#senha")?$("#senha").value:"";refresh(!0),e&&setTimeout(()=>{$("#senha")&&($("#senha").value=e)},300)}catch(a){}fotosBusy=!1}}async function checkUpdate(){if(!DEMO&&"https:"===location.protocol)try{const a=await fetch("version.json?t="+Date.now(),{cache:"no-store"}),t=await a.json();t.version&&verLt("1.8.7",t.version)&&(S.updateAvail=t.version,updateChrome(!0))}catch(a){}}async function doUpdate(){toast("Atualizando o app…");try{if("serviceWorker"in navigator){const a=await navigator.serviceWorker.getRegistrations();await Promise.all(a.map(a=>a.update().catch(()=>{})))}if(window.caches){const a=await caches.keys();await Promise.all(a.map(a=>caches.delete(a)))}}catch(a){}location.reload()}const PISO_ORD=a=>{const t=String(a||"").match(/^L(\d+)$/i);return t?+t[1]:50};function ordemRota(a,t){return PISO_ORD(a.Piso)-PISO_ORD(t.Piso)||String(a.Piso).localeCompare(String(t.Piso))||String(a.Luc).localeCompare(String(t.Luc),"pt-BR",{numeric:!0})}function diasAtrasados(a,t){const e=merged(),s=new Set(motivosAll().filter(t=>t.loja===a).map(a=>a.data.slice(0,10))),o=lojaById(a),n=[],i=new Date;for(let r=1;r<=t;r++){i.setDate(i.getDate()-1);const t=ymdOf(i);!lojaEsperada(o,t)||e.byLojaData.has(a+"|"+t)||s.has(t)||n.push(t)}return n.sort()}function lojasAtivas(){return lojasAll().filter(a=>"Inativo"!==a["Situação"])}function proximaPendente(a,t,e){if("dia"!==e){const t="atrasadas"===e&&S.ui.atrasoDias?Math.min(S.ui.atrasoDias,janelaAtraso()):janelaAtraso(),s=naRota(lojaById(a))?diasAtrasados(a,t):[],o=lojasRota().sort(ordemRota),n=o.map(a=>({l:a,d:diasAtrasados(a.IdLoja,t)})).filter(a=>a.d.length),i=n.reduce((a,t)=>a+t.d.length,0);if(s.length)return{loja:lojaById(a),data:s[0],resta:i,modo:e};if(!n.length)return{resta:0,modo:e};const r=o.findIndex(t=>t.IdLoja===a),l=n.find(a=>o.indexOf(a.l)>r)||n[0];return{loja:l.l,data:l.d[0],resta:i,modo:e}}const s=merged(),o=lojasRota().sort(ordemRota),n=new Set(motivosAll().filter(a=>a.data.slice(0,10)===t).map(a=>a.loja)),i=o.filter(a=>!s.byLojaData.has(a.IdLoja+"|"+t)&&!n.has(a.IdLoja));if(!i.length)return{resta:0,modo:e,data:t};const r=o.findIndex(t=>t.IdLoja===a);return{loja:i.find(a=>o.indexOf(a)>r)||i[0],data:t,resta:i.length,modo:e}}function foraDoPadrao(a,t,e,s){if(0===e)return{msg:"A venda está <b>zerada</b>. Confirme se a loja realmente não vendeu nada neste dia."};const o=new Date(t+"T12:00:00").getDay(),n=merged().list.filter(e=>e.loja===a&&e.id!==s&&e.data!==t&&+e.vendas>0).sort((a,t)=>t.data.localeCompare(a.data));let i,r=n.filter(a=>new Date(a.data+"T12:00:00").getDay()===o).slice(0,8);if(i=0===o?"nos últimos domingos":6===o?"nos últimos sábados":"nas últimas "+DOW[o]+"s-feiras",r.length<3&&(r=n.slice(0,20),i="nos últimos lançamentos"),r.length<3)return null;const l=r.map(a=>+a.vendas).sort((a,t)=>a-t),d=l.length%2?l[(l.length-1)/2]:(l[l.length/2-1]+l[l.length/2])/2;return e>5*d?{msg:`<b>${money(e)}</b> é ${Math.round(e/d)} vezes maior que o normal desta loja (cerca de <b>${money(d)}</b> ${i}). Confira se não sobrou um zero ou se a vírgula está certa.`}:e<.2*d?{msg:`<b>${money(e)}</b> está muito abaixo do normal desta loja (cerca de <b>${money(d)}</b> ${i}). Confira se não faltou um dígito.`}:null}function avatar(a,t){const e=a&&S.logos[a.IdLoja],s=t?` style="width:${t}px;height:${t}px"`:"";if(e&&e.data)return`<span class="avatar"${s}><img src="${e.data}" alt=""></span>`;const o=a?a.NomeFantasia:"?";return`<span class="avatar"${s} style="${t?`width:${t}px;height:${t}px;`:""}background:hsl(${hueOf(o)} 42% 38%)">${esc(initials(o))}</span>`}function topbar({title:a,sub:t="",backBtn:e=!1,actions:s="",search:o=""}){const n=cur();n&&"painel"===n.v&&n.p&&n.p.aba&&"home"!==n.p.aba&&(e=!0);const i=S.queue.length,r=S.syncing?" spin":"",l=!DEMO&&!navigator.onLine;return`<header class="top"><div class="wrap">\n    ${DEMO?'<div class="demo-banner gutter">Demonstração com dados de exemplo — senha de todos: 1234 · Renato é o master</div>':""}\n    ${S.updateAvail?`<button class="demo-banner gutter" data-act="doUpdate" style="display:block;width:100%;border:0;background:var(--brand-strong);color:var(--surface);font-weight:700">Nova versão ${esc(S.updateAvail)} disponível. Toque aqui para atualizar.</button>`:""}\n    ${S.serverOld?'<div class="demo-banner gutter">O código da planilha (Code.gs) está desatualizado. Atualize o Apps Script para a versão 1.8.6.</div>':""}\n    <div class="top-row gutter">\n      ${e?`<button class="icon-btn" data-act="back" aria-label="Voltar">${ICON.back}</button>`:""}\n      ${e?"":`<span class="hdr-logo">${SELO("currentColor",5)}</span>`}\n      <h1>${esc(a)}${t?`<span class="sub">${esc(t)}</span>`:""}</h1>\n      ${s}\n      ${S.user&&S.data?`<button class="me-chip" data-tab="mais" aria-label="Conta de ${esc(S.user.nome)}" title="${esc(S.user.nome)}">${audAvatar(S.user.id,28)}<span>${esc(S.user.nome.split(" ")[0])}</span></button>`:""}\n      <button class="icon-btn${r}" data-act="sync" id="syncBtn" aria-label="Sincronizar" title="${l?"Sem internet":"Sincronizar"}">${l?ICON.cloudOff:ICON.sync}${i?`<span class="sync-dot">${i}</span>`:""}</button>\n    </div>${o}</div></header>`}function navbar(a){const t=isConsulta()?[["painel","Painel",ICON.chart],["lojas","Lojas",ICON.store],["mais","Conta",ICON.user]]:[["rota","Rota",ICON.route],["lojas","Lojas",ICON.store],["historico","Histórico",ICON.hist]].concat(isMaster()?[["painel","Painel",ICON.chart]]:[]).concat([["mais","Conta",ICON.user]]);return`<nav class="nav" style="grid-template-columns:repeat(${t.length},1fr)">${t.map(([t,e,s])=>`<button data-tab="${t}" ${a===t?'aria-current="page"':""}>${s}<span>${e}</span></button>`).join("")}</nav>`}function statusPill(a){return"ok"===a?`<span class="status st-ok">${ICON.check}Lançado</span>`:"pend"===a?`<span class="status st-pend">${ICON.clock}Na fila</span>`:"mot"===a?`<span class="status st-mot">${ICON.note}Motivo</span>`:`<span class="status st-no">${ICON.x}Pendente</span>`}function lojaInfo(a,t){const e=merged(),s=e.byLojaData.get(a.IdLoja+"|"+t),o=t.slice(0,7);let n=0;const i=new Set;for(const t of e.list)t.loja===a.IdLoja&&t.data.startsWith(o)&&!i.has(t.data)&&(i.add(t.data),n++);let r=(S.data&&S.data.stats[a.IdLoja]||{ultima:"",total:0}).ultima;for(const t of S.queue)"venda"===t.type&&t.venda.Loja===a.IdLoja&&t.hora>r&&(r=t.hora);let l=s?s._pending?"pend":"ok":"no";return!s&&motivosAll().some(e=>e.loja===a.IdLoja&&e.data.slice(0,10)===t)&&(l="mot"),{venda:s,dias:n,total:daysIn(o),ultima:r,kind:l}}const VIEWS={};function rotaConfigResumo(){return`${lojasAtivas().filter(a=>"Não"!==(S.rotaEdit[a.IdLoja]||a.Rota||"Sim")).length} de ${lojasAtivas().length} lojas na rota`}async function saveRota(){const a={};Object.keys(S.rotaEdit||{}).forEach(t=>{const e=lojaById(t);e&&(e.Rota||"Sim")!==S.rotaEdit[t]&&(a[t]=S.rotaEdit[t])});const t=+$("#rotaDias").value,e=t!==+cfg("rota_dias");if(!Object.keys(a).length&&!e)return back();if(!DEMO&&!navigator.onLine)return void($("#rotaErr").innerHTML='<div class="alert bad">Alterar a rota precisa de internet.</div>');const s=$('[data-act="saveRota"]');s.disabled=!0;try{if(Object.keys(a).length){const t=await api("salvarRota",{mudancas:a});S.data&&(S.data.lojas=t.lojas)}if(e){const a=await api("salvarConfig",{valores:{rota_dias:t}});S.data&&(S.data.config=a.config)}S.ver++,await persist(),toast("Rota atualizada."),back()}catch(a){$("#rotaErr").innerHTML=`<div class="alert bad">${esc(a.message)}</div>`,s.disabled=!1}}VIEWS.lojas=()=>{const a=S.ui.ref||ontem(),t=a===ontem()?"Ontem":a===today()?"Hoje":dBR(a),e=isMaster()?solicAll().filter(solicAberta).length:0,s=norm(S.ui.busca),o=lojasAll().filter(a=>isMaster()&&S.ui.inativas||"Inativo"!==a["Situação"]),n=o.filter(ehEventual),i="eventuais"===S.ui.filtro,r=o.filter(t=>!ehEventual(t)||lojaEsperada(t,a)),l=S.ui.atrasoDias?Math.min(S.ui.atrasoDias,janelaAtraso()):janelaAtraso(),d=t=>({l:t,i:lojaInfo(t,a),atr:naRota(t)?diasAtrasados(t.IdLoja,l):[]}),c=r.map(d),p=i?n.map(d):c,u=c.filter(a=>"ok"===a.i.kind||"pend"===a.i.kind).length,m=c.filter(a=>a.atr.length).length,v=c.reduce((a,t)=>a+t.atr.length,0),g="atrasadas"===S.ui.filtro,h=Array.from(new Set(lojasAll().map(a=>a.Piso).filter(Boolean))).sort();let f=p.filter(a=>(!S.ui.piso||a.l.Piso===S.ui.piso)&&(("pendentes"!==S.ui.filtro||"ok"!==a.i.kind&&"pend"!==a.i.kind)&&(("lancadas"!==S.ui.filtro||"ok"===a.i.kind||"pend"===a.i.kind)&&(!(g&&!a.atr.length)&&!(s&&!norm(a.l.NomeFantasia+" "+a.l.Luc+" "+a.l.Segmento+" "+a.l.Categoria+" "+a.l.Contrato).includes(s))))));const $=S.ui.ordem;f.sort((t,e)=>g?e.atr.length-t.atr.length||ordemRota(t.l,e.l):i?lojaEsperada(e.l,a)-lojaEsperada(t.l,a)||t.l.NomeFantasia.localeCompare(e.l.NomeFantasia,"pt-BR"):"nome"===$?t.l.NomeFantasia.localeCompare(e.l.NomeFantasia,"pt-BR"):"coleta"===$?(t.i.ultima||"").localeCompare(e.i.ultima||""):"dias"===$?t.i.dias-e.i.dias||t.l.NomeFantasia.localeCompare(e.l.NomeFantasia,"pt-BR"):String(t.l.Luc).localeCompare(String(e.l.Luc),"pt-BR",{numeric:!0}));const b=r.length?Math.round(u/r.length*100):0,y=r.length-u,j=S.ui.buscaAberta||S.ui.busca?`<div class="search gutter"><input id="busca" type="search" placeholder="Buscar por nome, LUC, segmento…" value="${esc(S.ui.busca)}" autocomplete="off"></div>`:"";return{html:`\n  ${topbar({title:"Lojas",sub:CFG.nomeShopping||"",actions:`${isMaster()?`<button class="icon-btn" data-act="novaLoja" aria-label="Cadastrar nova loja" title="Cadastrar nova loja">${ICON.plus}</button>`:""}<button class="icon-btn" data-act="toggleBusca" aria-label="Buscar">${ICON.search}</button>`,search:j})}\n  <main><div class="wrap">\n    <div class="gutter section" style="display:grid;gap:10px">\n      ${e?`<button class="alert warn" data-act="verSolic" style="border:0;text-align:left;width:100%"><div><b>${e} solicitaç${e>1?"ões":"ão"} de alteração</b> aguardando sua aprovação. Toque para ver.</div></button>`:""}\n      ${g?`<div class="alert ${v?"warn":"ok"}"><div>${v?`<b>${m} loja${m>1?"s":""}</b> com dias sem lançamento nos últimos ${l} dias (${v} dia${v>1?"s":""} no total). Toque em <b>+ Lançar</b> para começar pelo dia mais antigo; depois de salvar, o app leva ao próximo.`:`Nenhuma loja com dias em atraso nos últimos ${l} dias.`}</div></div>`:""}\n      ${i?`<div class="alert warn"><div><b>Lojas eventuais</b> (Mercado Produtor, eventos, feiras): só contam como pendentes dentro do período em que operam${isMaster()?". Defina o início e o fim na tela de cada loja":""}. Aqui dá para lançar a venda de qualquer dia em que ela abriu.</div></div>`:""}\n      <div class="card today" ${g||i?"hidden":""}>\n        <div class="today-head">\n          <div class="today-big num">${u}<small> de ${r.length} lojas lançadas</small></div>\n          <label class="date-chip">${ICON.cal.replace("<svg",'<svg width="16" height="16"')}${esc(t)}<input type="date" id="refDate" value="${a}" max="${today()}" aria-label="Data de referência"></label>\n        </div>\n        <div class="bar"><i style="width:${b}%"></i></div>\n        <div class="muted" style="font-size:13px">Vendas de ${esc(diaLongo(a))}. ${y?y+" loja"+(y>1?"s":"")+" sem lançamento.":"Todas as lojas lançadas."}</div>\n      </div>\n      <div class="chips" role="group" aria-label="Filtros">\n        ${isMaster()?'<button class="chip" data-act="novaLoja" style="border-color:var(--brand);color:var(--brand)">+ Nova loja</button>':""}\n        <button class="chip" data-filtro="todas" aria-pressed="${"todas"===S.ui.filtro}">Todas<b>${r.length}</b></button>\n        <button class="chip" data-filtro="pendentes" aria-pressed="${"pendentes"===S.ui.filtro}">Pendentes<b>${y}</b></button>\n        <button class="chip" data-filtro="lancadas" aria-pressed="${"lancadas"===S.ui.filtro}">Lançadas<b>${u}</b></button>\n        <button class="chip" data-filtro="atrasadas" aria-pressed="${g}">Atrasadas<b>${m}</b></button>\n        ${n.length?`<button class="chip" data-filtro="eventuais" aria-pressed="${i}">Eventuais<b>${n.length}</b></button>`:""}\n        ${g?`<select class="chip" id="fAtraso" aria-label="Período">${Array.from(new Set([7,15,30,60,l])).filter(a=>a<=janelaAtraso()||a===l).sort((a,t)=>a-t).map(a=>`<option value="${a}" ${l===a?"selected":""}>Últimos ${a} dias</option>`).join("")}</select>`:""}\n        <select class="chip" id="fPiso" aria-label="Piso"><option value="">Todos os pisos</option>${h.map(a=>`<option ${S.ui.piso===a?"selected":""}>${esc(a)}</option>`).join("")}</select>\n        <select class="chip" id="fOrdem" aria-label="Ordenar">\n          ${[["luc","Ordem: LUC"],["nome","Ordem: Nome"],["coleta","Coleta mais antiga"],["dias","Menos dias lançados"]].map(([a,t])=>`<option value="${a}" ${$===a?"selected":""}>${t}</option>`).join("")}\n        </select>\n        ${isMaster()?`<button class="chip" data-act="toggleInativas" aria-pressed="${S.ui.inativas}">Mostrar inativas</button>`:""}\n      </div>\n    </div>\n    <div class="list">\n      ${f.length?f.map(t=>{const{l:e,i:s}=t;return`\n      <div class="store" role="button" tabindex="0" data-loja="${esc(e.IdLoja)}">\n        ${avatar(e)}\n        <div class="store-main">\n          <div class="store-name">${esc(e.NomeFantasia)}${"Inativo"===e["Situação"]?' <span class="badge">inativa</span>':"Não"===e.Rota?' <span class="badge" style="background:var(--soft);color:var(--muted)">fora da rota</span>':""}</div>\n          <div class="store-meta">${ehEventual(e)?`<b style="color:var(--warn)">Eventual</b> · ${esc(periodoTxt(e))}`:`LUC ${esc(e.Luc)} · ${esc(e.Piso||"—")} · ${esc(e.Segmento||e.Categoria||"")}`}</div>\n          <div class="store-prog num"><span class="bar"><i style="width:${Math.round(s.dias/s.total*100)}%"></i></span>${s.dias}/${s.total} dias · ${s.ultima?"coleta "+esc(dShort(s.ultima)+" "+s.ultima.slice(11,16)):"sem coleta"}</div>\n        </div>\n        <div class="store-side">\n          ${g?`<span class="status st-no">Faltam ${t.atr.length}</span>${isConsulta()?"":`<button class="quick" data-registrar="${esc(e.IdLoja)}" data-data="${t.atr[0]}" data-modo="atrasadas">+ Lançar ${dShort(t.atr[0])}</button>`}`:i&&!lojaEsperada(e,a)?`<span class="status" style="background:var(--soft);color:var(--muted)">${noPeriodo(e,a)?"Não abre hoje":"Fora do período"}</span>${isConsulta()?"":`<button class="quick" data-registrar="${esc(e.IdLoja)}" data-data="${a}" data-modo="dia">+ Venda</button>`}`:`${statusPill(s.kind)}${"ok"===s.kind||"pend"===s.kind||isConsulta()?"":`<button class="quick" data-registrar="${esc(e.IdLoja)}" data-data="${a}" data-modo="dia">+ Venda</button>`}`}\n        </div>\n      </div>`}).join(""):`<div class="empty">${ICON.store}<div>${g?"Nenhuma loja em atraso.":i?"Nenhuma loja eventual.":"Nenhuma loja encontrada."}</div></div>`}\n    </div>\n  </div></main>\n  ${isConsulta()?"":`<button class="fab" data-registrar="" data-data="${a}" data-modo="dia">${ICON.plus}Registrar venda</button>`}\n  ${navbar("lojas")}`}},VIEWS.rota=()=>{if(isConsulta())return VIEWS.painel();const a=ontem(),t=lojasRota().sort(ordemRota),e=janelaAtraso(),s=t.map(a=>({l:a,d:diasAtrasados(a.IdLoja,e)})),o=s.filter(a=>a.d.length),n=s.filter(t=>lojaEsperada(t.l,a)),i=n.filter(t=>!t.d.includes(a)).length,r=n.length,l=lojasAtivas().filter(ehEventual).length,d=s.reduce((t,e)=>t+e.d.filter(t=>t!==a).length,0),c=r?Math.round(i/r*100):0,p=o[0],u=lojasAtivas().filter(a=>!ehEventual(a)&&"Não"===a.Rota).length,m={};o.forEach(a=>{const t=a.l.Piso||"Sem piso";(m[t]=m[t]||[]).push(a)});return{html:`\n  ${topbar({title:"Minha rota de hoje",sub:diaLongo(today()).replace(/^./,a=>a.toUpperCase())})}\n  <main><div class="wrap">\n    <div class="gutter section" style="display:grid;gap:12px">\n      ${isMaster()&&solicAll().some(solicAberta)?'<button class="alert warn" data-act="verSolic" style="border:0;text-align:left;width:100%"><div><b>Há solicitações de alteração</b> aguardando sua aprovação. Toque para ver.</div></button>':""}\n      <div class="card today">\n        <div class="today-head"><div class="today-big num">${i}<small> de ${r} lojas com a venda de ontem</small></div></div>\n        <div class="bar"><i style="width:${c}%"></i></div>\n        <div class="muted" style="font-size:13px">${d?`E mais <b>${d}</b> lançamento${d>1?"s":""} em atraso nos últimos ${e} dias.`:`Nenhum atraso nos últimos ${e} dias.`}</div>\n      </div>\n      ${p?`<button class="btn primary" style="min-height:64px;font-size:16.5px;display:grid;grid-template-columns:auto 1fr auto;text-align:left;gap:12px" data-act="proxRota" data-pl="${esc(p.l.IdLoja)}" data-pd="${p.d[0]}">\n        ${ICON.dollar}<span style="min-width:0"><span style="display:block">Lançar próxima loja</span><span style="display:block;font-weight:600;font-size:13.5px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.l.NomeFantasia)} · ${esc(p.l.Piso||"")} · venda de ${dShort(p.d[0])}</span></span>${ICON.right}</button>`:'<div class="alert ok"><div><b>Rota concluída.</b> Todas as lojas da rota estão em dia.</div></div>'}\n    </div>\n    ${Object.keys(m).sort((a,t)=>PISO_ORD(a)-PISO_ORD(t)||a.localeCompare(t)).map(t=>`\n      <div class="group-h"><span>${esc(t)}</span><span>${m[t].length} loja${m[t].length>1?"s":""}</span></div>\n      <div class="list">${m[t].map(t=>`<div class="store" role="button" tabindex="0" data-loja="${esc(t.l.IdLoja)}">\n        ${avatar(t.l)}\n        <div class="store-main"><div class="store-name">${esc(t.l.NomeFantasia)}</div><div class="store-meta">LUC ${esc(t.l.Luc)} · ${esc(t.l.Segmento||t.l.Categoria||"")}</div>\n        <div style="display:flex;gap:6px;flex-wrap:wrap">${(t=>{const e=t.includes(a)?'<span class="status st-no">Ontem</span>':"",s=t.filter(t=>t!==a);return`<span class="status st-mot">Faltam ${t.length} dia${t.length>1?"s":""}</span>`+e+(s.length?`<span class="muted" style="font-size:12px;align-self:center">${1===s.length?"atraso: "+dShort(s[0]):"mais antigo: "+dShort(s[0])}</span>`:"")})(t.d)}</div></div>\n        <div class="store-side"><button class="quick" data-registrar="${esc(t.l.IdLoja)}" data-data="${t.d[0]}" data-modo="rota" title="Começa pelo dia mais antigo">+ Lançar ${dShort(t.d[0])}</button></div>\n      </div>`).join("")}</div>`).join("")}\n    <div class="gutter section" style="display:grid;gap:8px">\n      <div class="muted" style="font-size:12.5px">A rota mostra as lojas sem a venda de ontem e as que estão com dias em atraso (últimos ${e} dias), na ordem de piso e LUC. O botão de cada loja abre sempre o dia mais antigo que falta. Dias com motivo registrado não contam como atraso. Lojas eventuais só entram nos dias do período em que operam.${u?` ${u} loja${u>1?"s":""} fora da rota.`:""}</div>\n      ${l?`<button class="btn" data-act="verEventuais">${ICON.store}Lojas eventuais (${l})</button>`:""}\n      ${isMaster()?`<button class="btn" data-act="rotaConfig">${ICON.route}Escolher lojas da rota</button>`:""}\n    </div>\n  </div></main>\n  ${navbar("rota")}`}},VIEWS.rotaConfig=()=>{const a=lojasAtivas().sort(ordemRota),t={};a.forEach(a=>{const e=a.Piso||"Sem piso";(t[e]=t[e]||[]).push(a)});return{html:`\n  ${topbar({title:"Lojas da rota",backBtn:!0})}\n  <main class="form-main"><div class="wrap">\n    <div class="gutter section"><div class="alert warn"><div>Desmarque as lojas que o auditor <b>não visita todos os dias</b>. Elas saem da rota diária e da contagem de atrasos, mas continuam na lista de Lojas e podem ser lançadas normalmente.</div></div>\n    <div class="field" style="margin-top:14px"><label for="rotaDias">Contar como atraso os últimos quantos dias?</label>\n      <select id="rotaDias">${[7,15,30,45,60].map(a=>`<option value="${a}" ${+cfg("rota_dias")===a?"selected":""}>${a} dias</option>`).join("")}</select>\n      <div class="hint">Vale para a rota de todos os auditores e para o filtro "Atrasadas".</div></div>\n    <div style="font-weight:700;margin-top:12px" id="rotaCount">${rotaConfigResumo()}</div></div>\n    ${Object.keys(t).sort((a,t)=>PISO_ORD(a)-PISO_ORD(t)||a.localeCompare(t)).map(a=>`<div class="group-h"><span>${esc(a)}</span></div>\n      <div class="list">${t[a].map(a=>`<label class="row" style="grid-template-columns:auto 1fr auto;cursor:pointer">${avatar(a,38)}<div><div class="t">${esc(a.NomeFantasia)}</div><div class="s">LUC ${esc(a.Luc)} · ${esc(a.Tipo||"")}</div></div>\n        <input type="checkbox" class="switch" data-rotachk="${esc(a.IdLoja)}" ${"Não"!==(S.rotaEdit[a.IdLoja]||a.Rota||"Sim")?"checked":""} aria-label="${esc(a.NomeFantasia)} na rota"></label>`).join("")}</div>`).join("")}\n    <div class="gutter" id="rotaErr" style="padding-top:12px"></div>\n  </div></main>\n  <div class="formbar"><button class="btn" data-act="back">Cancelar</button><button class="btn primary" data-act="saveRota">${ICON.check}Salvar rota</button></div>`,form:!0}};const CONQUISTAS=[{k:"madrugador",ic:"🌅",nome:"Madrugador",desc:"10 lançamentos antes das 11h no mesmo dia"},{k:"maofirme",ic:"✋",nome:"Mão firme",desc:"30 lançamentos seguidos sem nenhuma correção aprovada"},{k:"rota",ic:"🗺️",nome:"Rota completa",desc:"Todas as lojas da rota de um piso (com 3 lojas ou mais) lançadas no mesmo dia"},{k:"zerou",ic:"🧹",nome:"Zerou atrasadas",desc:"Terminar um dia de trabalho sem nenhum atraso na rota nos últimos 7 dias"},{k:"maratona",ic:"🏃",nome:"Maratonista",desc:"50 lançamentos no mesmo dia"},{k:"precisao",ic:"🎯",nome:"Precisão 100%",desc:"Fechar o mês com 100 lançamentos ou mais e nenhuma correção (conta quando o mês termina)"}],REGRAS=[["prazo","pts_prazo","Venda lançada no prazo","até 1 dia depois da data da venda"],["curto","pts_atraso_curto","Venda lançada com 2 ou 3 dias de atraso",""],["longo","pts_atraso_longo","Venda lançada com 4 dias ou mais de atraso",""],["motivo","pts_motivo","Motivo registrado","quando a loja não passou a venda"],["correcao","pts_correcao","Correção aprovada em um lançamento seu",""],["exclusao","pts_exclusao","Exclusão aprovada","lançamento indevido"],["sequencia","pts_sequencia","Dia de sequência, a partir do 3º dia","dia trabalhado em que a venda de ontem de todas as lojas da rota estava lançada"],["conquista","pts_conquista","Conquista desbloqueada","cada conquista conta uma vez por mês"]];let gameCache={key:"",val:null};function gamificacao(a){const t=a+"|"+S.ver+"|"+S.queue.length+"|"+JSON.stringify(S.data&&S.data.config||{})+"|"+today();if(gameCache.key===t)return gameCache.val;const e=merged(),s=lojasRota(),o=today(),n=new Map;for(const a of e.list){const t=a.loja+"|"+a.data,e=String(a.hora||"").slice(0,10)||a.data;(!n.has(t)||e<n.get(t))&&n.set(t,e)}const i=new Map;for(const a of motivosAll()){const t=a.data.slice(0,10);[t,addDias(t,-1)].forEach(e=>{const s=a.loja+"|"+e;(!i.has(s)||t<i.get(s))&&i.set(s,t)})}const r=(a,t,e)=>{const s=n.get(a+"|"+t);if(s&&s<=e)return!0;const o=i.get(a+"|"+t);return!!(o&&o<=e)},l=solicAll().filter(a=>"Aprovada"===a.Status),d=new Set(l.map(a=>a.VendaId)),c={},p=a=>c[a]||(c[a]={nome:a,pts:0,itens:{prazo:0,curto:0,longo:0,motivo:0,correcao:0,exclusao:0,sequencia:0,conquista:0},lanc:[],dias:new Set,conq:{},prog:{}});for(const t of e.list){const e=String(t.hora||"");if(!e.startsWith(a))continue;const s=p(audNome(t.auditor)||"(sem auditor)");s.lanc.push(t),s.dias.add(e.slice(0,10));const o=diasEntre(e,t.data);o<=1?s.itens.prazo++:o<=3?s.itens.curto++:s.itens.longo++}for(const t of motivosAll())t.data.startsWith(a)&&p(audNome(t.auditor)||t.auditor).itens.motivo++;for(const t of l){if(!String(t.DataResolucao||"").startsWith(a))continue;const s=e.byId.get(t.VendaId)||S.vmap.get(t.VendaId);p(s?audNome(s.auditor):t.Solicitante).itens["Exclusão"===t.Tipo?"exclusao":"correcao"]++}const u={};s.forEach(a=>{(u[a.Piso||"—"]=u[a.Piso||"—"]||[]).push(a.IdLoja)});const m={prazo:"pts_prazo",curto:"pts_atraso_curto",longo:"pts_atraso_longo",motivo:"pts_motivo",correcao:"pts_correcao",exclusao:"pts_exclusao",sequencia:"pts_sequencia",conquista:"pts_conquista"};for(const t of Object.values(c)){const e=Array.from(t.dias).sort();let n=0,i=0;for(const a of e)s.length&&s.every(t=>!lojaEsperada(t,addDias(a,-1))||r(t.IdLoja,addDias(a,-1),a))?(n++,n>=3&&t.itens.sequencia++):n=0,i=Math.max(i,n);t.seqAtual=n,t.seqMax=i;const l={};t.lanc.forEach(a=>{const t=a.hora.slice(0,10);(l[t]=l[t]||[]).push(a)});const c=Math.max(0,...Object.values(l).map(a=>a.filter(a=>a.hora.slice(11,13)<"11").length)),p=Math.max(0,...Object.values(l).map(a=>a.length));let v=0,g=0;t.lanc.slice().sort((a,t)=>a.hora.localeCompare(t.hora)).forEach(a=>{d.has(a.id)?v=0:(v++,g=Math.max(g,v))});let h=!1,f=0;for(const a of Object.values(l)){const t={};a.forEach(a=>{const e=lojaById(a.loja);if(!e)return;const s=a.data+"|"+(e.Piso||"—");(t[s]=t[s]||new Set).add(a.loja)});for(const[a,e]of Object.entries(t)){const t=u[a.split("|")[1]]||[];if(t.length>=3){const a=t.filter(a=>e.has(a)).length;f=Math.max(f,a/t.length),a===t.length&&(h=!0)}}}let $=!1;for(const a of e){let t=!1;for(let e=1;e<=7&&!t;e++){const o=addDias(a,-e);for(const e of s)if(lojaEsperada(e,o)&&!r(e.IdLoja,o,a)){t=!0;break}}if(!t&&s.length){$=!0;break}}const b=t.itens.correcao+t.itens.exclusao,S=a<o.slice(0,7);t.conq={madrugador:c>=10,maofirme:g>=30,rota:h,zerou:$,maratona:p>=50,precisao:S&&t.lanc.length>=100&&0===b},t.prog={madrugador:[c,10],maofirme:[g,30],rota:[Math.round(100*f),100],zerou:[$?1:0,1],maratona:[p,50],precisao:[b?0:t.lanc.length,100]},t.itens.conquista=Object.values(t.conq).filter(Boolean).length,t.precisao=t.lanc.length?Math.max(0,Math.round(1e3*(1-b/t.lanc.length))/10):null,t.pontualidade=t.lanc.length?Math.round(t.itens.prazo/t.lanc.length*100):null,t.pts=Object.keys(m).reduce((a,e)=>a+t.itens[e]*(+cfg(m[e])||0),0),t.hoje=(l[o]||[]).length}const v=Object.values(c).filter(a=>a.lanc.length||a.itens.motivo||a.itens.correcao||a.itens.exclusao).sort((a,t)=>t.pts-a.pts||t.lanc.length-a.lanc.length),g=v.reduce((a,t)=>a+t.lanc.length,0),h=v.reduce((a,t)=>a+t.itens.prazo,0),f=ontem(),$=s.filter(a=>lojaEsperada(a,f)),b=$.filter(a=>r(a.IdLoja,f,o)).length,y=s.reduce((a,t)=>a+diasAtrasados(t.IdLoja,janelaAtraso()).length,0),j={lista:v,totLanc:g,pctPrazo:g?Math.round(h/g*100):0,ontemOk:b,rotaTotal:$.length,atrasosAgora:y,P:m};return gameCache={key:t,val:j},j}function painelAbas(){return""}function desafioCard(a,t){const e=String(cfg("desafio_titulo")||"").trim();if(!e)return'<div class="card" style="padding:14px 16px;display:grid;gap:6px"><b>Desafio do mês</b><span class="muted" style="font-size:13.5px">Nenhum desafio definido. Crie um em Regras e pontuação.</span></div>';const s=cfg("desafio_tipo"),o=+cfg("desafio_meta")||0,n=cfg("desafio_ate");let i,r,l;return"atrasos"===s?(i=a.atrasosAgora,r=0===i?100:Math.max(0,100-i),l=0===i?"Meta atingida: nenhum atraso na rota.":`Faltam ${i} lançamento${i>1?"s":""} em atraso para zerar.`):"lancamentos"===s?(i=a.totLanc,r=o?Math.min(100,i/o*100):0,l=`${int(i)} de ${int(o)} lançamentos no mês.`):(i=a.pctPrazo,r=o?Math.min(100,i/o*100):0,l=`${i}% dos lançamentos no prazo (meta: ${o}%).`),`<div class="card" style="padding:14px 16px;display:grid;gap:8px">\n    <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>🏁 ${esc(e)}</b>${n?`<span class="muted" style="font-size:12.5px">até ${esc(dBR(n))}</span>`:""}</div>\n    <div class="bar"><i style="width:${r.toFixed(0)}%"></i></div><span class="muted" style="font-size:13px">${esc(l)}</span></div>`}async function saveRegras(){if(!DEMO&&!navigator.onLine)return void($("#regErr").innerHTML='<div class="alert bad">Alterar as regras precisa de internet.</div>');const a={};let t="";if($$("[data-cfg]").forEach(e=>{const s=e.value.trim().replace(",",".");/^-?\d+(\.\d+)?$/.test(s)||(t="Use apenas números nos pontos."),a[e.dataset.cfg]=+s}),t)return void($("#regErr").innerHTML=`<div class="alert bad">${t}</div>`);Object.assign(a,{desafio_titulo:$("#dTit").value.trim(),desafio_tipo:$("#dTipo").value,desafio_meta:+($("#dMeta").value||0),desafio_ate:$("#dAte").value});const e=$('[data-act="saveRegras"]');e.disabled=!0;try{const t=await api("salvarConfig",{valores:a});S.data&&(S.data.config=t.config),S.ver++,await persist(),toast("Regras salvas. Pontos recalculados."),back()}catch(a){$("#regErr").innerHTML=`<div class="alert bad">${esc(a.message)}</div>`,e.disabled=!1}}VIEWS.equipe=()=>{const a=today().slice(0,7),t=addMonth(a,-1),e=S.ui.gameMes===t?t:a,s=gamificacao(e);return{html:`\n  ${topbar({title:"Painel",sub:"Equipe e pontuação"})}\n  <main><div class="wrap">\n    <div class="gutter" style="padding-top:14px;display:grid;gap:12px">${painelAbas()}\n      <div class="alert warn" style="font-size:13px"><div>Só você (master) vê esta tela por enquanto. Os pontos são calculados com os dados da planilha.</div></div>\n      <div class="chips" style="padding-block:0">${[[a,"Este mês"],[t,"Mês passado"]].map(([a,t])=>`<button class="chip" data-gmes="${a}" aria-pressed="${e===a}">${t} · ${MESES[+a.slice(5)-1]}</button>`).join("")}</div>\n      ${desafioCard(s,e)}\n      ${e===a?`<div class="kpis">\n        <div class="kpi"><span class="l">Meta do dia</span><span class="v num">${s.ontemOk}/${s.rotaTotal}</span><span class="d muted">lojas da rota com a venda de ontem</span></div>\n        <div class="kpi"><span class="l">Atrasos na rota</span><span class="v num">${s.atrasosAgora}</span><span class="d muted">últimos ${janelaAtraso()} dias</span></div>\n      </div>`:""}\n    </div>\n    <div class="section">\n      <h3 class="h2 gutter">Ranking de ${esc(MESES[+e.slice(5)-1])}</h3>\n      <div class="list">${s.lista.map((t,s)=>`<button class="row" style="grid-template-columns:28px auto 1fr auto;gap:12px" data-jog="${esc(t.nome)}">\n        <span class="num" style="font-weight:800;font-size:18px;color:${0===s?"var(--warn)":"var(--muted)"}">${s+1}º</span>\n        ${audAvatar(t.nome,42)}\n        <div><div class="t">${esc(t.nome)} <span style="font-size:15px">${(a=>CONQUISTAS.filter(t=>a.conq[t.k]).map(a=>`<span title="${esc(a.nome)}">${a.ic}</span>`).join(""))(t)}</span></div>\n        <div class="s">${t.lanc.length} lanç.${null!=t.pontualidade?` · ${t.pontualidade}% no prazo`:""}${null!=t.precisao?` · precisão ${String(t.precisao).replace(".",",")}%`:""}${t.seqAtual>=2?` · 🔥 ${t.seqAtual} dias`:""}${e===a?` · hoje ${t.hoje}`:""}</div></div>\n        <div class="v num" style="font-size:20px">${int(t.pts)}<small>pontos</small></div></button>`).join("")||'<div class="empty">Sem lançamentos neste mês.</div>'}</div>\n    </div>\n    <div class="gutter section"><button class="btn" style="width:100%" data-act="regras">${ICON.chart}Regras e pontuação</button></div>\n  </div></main>\n  ${navbar("painel")}`}},VIEWS.jogador=a=>{const t=gamificacao(a.mes),e=t.lista.find(t=>t.nome===a.nome);if(!e)return{html:topbar({title:"Auditor",backBtn:!0})+'<main><div class="empty">Sem dados neste mês.</div></main>'};const s=t.lista.indexOf(e)+1;return{html:`\n  ${topbar({title:e.nome,sub:"Desempenho de "+mesNome(a.mes),backBtn:!0})}\n  <main><div class="wrap">\n    <div class="gutter" style="display:flex;gap:16px;align-items:center;padding-block:18px">${audAvatar(e.nome,72)}\n      <div><div class="num" style="font-size:34px;font-weight:800;line-height:1">${int(e.pts)} <span style="font-size:15px;color:var(--muted)">pontos</span></div>\n      <div class="muted">${s}º lugar no ranking${e.seqAtual>=2?` · 🔥 ${e.seqAtual} dias de sequência`:""}</div></div></div>\n    <div class="gutter"><div class="kpis">\n      <div class="kpi"><span class="l">Lançamentos</span><span class="v num">${e.lanc.length}</span></div>\n      <div class="kpi"><span class="l">Dias trabalhados</span><span class="v num">${e.dias.size}</span></div>\n      <div class="kpi"><span class="l">No prazo</span><span class="v num">${null==e.pontualidade?"—":e.pontualidade+"%"}</span></div>\n      <div class="kpi"><span class="l">Precisão</span><span class="v num">${null==e.precisao?"—":String(e.precisao).replace(".",",")+"%"}</span></div>\n    </div></div>\n    <div class="section"><h3 class="h2 gutter">De onde vieram os pontos</h3>\n      <div class="list">${REGRAS.map(([a,t,s])=>{const o=e.itens[a],n=+cfg(t)||0;return`<div class="row" style="grid-template-columns:1fr auto"><div><div class="t" style="white-space:normal;font-weight:600">${esc(s)}</div><div class="s">${o} × ${n>0?"+":""}${n}</div></div><div class="v num ${o*n<0?"down":o*n>0?"up":""}">${o*n>0?"+":""}${int(o*n)}</div></div>`}).join("")}\n      <div class="row" style="grid-template-columns:1fr auto"><div class="t">Total</div><div class="v num">${int(e.pts)}</div></div></div></div>\n    <div class="section"><h3 class="h2 gutter">Conquistas</h3>\n      <div class="list">${CONQUISTAS.map(a=>{const[t,s]=e.prog[a.k]||[0,1],o=e.conq[a.k];return`<div class="row" style="grid-template-columns:auto 1fr auto;gap:12px;${o?"":"opacity:.75"}"><span style="font-size:26px;${o?"":"filter:grayscale(1)"}">${a.ic}</span>\n        <div><div class="t">${esc(a.nome)}</div><div class="s" style="white-space:normal">${esc(a.desc)}</div>${o?"":`<div class="bar" style="height:5px;margin-top:6px"><i style="width:${Math.min(100,t/s*100).toFixed(0)}%"></i></div>`}</div>\n        <div class="v">${o?'<span class="status st-ok">Conquistada</span>':`<span class="muted num" style="font-size:12.5px">${"rota"===a.k?t+"%":"zerou"===a.k?"":Math.min(t,s)+"/"+s}</span>`}</div></div>`}).join("")}</div></div>\n  </div></main>`}},VIEWS.regras=()=>{const a=isMaster();return{html:`\n  ${topbar({title:"Regras e pontuação",backBtn:!0})}\n  <main class="${a?"form-main":""}"><div class="wrap">\n    <div class="gutter section muted" style="font-size:13.5px">Cada auditor soma pontos no mês pelo que faz no app. O ranking zera no início de cada mês. Os pontos valem também para os lançamentos antigos, então ao mudar um valor tudo é recalculado.</div>\n    <div class="section"><h3 class="h2 gutter">O que vale pontos</h3>\n      <div class="list">${REGRAS.map(([t,e,s,o])=>`<div class="row" style="grid-template-columns:1fr auto;gap:12px"><div><div class="t" style="white-space:normal;font-weight:600">${esc(s)}</div>${o?`<div class="s" style="white-space:normal">${esc(o)}</div>`:""}</div>\n        ${a?`<input class="input num" data-cfg="${e}" value="${esc(cfg(e))}" inputmode="numeric" style="width:84px;min-height:44px;text-align:center;font-weight:800;padding:8px">`:`<b class="num ${+cfg(e)<0?"down":"up"}">${+cfg(e)>0?"+":""}${cfg(e)}</b>`}</div>`).join("")}</div>\n      ${a?'<div class="gutter hint muted" style="font-size:12.5px;margin-top:6px">Use número negativo para tirar pontos (ex.: -5).</div>':""}</div>\n    <div class="section"><h3 class="h2 gutter">Conquistas (${cfg("pts_conquista")>0?"+":""}${cfg("pts_conquista")} cada)</h3>\n      <div class="list">${CONQUISTAS.map(a=>`<div class="row" style="grid-template-columns:auto 1fr;gap:12px"><span style="font-size:24px">${a.ic}</span><div><div class="t">${esc(a.nome)}</div><div class="s" style="white-space:normal">${esc(a.desc)}</div></div></div>`).join("")}</div></div>\n    ${a?`<div class="gutter section"><h3 class="h2">Desafio do mês</h3>\n      <div class="fields" style="padding-block:4px">\n        <div class="field"><label for="dTit">Título</label><input class="input" id="dTit" value="${esc(cfg("desafio_titulo"))}" placeholder="Ex.: Zerar os atrasos do L3"></div>\n        <div class="field"><label for="dTipo">Como medir</label><select id="dTipo">${[["prazo","% dos lançamentos no prazo"],["lancamentos","Número de lançamentos da equipe no mês"],["atrasos","Zerar os atrasos da rota (últimos 7 dias)"]].map(([a,t])=>`<option value="${a}" ${cfg("desafio_tipo")===a?"selected":""}>${t}</option>`).join("")}</select></div>\n        <div class="field"><label for="dMeta">Meta</label><input class="input num" id="dMeta" inputmode="numeric" value="${esc(cfg("desafio_meta"))}"><div class="hint">Para "% no prazo", use a porcentagem (ex.: 90). Para "zerar atrasos", a meta é ignorada.</div></div>\n        <div class="field"><label for="dAte">Prazo final</label><input class="input" type="date" id="dAte" value="${esc(cfg("desafio_ate"))}"></div>\n        <div class="hint">Deixe o título em branco para não ter desafio.</div>\n      </div><div id="regErr"></div></div>`:""}\n  </div></main>\n  ${a?`<div class="formbar"><button class="btn" data-act="back">Cancelar</button><button class="btn primary" data-act="saveRegras">${ICON.check}Salvar regras</button></div>`:""}`,form:a}};const cnpjLimpo=a=>String(a||"").toUpperCase().replace(/[^0-9A-Z]/g,"");function cnpjValido(a){if(a=cnpjLimpo(a),!/^[0-9A-Z]{12}[0-9]{2}$/.test(a)||/^(.)\1{13}$/.test(a))return!1;const t=t=>{const e=12===t?[5,4,3,2,9,8,7,6,5,4,3,2]:[6,5,4,3,2,9,8,7,6,5,4,3,2];let s=0;for(let o=0;o<t;o++)s+=(a.charCodeAt(o)-48)*e[o];const o=s%11;return o<2?0:11-o};return t(12)===+a[12]&&t(13)===+a[13]}function cnpjFmt(a){a=cnpjLimpo(a).slice(0,14);let t="";for(let e=0;e<a.length;e++)2!==e&&5!==e||(t+="."),8===e&&(t+="/"),12===e&&(t+="-"),t+=a[e];return t}const cnpjFila=a=>S.queue.find(t=>"cnpj"===t.type&&t.id===a);function cardCnpj(a){const t=cnpjFila(a.IdLoja),e=t?t.cnpj:a.CNPJ,s=S.ui.cnpjEdit===a.IdLoja;if(!e&&isConsulta())return"";if(e&&!s){t||a.CNPJConferido||isConsulta()||!DEMO&&!navigator.onLine||reconferirCnpj(a);const s=t?"":a.CNPJSituacao;return`<div class="gutter" style="margin-bottom:12px"><div class="card" style="padding:12px 14px;display:grid;gap:4px">\n      <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><span class="muted" style="font-size:12.5px;font-weight:700">CNPJ</span>${s?`<span class="status ${"ATIVA"===s?"st-ok":"st-no"}">${esc(s.charAt(0)+s.slice(1).toLowerCase())}</span>`:""}</div>\n      <div class="num" style="font-size:18px;font-weight:800;letter-spacing:.01em">${esc(cnpjFmt(e))}</div>\n      ${!t&&a.RazaoSocial?`<div style="font-size:13.5px">${esc(a.RazaoSocial)}</div>`:""}\n      <div class="muted" style="font-size:12px">${t?t.error?"":"Aguardando envio para a planilha":a.CNPJConferido?"Conferido na Receita em "+dBR(a.CNPJConferido):"Ainda não conferido na Receita: o app tenta de novo sozinho"}${!t&&a.CNPJPor?" · cadastrado por "+esc(a.CNPJPor):""}</div>\n      ${t&&t.error?`<div class="alert bad" style="font-size:13px"><div><b>Não foi salvo:</b> ${esc(t.error.replace(/^CNPJ_TRAVADO: /,""))}</div><button data-act="descartar" data-qid="${t.qid}">Descartar</button></div>`:""}\n      ${s&&"ATIVA"!==s?`<div class="alert warn" style="font-size:12.5px">Na Receita este CNPJ está "${esc(s.toLowerCase())}". Confira se é o da loja.</div>`:""}\n      ${isMaster()&&!t?`<button class="btn" data-act="cnpjEditar" data-id="${esc(a.IdLoja)}" style="margin-top:6px;min-height:40px">${ICON.edit}Alterar CNPJ</button>`:""}\n    </div></div>`}return`<div class="gutter" style="margin-bottom:12px"><div class="card" style="padding:12px 14px;display:grid;gap:8px">\n    <label for="cnpjIn" style="font-weight:700">CNPJ da loja</label>\n    <div style="display:grid;grid-template-columns:1fr auto;gap:8px">\n      <input class="input num" id="cnpjIn" data-cnpj="${esc(a.IdLoja)}" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="18" placeholder="00.000.000/0000-00" value="${esc(cnpjFmt(S.ui.cnpjTxt&&S.ui.cnpjTxt.id===a.IdLoja?S.ui.cnpjTxt.v:""))}" style="min-height:46px">\n      <button class="btn primary" data-act="cnpjConferir" data-id="${esc(a.IdLoja)}" style="min-height:46px">Conferir</button>\n    </div>\n    <div id="cnpjRes">${S.ui.cnpjRes&&S.ui.cnpjRes.id===a.IdLoja?S.ui.cnpjRes.html:""}</div>\n    <div class="muted" style="font-size:12px">${s?"O CNPJ novo substitui o atual e a troca fica no Histórico.":"Digite uma vez só: depois de salvo, só o master pode alterar."}${s?' <button class="linkbtn" data-act="cnpjCancelar">Cancelar</button>':""}</div>\n  </div></div>`}const cnpjReconf=new Map;async function reconferirCnpj(a){if(!(Date.now()-(cnpjReconf.get(a.IdLoja)||0)<6e5)){cnpjReconf.set(a.IdLoja,Date.now());try{const t=await api("salvarCnpj",{id:a.IdLoja,cnpj:a.CNPJ,reconferir:!0});if(t.conferido&&t.loja&&S.data){const a=S.data.lojas.findIndex(a=>a.IdLoja===t.loja.IdLoja);a>=0&&(S.data.lojas[a]=t.loja),S.ver++,persist(),"loja"===cur().v&&refresh(!0)}}catch(a){}}}function cnpjMostra(a,t,e){S.ui.cnpjRes={id:a,c:t,html:e};const s=$("#cnpjRes"),o=$("#cnpjIn");s&&o&&o.dataset.cnpj===a&&cnpjLimpo(o.value)===t&&(s.innerHTML=e)}async function cnpjConferir(a){const t=$("#cnpjIn");if(!t)return;const e=cnpjLimpo(t.value);S.ui.cnpjTxt={id:a,v:e};const s={set innerHTML(t){cnpjMostra(a,e,t)}};if(14!==e.length)return void(s.innerHTML='<div class="alert bad" style="font-size:13px">O CNPJ tem 14 caracteres. Confira se digitou todos.</div>');if(!cnpjValido(e))return void(s.innerHTML='<div class="alert bad" style="font-size:13px">CNPJ inválido: os dígitos não batem. Confira os números.</div>');const o=lojasAll().find(t=>t.IdLoja!==a&&cnpjLimpo(t.CNPJ)===e),n=o?`<div class="alert warn" style="font-size:12.5px">Este CNPJ já está em ${esc(o.NomeFantasia)}. Só salve se as duas lojas forem da mesma empresa e filial.</div>`:"",i=t=>`<div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px"><button class="btn" data-act="cnpjCorrigir">Corrigir</button><button class="btn primary" data-act="cnpjSalvar" data-id="${esc(a)}" data-cnpj="${e}">${ICON.check}${t}</button></div>`,r=a=>{s.innerHTML=`<div class="alert warn" style="font-size:13px">${a} Os dígitos estão corretos: você pode salvar, e o app confere na Receita depois.</div>${n}${i("Salvar assim")}`};if(!DEMO&&!navigator.onLine)return r("Sem internet agora.");s.innerHTML='<div class="loading" style="padding:8px 0">Consultando a Receita…</div>';try{const a=await api("consultarCnpj",{cnpj:e});if(a.naoEncontrado)return void(s.innerHTML='<div class="alert bad" style="font-size:13px">Este CNPJ não existe na Receita. Confira os números.</div>');if(a.indisponivel)return r("A Receita não respondeu agora.");const t=String(a.situacao||"").toUpperCase();s.innerHTML=`<div style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:3px;font-size:13.5px">\n      <span class="muted" style="font-size:12px">Na Receita:</span>\n      <b>${esc(a.razao||"(sem razão social)")}</b>\n      ${a.fantasia?`<span>Nome fantasia: ${esc(a.fantasia)}</span>`:""}\n      <span>${a.cidade?esc(a.cidade)+" · ":""}<span class="status ${"ATIVA"===t?"st-ok":"st-no"}" style="display:inline-flex">${esc(t?t.charAt(0)+t.slice(1).toLowerCase():"situação não informada")}</span></span>\n    </div>\n    ${t&&"ATIVA"!==t?'<div class="alert warn" style="font-size:12.5px">Este CNPJ não está ativo na Receita. Confira se é o da loja.</div>':""}${n}\n    <div style="font-size:13px">É desta loja?</div>${i("É desta loja: salvar")}`}catch(a){r("Não foi possível consultar a Receita ("+esc(a.message)+").")}}function cnpjSalvar(a,t){if(!cnpjValido(t))return toast("CNPJ inválido.");enqueue({type:"cnpj",id:a,cnpj:t}),S.ui.cnpjEdit="",S.ui.cnpjTxt=null,S.ui.cnpjRes=null,toast("CNPJ salvo."),render()}function compararLoja(a,t,e,s){const o=t===today().slice(0,7),n=o?Math.max(0,...s.map(a=>+a.data.slice(8,10)))||+today().slice(8,10):31,i=S.data&&S.data.mensal||{},r=t=>{const s=e.filter(a=>a.data.startsWith(t)&&+a.data.slice(8,10)<=n),o=i[t]&&i[t][a.IdLoja];return n>=31&&o?{v:o[0],t:o[1]}:s.length?{v:s.reduce((a,t)=>a+(+t.vendas||0),0),t:s.reduce((a,t)=>a+(+t.ticket||0),0)}:null},l=addMonth(t,-1),d=addMonth(t,-12),c=a=>o?`1–${n} de ${MESES[+a.slice(5)-1]}${a.slice(0,4)!==t.slice(0,4)?"/"+a.slice(0,4):""}`:mesNome(a);return{pm:r(l),ly:r(d),d:(a,t,e)=>{if(null==t||!isFinite(t)||!t)return"";const s=100*(a/t-1);return`<span class="d ${s>=0?"up":"down"}">${s>=0?"▲":"▼"} ${Math.abs(s).toLocaleString("pt-BR",{maximumFractionDigits:1})}% ${e}</span>`},txt:`Comparação: mês ant. = ${c(l)} · ano ant. = ${c(d)}.`}}function vendaRow(a,t={}){const e=lojaById(a.loja),s=e&&e.NomeFantasia||a.nome||a.loja,o=t.semLoja?dBR(a.data):s;if(isConsulta())return`<button class="row" data-venda="${esc(a.id)}"><div><div class="t">${esc(o)}</div><div class="s">${esc(t.semLoja?diaLongo(a.data):dBR(a.data))}</div></div><div class="v num">${money(a.vendas)}<small>${int(a.ticket)} ticket${1===+a.ticket?"":"s"}</small></div></button>`;const n=t.reg?`venda de ${dShort(a.data)} · ${audNome(a.auditor)}${a.resp?" · "+a.resp:""}`:t.semLoja?`${audNome(a.auditor)}${a.resp?" · resp. "+a.resp:""}`:`${audNome(a.auditor)}${a.resp?" · "+a.resp:""}`;return`<button class="row" data-venda="${esc(a.id)}">\n    <div><div class="t">${esc(o)}${a._pending?a._error?'<span class="badge err">erro</span>':'<span class="badge">na fila</span>':solicPendente(a.id)?'<span class="badge">alteração pedida</span>':""}</div><div class="s">${esc(n)}</div></div>\n    <div class="v num">${money(a.vendas)}<small>${t.reg?"às "+esc(String(a.hora||"").slice(11,16)):int(a.ticket)+" ticket"+(1===+a.ticket?"":"s")}</small></div>\n  </button>`}function motivoRow(a){const t=lojaById(a.loja);return`<div class="row" style="grid-template-columns:1fr">\n    <div><div class="t" style="white-space:normal">${esc(a.motivo)}${a._pending?'<span class="badge">na fila</span>':""}</div>\n    <div class="s">${esc(dtBR(a.data))} · ${esc(audNome(a.auditor))}${t?" · "+esc(t.NomeFantasia):""}</div></div></div>`}function SigPad(a){const t=a.getContext("2d");let e=!1,s=!1,o=null;!function(){const s=a.getBoundingClientRect(),o=Math.max(1,window.devicePixelRatio||1);a.width=Math.round(s.width*o),a.height=Math.round(s.height*o),t.setTransform(o,0,0,o,0,0),t.lineWidth=2.4,t.lineCap="round",t.lineJoin="round",t.strokeStyle="#111",e=!1}();const n=t=>{const e=a.getBoundingClientRect();return{x:t.clientX-e.left,y:t.clientY-e.top}};a.addEventListener("pointerdown",i=>{i.preventDefault(),fieldErr("fdSig",""),s=!0,o=n(i),a.setPointerCapture(i.pointerId),t.beginPath(),t.arc(o.x,o.y,1.1,0,2*Math.PI),t.fillStyle="#111",t.fill(),e=!0,a.parentNode.querySelector(".sig-ph").hidden=!0}),a.addEventListener("pointermove",a=>{if(!s)return;const e=a.getCoalescedEvents?a.getCoalescedEvents():[a];for(const a of e){const e=n(a);t.beginPath(),t.moveTo(o.x,o.y),t.lineTo(e.x,e.y),t.stroke(),o=e}});const i=()=>{s=!1};return a.addEventListener("pointerup",i),a.addEventListener("pointercancel",i),{hasInk:()=>e,clear(){t.clearRect(0,0,a.width,a.height),e=!1,a.parentNode.querySelector(".sig-ph").hidden=!1},toDataURL(){const t=Math.min(600,a.width),e=Math.round(a.height*t/a.width),s=document.createElement("canvas");s.width=t,s.height=e;const o=s.getContext("2d");return o.fillStyle="#fff",o.fillRect(0,0,t,e),o.drawImage(a,0,0,t,e),s.toDataURL("image/png")}}}function fieldErr(a,t){const e=$("#"+a);if(!e)return;e.classList.toggle("invalid",!!t);let s=e.querySelector(".err");t?(s||(s=document.createElement("div"),s.className="err",e.appendChild(s)),s.textContent=t):s&&s.remove()}function saveVenda(){if(S.salvando)return;const a=cur().p,t=a.edit?merged().byId.get(a.edit):null,e=$("#vData").value,s=$("#vLoja").value,o=S.getCents(),n=$("#vTicket").value,i=$("#vResp").value.trim();let r=!0;const l=(a,t,e)=>{fieldErr(a,t?"":e),t||(r=!1)};l("fdData",e&&e<=today(),"Informe uma data até hoje."),l("fdLoja",!!s,"Selecione a loja."),l("fdVendas",null!=o,"Informe o valor das vendas."),l("fdTicket",/^\d+$/.test(n),"Informe a quantidade de tickets (número inteiro, sem vírgula)."),l("fdResp",!!i,"Informe o responsável."),l("fdSig",t||S.sigPad.hasInk(),"Peça a assinatura do responsável.");const d=s&&e?merged().byLojaData.get(s+"|"+e):null;if(!d||t&&d.id===t.id||(r=!1,toast("Já existe lançamento desta loja nesta data.")),!r){const a=$(".field.invalid");return void(a&&a.scrollIntoView({behavior:"smooth",block:"center"}))}const c=S.outlierOk?null:foraDoPadrao(s,e,o/100,t&&t.id);if(c)return $("#outBox").innerHTML=`<div class="alert warn"><div><b>Confira o valor.</b> ${c.msg}</div><div style="display:flex;gap:14px;flex-wrap:wrap"><button type="button" data-act="outlierOk">Está correto, salvar</button><button type="button" data-act="outlierFix">Corrigir o valor</button></div></div>`,void $("#outBox").scrollIntoView({behavior:"smooth",block:"center"});S.salvando=!0,setTimeout(()=>{S.salvando=!1},1200);const p={VendaId:t?t.id:uid(),Data:e,Loja:s,Vendas:o/100,Ticket:+n,Responsavel:i,HoraRegistro:(new Date).toISOString()},u=S.getPartes&&S.getPartes();u&&u.forEach((a,t)=>{p["Vendas"+(t+1)]=a});const m=S.sigPad.hasInk()?S.sigPad.toDataURL():"",v=S.queue.find(a=>"venda"===a.type&&a.venda.VendaId===p.VendaId);if(v&&(S.queue=S.queue.filter(a=>a!==v)),enqueue({type:"venda",venda:p,assinatura:m||v&&v.assinatura||"",hora:v?v.hora:nowStr()}),t)return toast(navigator.onLine||DEMO?"Lançamento atualizado.":"Alteração salva no aparelho. Será enviada quando houver internet."),back();replace("proxima",{salva:{loja:(lojaById(s)||{}).NomeFantasia,data:e,vendas:o/100},prox:proximaPendente(s,e,a.modo||"dia")})}function naoAbriu(){const a=cur().p,t=$("#vLoja").value,e=$("#vData").value;if(!t)return fieldErr("fdLoja","Selecione a loja.");if(!e||e>today())return fieldErr("fdData","Informe uma data até hoje.");if(merged().byLojaData.get(t+"|"+e))return toast("Já existe venda lançada para esta loja neste dia.");enqueue({type:"motivo",motivo:{id:uid(),loja:t,motivo:`Loja não abriu em ${dBR(e)}`,data:e+" 12:00:00"}});replace("proxima",{salva:{loja:(lojaById(t)||{}).NomeFantasia,data:e,naoAbriu:!0},prox:proximaPendente(t,e,a.modo||"dia")})}VIEWS.loja=a=>{const t=lojaById(a.id)||lojasAll().find(t=>t.IdLoja===a.id);if(!t)return{html:topbar({title:"Loja",backBtn:!0})+'<div class="empty">Loja não encontrada.</div>'};ensureLoja(t.IdLoja);const e=a.mes||today().slice(0,7),s=merged(),o=s.list.filter(a=>a.loja===t.IdLoja).sort((a,t)=>t.data.localeCompare(a.data)),n=o.filter(a=>a.data.startsWith(e)),i=n.reduce((a,t)=>a+(+t.vendas||0),0),r=n.reduce((a,t)=>a+(+t.ticket||0),0),l=parseFloat(String(t.ABL).replace(",","."))||0,d=motivosAll().filter(a=>a.loja===t.IdLoja).sort((a,t)=>t.data.localeCompare(a.data)),c=S.data&&S.data.stats[t.IdLoja]||{total:0},p=Math.max(c.total,o.length),u=S.lojaFetched.has(t.IdLoja),m=compararLoja(t,e,o,n),v=new Date(+e.slice(0,4),+e.slice(5,7)-1,1).getDay(),g=daysIn(e),h=today(),f=new Set(d.map(a=>a.data.slice(0,10)));let $="";for(let a=0;a<v;a++)$+='<span class="day blank"></span>';for(let a=1;a<=g;a++){const o=e+"-"+pad(a),n=s.byLojaData.get(t.IdLoja+"|"+o);let i="day",r=`${a}`,l="";if(n){i+=n._pending?" mot":" ok";{const a=int(n.vendas);r+=`<small class="num" style="font-size:${a.length>6?7.5:a.length>5?8.5:9.5}px;letter-spacing:-.02em">${esc(a)}</small>`}l=`data-venda="${esc(n.id)}"`}else o>h?(i+=" fut",l="disabled"):isConsulta()?(i+=lojaEsperada(t,o)?" miss":" off",l="disabled"):lojaEsperada(t,o)||"Inativo"===t["Situação"]?f.has(o)?(i+=" mot",r+="<small>motivo</small>",l=`data-registrar="${esc(t.IdLoja)}" data-data="${o}"`):(i+=" miss",l=`data-registrar="${esc(t.IdLoja)}" data-data="${o}"`):(i+=" off",l=`data-registrar="${esc(t.IdLoja)}" data-data="${o}"`);o===h&&(i+=" sel"),$+=`<button class="${i}" ${l} aria-label="${a} de ${MESES[+e.slice(5,7)-1]}">${r}</button>`}const b=a.lim||15;return{html:`\n  ${topbar({title:"Detalhes da loja",backBtn:!0})}\n  <main><div class="wrap">\n    <div class="hero gutter">\n      ${avatar(t)}\n      <div style="min-width:0">\n        <h2>${esc(t.NomeFantasia)}</h2>\n        <div class="tags"><span class="tag">LUC ${esc(t.Luc)}</span><span class="tag">${esc(t.Piso)}</span><span class="tag">${esc(t.Tipo)}</span>${ehEventual(t)?`<span class="tag">Eventual · ${esc(periodoTxt(t))}</span>`:""}${"Inativo"===t["Situação"]?'<span class="tag">Inativa</span>':""}</div>\n      </div>\n    </div>\n    ${cardCnpj(t)}\n    <div class="gutter" ${isConsulta()?"hidden":""}>\n      <div class="actions" style="${isMaster()?"":"grid-template-columns:1.4fr 1fr"}">\n        <button class="btn primary" data-registrar="${esc(t.IdLoja)}" data-data="">${ICON.dollar}Registrar venda</button>\n        <button class="btn" data-act="motivo" data-id="${esc(t.IdLoja)}">${ICON.note}Motivo</button>\n        ${isMaster()?`<button class="btn" data-act="editLoja" data-id="${esc(t.IdLoja)}">${ICON.edit}Editar</button>`:""}\n      </div>\n      ${isMaster()?`<div class="card" style="margin-top:10px;padding:12px 14px;display:grid;gap:12px">\n        <label style="display:flex;align-items:center;gap:12px;cursor:pointer"><span style="flex:1"><b>Loja ativa</b><br><span class="muted" style="font-size:12.5px">Inativa some da lista dos auditores, da rota e das pendências.</span></span>\n          <input type="checkbox" class="switch" data-lojaflag="Situação" data-id="${esc(t.IdLoja)}" ${"Inativo"!==t["Situação"]?"checked":""} aria-label="Loja ativa"></label>\n        <label style="display:flex;align-items:center;gap:12px;cursor:pointer"><span style="flex:1"><b>Na rota diária</b><br><span class="muted" style="font-size:12.5px">Desligue se o auditor não passa nela todos os dias.</span></span>\n          <input type="checkbox" class="switch" data-lojaflag="Rota" data-id="${esc(t.IdLoja)}" ${"Não"!==t.Rota?"checked":""} ${"Inativo"===t["Situação"]?"disabled":""} aria-label="Na rota diária"></label>\n        <div style="display:grid;gap:8px"><b>Operação</b>\n          <div class="seg">${["Fixa","Eventual"].map(a=>`<button type="button" data-act="setOperacao" data-op="${a}" data-id="${esc(t.IdLoja)}" aria-pressed="${(ehEventual(t)?"Eventual":"Fixa")===a}">${a}</button>`).join("")}</div>\n          ${ehEventual(t)?editorPeriodos(t):'<span class="muted" style="font-size:12.5px">Use "Eventual" para Mercado Produtor, feiras e eventos que operam só em alguns períodos.</span>'}\n        </div>\n      </div>`:""}\n      ${cardMapaLoja(t)}\n    </div>\n    <div class="gutter section">\n      <div class="month-nav" style="margin-bottom:10px">\n        <button class="cal-nav" data-act="lojaMes" data-mes="${addMonth(e,-1)}" aria-label="Mês anterior">${ICON.left}</button>\n        <strong>${esc(mesNome(e))}</strong>\n        <button class="cal-nav" data-act="lojaMes" data-mes="${addMonth(e,1)}" aria-label="Próximo mês" ${e>=h.slice(0,7)?"disabled":""}>${ICON.right}</button>\n      </div>\n      <div class="kpis">\n        <div class="kpi wide"><span class="l">Vendas no mês</span><span class="v num">${money(i)}</span>${m.d(i,m.pm&&m.pm.v,"mês ant.")}${m.d(i,m.ly&&m.ly.v,"ano ant.")}</div>\n        <div class="kpi"><span class="l">Tickets</span><span class="v num">${int(r)}</span>${m.d(r,m.pm&&m.pm.t,"mês ant.")}${m.d(r,m.ly&&m.ly.t,"ano ant.")}</div>\n        <div class="kpi"><span class="l">Ticket médio</span><span class="v num">${r?money(i/r):"—"}</span>${r?m.d(i/r,m.pm&&m.pm.t?m.pm.v/m.pm.t:null,"mês ant.")+m.d(i/r,m.ly&&m.ly.t?m.ly.v/m.ly.t:null,"ano ant."):""}</div>\n        <div class="kpi"><span class="l">Venda por m²</span><span class="v num">${l?money(i/l):"—"}</span>${l?m.d(i/l,m.pm&&m.pm.v/l,"mês ant.")+m.d(i/l,m.ly&&m.ly.v/l,"ano ant."):""}</div>\n        <div class="kpi wide"><span class="l">Dias lançados</span><span class="v num">${new Set(n.map(a=>a.data)).size}/${ehEventual(t)&&diasEsperadosNoMes(t,e)||g}</span>${ehEventual(t)?'<span class="d muted">dias esperados no período</span>':""}</div>\n      </div>\n      <div class="muted" style="font-size:12px;margin-top:8px">${esc(m.txt)}</div>\n    </div>\n    ${cardProjMes(t,e,o,d)}\n    ${veAnalises()?cardCom21Loja(t,e)+cardAluguelLoja(baseContrato(t.Contrato),e)+cardProjLoja(baseContrato(t.Contrato)):""}\n    <div class="gutter section">\n      <div class="card cal">\n        <div class="cal-grid">${["D","S","T","Q","Q","S","S"].map(a=>`<span class="cal-dow">${a}</span>`).join("")}${$}</div>\n        <div class="legend"><span><i style="background:var(--ok-soft);border:1px solid var(--ok)"></i>Lançado</span><span><i style="border:1px dashed var(--bad)"></i>Pendente (toque para lançar)</span><span><i style="background:var(--warn-soft);border:1px solid var(--warn)"></i>Motivo / na fila</span>${ehEventual(t)?'<span><i style="border:1px solid var(--line)"></i>Fora do período</span>':""}</div>\n      </div>\n    </div>\n    <div class="section">\n      <h3 class="h2 gutter">Lançamentos <span class="num">${int(p)} no total</span></h3>\n      <div class="list">\n        ${o.slice(0,b).map(a=>vendaRow(a,{semLoja:!0})).join("")||'<div class="empty">Nenhum lançamento.</div>'}\n        ${o.length>b?`<button class="more" data-act="lojaMais">Ver mais ${Math.min(30,o.length-b)}</button>`:""}\n        ${!u&&p>o.length?'<div class="loading">Carregando histórico completo…</div>':""}\n      </div>\n    </div>\n    ${d.length?`<div class="section"><h3 class="h2 gutter">Motivos registrados <span>${d.length}</span></h3><div class="list">${d.slice(0,10).map(motivoRow).join("")}</div></div>`:""}\n    <div class="section">\n      <h3 class="h2 gutter">Cadastro</h3>\n      <dl class="dl">\n        ${[["Nome fantasia",t.NomeFantasia],["LUC",t.Luc],["Tipo",t.Tipo],["Categoria",t.Categoria],["Segmento",t.Segmento],["Piso",t.Piso],["Contrato",t.Contrato],["ABL (m²)",""===t.ABL?"":String(t.ABL).replace(".",",")],["Situação",t["Situação"]]].map(([a,t])=>`<dt>${a}</dt><dd>${esc(t)||"—"}</dd>`).join("")}\n      </dl>\n    </div>\n  </div></main>`}},VIEWS.venda=a=>{const t=merged().byId.get(a.id)||S.vmap.get(a.id);if(!t)return{html:topbar({title:"Lançamento",backBtn:!0})+'<main><div class="empty">Este lançamento foi excluído.</div></main>'};const e=lojaById(t.loja)||{},s=S.queue.find(a=>"venda"===a.type&&a.venda.VendaId===t.id),o=s&&!S.vmap.has(t.id),n=isMaster()||o,i=solicPendente(t.id);return{html:`\n  ${topbar({title:"Lançamento",backBtn:!0})}\n  <main><div class="wrap">\n    <div class="gutter big-value">\n      <span class="muted">${esc(e.NomeFantasia||t.nome)} · ${esc(diaLongo(t.data))}</span>\n      <span class="v num">${money(t.vendas)}</span>\n      <span class="muted num">${int(t.ticket)} tickets${+t.ticket?" · ticket médio "+money(t.vendas/t.ticket):""}</span>\n    </div>\n    ${s&&s.error?`<div class="gutter" style="margin-bottom:12px"><div class="alert bad"><div><b>Não foi enviado:</b> ${esc(s.error)}</div><button data-act="descartar" data-qid="${s.qid}">Descartar este lançamento</button></div></div>`:""}\n    ${!t._pending||s&&s.error?"":'<div class="gutter" style="margin-bottom:12px"><div class="alert warn">Salvo no aparelho. Será enviado para a planilha assim que houver internet.</div></div>'}\n    <dl class="dl">\n      ${[["Data",dBR(t.data)],["Loja",e.NomeFantasia||t.nome],["LUC",e.Luc]].concat(isConsulta()?[]:[["Auditor",audNome(t.auditor)],["Responsável",t.resp]]).concat([["Vendas",money(t.vendas)]]).concat(partesDe(e).map((a,e)=>["  "+a,""===t["v"+(e+1)]||null==t["v"+(e+1)]?"—":money(t["v"+(e+1)])])).concat([["Ticket",int(t.ticket)],["Contrato",t.contrato],["ABL",t.abl],["Piso",t.piso],["Tipo",t.tipo],["Categoria",t.categoria],["Segmento",t.segmento]]).concat(isConsulta()?[]:[["Registrado em",dtBR(t.hora)],["E-mail",t.email],["Código",t.id]]).map(([a,t])=>`<dt>${a}</dt><dd>${esc(t)||"—"}</dd>`).join("")}\n    </dl>\n    <div class="gutter section" ${isConsulta()?"hidden":""}>\n      <h3 class="h2">Assinatura</h3>\n      <div class="sig-img" id="sigBox">${t._sig?`<img src="${t._sig}" alt="Assinatura">`:t.assin?'<span class="muted">Carregando assinatura…</span>':'<span class="muted">Sem assinatura</span>'}</div>\n    </div>\n    ${i?`<div class="gutter section"><button class="alert warn" data-solic="${esc(i.id_solicitacao)}" style="border:0;text-align:left;width:100%"><div><b>${"Exclusão"===i.Tipo?"Exclusão":"Alteração"} solicitada</b> por ${esc(i.Solicitante)}${"Exclusão"===i.Tipo?"":": "+esc(resumoSolic(i))}. ${isMaster()?"Toque para aprovar ou recusar.":"Aguardando o master."}</div></button></div>`:""}\n    ${isConsulta()?"":n?`<div class="gutter section" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">\n      <button class="btn" data-act="editVenda" data-id="${esc(t.id)}">${ICON.edit}Editar</button>\n      <button class="btn danger" data-act="askDel" data-id="${esc(t.id)}">${ICON.trash}Excluir</button>\n    </div>`:i?"":`<div class="gutter section"><button class="btn" style="width:100%" data-act="pedirAlteracao" data-id="${esc(t.id)}">${ICON.edit}Solicitar alteração</button>\n      <div class="hint muted" style="font-size:12.5px;margin-top:8px">Encontrou um erro no valor, na data ou no responsável? Peça a correção; o master aprova e a planilha é ajustada.</div></div>`}\n    <div class="gutter" id="delBox" hidden>\n      <div class="alert bad"><div>Excluir o lançamento de ${esc(e.NomeFantasia||"")} em ${esc(dBR(t.data))}? A linha será apagada da planilha.</div>\n      <div style="display:flex;gap:10px"><button class="btn danger solid" data-act="delVenda" data-id="${esc(t.id)}">Excluir</button><button class="btn" data-act="cancelDel">Cancelar</button></div></div>\n    </div>\n  </div></main>`,mount(){t._sig||!t.assin||isConsulta()||api("arquivo",{path:t.assin}).then(a=>{const t=$("#sigBox");t&&(t.innerHTML=a.data?`<img src="${a.data}" alt="Assinatura">`:'<span class="muted">Arquivo da assinatura não encontrado no Drive</span>')}).catch(()=>{const a=$("#sigBox");a&&(a.innerHTML='<span class="muted">Assinatura disponível quando houver internet</span>')})}}},VIEWS.registrar=a=>{if(isConsulta())return VIEWS.painel();const t=a.edit&&merged().byId.get(a.edit)||null,e=t?t.loja:a.loja||"",s=t?t.data:a.data||ontem(),o=lojasAll().filter(a=>"Inativo"!==a["Situação"]||a.IdLoja===e).sort((a,t)=>a.NomeFantasia.localeCompare(t.NomeFantasia,"pt-BR"));return{html:`\n  ${topbar({title:t?"Editar lançamento":"Registro de venda",backBtn:!0})}\n  <main class="form-main"><div class="wrap gutter">\n    <form id="fVenda" class="fields" novalidate>\n      <div class="field" id="fdData">\n        <label for="vData">Data<span class="req">*</span></label>\n        <input class="input" type="date" id="vData" value="${s}" max="${today()}" required>\n        <div class="hint" id="vDataHint">${esc(diaLongo(s))}</div>\n      </div>\n      <div class="field">\n        <label for="vAud">Auditor</label>\n        <input class="input" id="vAud" value="${esc(t?audNome(t.auditor):S.user.nome)}" readonly>\n      </div>\n      <div class="field" id="fdLoja">\n        <label for="vLoja">Loja<span class="req">*</span></label>\n        <select id="vLoja" required><option value="">Selecione a loja</option>${o.map(a=>`<option value="${esc(a.IdLoja)}" ${a.IdLoja===e?"selected":""}>${esc(a.NomeFantasia)} — LUC ${esc(a.Luc)}</option>`).join("")}</select>\n      </div>\n      ${t?"":`<button type="button" class="btn" data-act="naoAbriu" style="width:100%;color:var(--warn)">${ICON.note}A loja não abriu neste dia</button>`}\n      <div id="dupBox"></div>\n      <div class="field" id="fdVendas">\n        <label for="vVendas">Vendas<span class="req">*</span></label>\n        <input class="input money num" id="vVendas" inputmode="numeric" autocomplete="off" value="${t?money(t.vendas):""}" placeholder="R$ 0,00">\n        <div class="hint" id="vVendasHint">Digite só os números; os centavos entram automaticamente.</div>\n        <div id="partesBox" style="display:grid;gap:10px"></div>\n      </div>\n      <div class="field" id="fdTicket">\n        <label for="vTicket">Ticket<span class="req">*</span></label>\n        <div class="stepper">\n          <input class="input num" id="vTicket" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" value="${t?esc(Math.round(+t.ticket)):""}" placeholder="0">\n          <button type="button" data-step="-1" aria-label="Diminuir">−</button>\n          <button type="button" data-step="1" aria-label="Aumentar">+</button>\n        </div>\n        <div class="hint" id="tmHint"></div>\n      </div>\n      <div class="field" id="fdResp">\n        <label for="vResp">Responsável<span class="req">*</span></label>\n        <input class="input" id="vResp" autocomplete="off" autocapitalize="words" value="${esc(t?t.resp:"")}" placeholder="Nome de quem informou">\n        <div class="hint" id="respHint"></div>\n        <div class="sugs" id="respSugs"></div>\n      </div>\n      <div class="field" id="fdSig">\n        <span class="label">Assinatura${t?"":'<span class="req" style="color:var(--brand)"> *</span>'}</span>\n        ${t?'<div class="hint">Deixe em branco para manter a assinatura já registrada.</div>':""}\n        <div class="sig-wrap"><canvas id="sig"></canvas><div class="sig-ph">Assine aqui</div><button type="button" class="clear" data-act="sigClear">Limpar</button></div>\n      </div>\n      <div id="outBox"></div>\n      <div id="formErr"></div>\n    </form>\n  </div></main>\n  <div class="formbar"><button class="btn" data-act="back">Cancelar</button><button class="btn primary" data-act="saveVenda">${ICON.check}Salvar</button></div>`,form:!0,mount(){const a=SigPad($("#sig"));S.sigPad=a;const s=$("#vVendas");let o=t?Math.round(100*+t.vendas):null;S.outlierOk=!1;let n=[],i=[];const r=()=>{const a=lojaById($("#vLoja").value),e=partesDe(a);if(e.join("|")===n.join("|"))return;n=e;const r=$("#partesBox");if(!n.length)return r.innerHTML="",s.readOnly=!1,$("#vVendasHint").textContent="Digite só os números; os centavos entram automaticamente.",void(S.getPartes=()=>null);const d=t&&t.loja===a.IdLoja?t:null;i=n.map((a,t)=>d&&""!==d["v"+(t+1)]&&null!=d["v"+(t+1)]?Math.round(100*+d["v"+(t+1)]):!d||0!==t||""!==d.v1&&null!=d.v1?null:Math.round(100*+d.vendas)),r.innerHTML=n.map((a,t)=>`<label class="field" style="gap:4px;margin:0"><span style="font-size:13px;font-weight:700">${esc(a)}</span><input class="input money num" data-parte="${t}" inputmode="numeric" autocomplete="off" placeholder="R$ 0,00" value="${null==i[t]?"":money(i[t]/100)}"></label>`).join(""),s.readOnly=!0,$("#vVendasHint").textContent="Total calculado: soma de "+n.join(", ").replace(/, ([^,]*)$/," e $1")+".";const c=()=>{o=i.some(a=>null!=a)?i.reduce((a,t)=>a+(t||0),0):null,s.value=null==o?"":money(o/100),l()};$$("[data-parte]",r).forEach(a=>{a.addEventListener("input",()=>{S.outlierOk=!1,$("#outBox").innerHTML="",fieldErr("fdVendas","");const t=a.value.replace(/\D/g,"").replace(/^0+(?=\d)/,"");i[+a.dataset.parte]=t?parseInt(t.slice(0,13),10):null,a.value=null==i[+a.dataset.parte]?"":money(i[+a.dataset.parte]/100),c()}),a.addEventListener("focus",()=>setTimeout(()=>a.setSelectionRange(a.value.length,a.value.length),0))}),S.getPartes=()=>i.map(a=>(a||0)/100),c()};S.getPartes=()=>null,s.addEventListener("input",()=>{if(s.readOnly)return;S.outlierOk=!1,$("#outBox").innerHTML="";const a=s.value.replace(/\D/g,"").replace(/^0+(?=\d)/,"");o=a?parseInt(a.slice(0,13),10):null,s.value=null==o?"":money(o/100),l()}),s.addEventListener("focus",()=>setTimeout(()=>s.setSelectionRange(s.value.length,s.value.length),0)),S.getCents=()=>o;const l=()=>{const a=+$("#vTicket").value;$("#tmHint").textContent=null!=o&&a>0?"Ticket médio: "+money(o/100/a):""};$("#vTicket").addEventListener("input",l),l();const d=()=>{const a=$("#vLoja").value,e=$("#vData").value;$("#vDataHint").textContent=e?diaLongo(e):"";const s=a&&e?merged().byLojaData.get(a+"|"+e):null;$("#dupBox").innerHTML=!s||t&&s.id===t.id?"":`<div class="alert warn"><div>Já existe lançamento desta loja em ${esc(dBR(e))}: <b>${money(s.vendas)}</b>.</div><button type="button" data-venda="${esc(s.id)}">Abrir lançamento existente</button></div>`;const o=merged().list.filter(t=>t.loja===a&&t.resp).sort((a,t)=>String(t.hora).localeCompare(String(a.hora))).map(a=>String(a.resp).trim()),n=S.data&&S.data.responsaveis[a]||[],i=Array.from(new Set(o.concat(n).filter(Boolean))).slice(0,6);i.includes(S.user.nome)||i.push(S.user.nome),$("#respSugs").innerHTML=i.map(a=>`<button type="button" data-resp="${esc(a)}">${esc(a)}</button>`).join("");const r=$("#vResp");t||""!==r.value&&"1"!==r.dataset.auto||(r.value=a&&i.length>1?i[0]:"",r.dataset.auto=r.value?"1":""),$("#respHint").textContent="1"===r.dataset.auto?"Último responsável desta loja. Se foi outra pessoa, toque em outro nome ou digite.":""};$("#vLoja").addEventListener("change",()=>{r(),d()}),$("#vData").addEventListener("change",d),r(),d(),e||$("#vLoja").focus()}}},VIEWS.proxima=a=>{const t=a.salva,e=a.prox||{},s=!navigator.onLine&&!DEMO;return{html:`\n  ${topbar({title:"Venda salva",backBtn:!0})}\n  <main><div class="wrap gutter" style="display:grid;gap:16px;padding-block:20px">\n    <div class="alert ${t.naoAbriu?"warn":"ok"}"><div><b>${esc(t.loja)}</b> · ${esc(dBR(t.data))} · ${t.naoAbriu?"<b>não abriu</b> (registrado como motivo)":`<b class="num">${money(t.vendas)}</b>`}<br>${s?"Salvo no aparelho. Será enviado quando houver internet.":"Salvo e enviado para a planilha."}</div></div>\n    ${e.loja?`\n    <h3 class="h2" style="margin:0">${"dia"===e.modo?"Próxima loja pendente":e.loja&&t.loja===e.loja.NomeFantasia?"Próximo dia em atraso desta loja":"Próxima loja da rota"}</h3>\n    <div class="card" style="padding:16px;display:grid;grid-template-columns:52px 1fr;gap:14px;align-items:center">\n      ${avatar(e.loja,52)}\n      <div style="min-width:0"><div style="font-weight:800;font-size:18px">${esc(e.loja.NomeFantasia)}</div>\n      <div class="muted" style="font-size:13.5px">LUC ${esc(e.loja.Luc)} · ${esc(e.loja.Piso||"—")} · venda de ${esc(dBR(e.data))}</div></div>\n    </div>\n    <button class="btn primary" style="min-height:56px;font-size:16px" data-registrar="${esc(e.loja.IdLoja)}" data-data="${e.data}" data-modo="${e.modo}">${ICON.dollar}Lançar ${esc(e.loja.NomeFantasia)}</button>\n    <div class="muted" style="font-size:13px;text-align:center">${"dia"!==e.modo?`Faltam ${e.resta} lançamento${e.resta>1?"s":""} na rota (ontem e atrasados).`:`Faltam ${e.resta} loja${e.resta>1?"s":""} para ${esc(dBR(e.data))}, na ordem de piso e LUC.`}</div>`:`<div class="empty" style="padding:24px">${ICON.check}<div style="font-weight:700;color:var(--fg)">${"dia"!==e.modo?"Rota concluída. Nenhuma loja pendente.":"Todas as lojas lançadas para "+esc(dBR(e.data||t.data))+"."}</div></div>`}\n    <button class="btn" data-act="back">Voltar para a lista</button>\n  </div></main>`}},VIEWS.motivo=a=>{const t=lojaById(a.loja);return{html:`\n  ${topbar({title:"Informar motivo",backBtn:!0})}\n  <main class="form-main"><div class="wrap gutter">\n    <div class="fields">\n      <div class="alert warn">Use quando não foi possível coletar a venda da loja. Fica registrado com data, hora e auditor.</div>\n      <div class="field"><label for="mLoja">Loja<span class="req">*</span></label>\n        <select id="mLoja">${lojasAll().filter(t=>"Inativo"!==t["Situação"]||t.IdLoja===a.loja).sort((a,t)=>a.NomeFantasia.localeCompare(t.NomeFantasia,"pt-BR")).map(a=>`<option value="${esc(a.IdLoja)}" ${t&&a.IdLoja===t.IdLoja?"selected":""}>${esc(a.NomeFantasia)} — LUC ${esc(a.Luc)}</option>`).join("")}</select></div>\n      <div class="field" id="fdMot"><label for="mTxt">Motivo<span class="req">*</span></label>\n        <textarea id="mTxt" placeholder="Descreva o que aconteceu"></textarea>\n        <div class="sugs">${["Gerente ausente","Sistema indisponível","Loja fechada","Responsável em atendimento","Totais ainda não fechados","Funcionários sem acesso ao sistema"].map(a=>`<button type="button" data-mot="${esc(a)}">${esc(a)}</button>`).join("")}</div></div>\n    </div>\n  </div></main>\n  <div class="formbar"><button class="btn" data-act="back">Cancelar</button><button class="btn primary" data-act="saveMotivo">${ICON.check}Salvar motivo</button></div>`,form:!0}};const chaveLoja=a=>norm(a).replace(/[^a-z0-9]/g,"");function parecidos(a,t){const e=chaveLoja(a),s=chaveLoja(t);if(!e||!s)return!1;if(e===s)return!0;if(Math.min(e.length,s.length)>=6&&(e.includes(s)||s.includes(e)))return!0;const o=a=>{const t={};for(let e=0;e<a.length-1;e++){const s=a.slice(e,e+2);t[s]=(t[s]||0)+1}return t},n=o(e),i=o(s);let r=0,l=0;for(const a in n)l+=n[a],i[a]&&(r+=Math.min(n[a],i[a]));for(const a in i)l+=i[a];return l&&2*r/l>=.84}function sugestoesMesclar(){const a=lojasAll(),t=new Set(S.mesclarIgnorar||[]),e=[];for(let s=0;s<a.length;s++)for(let o=s+1;o<a.length;o++){const n=a[s],i=a[o];t.has([n.IdLoja,i.IdLoja].sort().join("|"))||parecidos(n.NomeFantasia,i.NomeFantasia)&&e.push([n,i])}return e.sort((a,t)=>(ehEventual(t[0])||ehEventual(t[1]))-(ehEventual(a[0])||ehEventual(a[1]))||a[0].NomeFantasia.localeCompare(t[0].NomeFantasia,"pt-BR"))}const descLoja=a=>[a.Tipo,a.Luc?"LUC "+a.Luc:"",a.Contrato?"contrato "+a.Contrato:"","Inativo"===a["Situação"]?"inativa":"ativa"].filter(Boolean).join(" · ");async function mesclarGo(a,t){const e=a+">"+t;if(S.mjConfirma!==e)return S.mjConfirma=e,render(),void setTimeout(()=>{S.mjConfirma===e&&(S.mjConfirma="","mesclarPar"===cur().v&&render())},6e3);if(!DEMO&&!navigator.onLine)return void($("#mjErr").innerHTML='<div class="alert bad">Mesclar precisa de internet.</div>');if(S.queue.length)return void($("#mjErr").innerHTML='<div class="alert bad">Há lançamentos aguardando envio. Sincronize antes de mesclar.</div>');const s=$('[data-act="mesclarGo"]');s.disabled=!0,s.textContent="Mesclando…";try{const e=await api("mesclarLojas",{manter:a,juntar:[t]});if(S.mjConfirma="",S.mjPrev=null,S.ui.mjFica="",S.lojaFetched=new Set,S.mesFetched=new Set,S.vmap)for(const[a,e]of S.vmap)e.loja===t&&S.vmap.delete(a);toast(`${e.juntar.map(a=>a.nome).join(", ")} mesclada em ${e.manter}.`),back(),await sync({full:!0,forcar:!0}),loadAnal(!0)}catch(a){$("#mjErr").innerHTML=`<div class="alert bad">${esc(a.message)}</div>`,s.disabled=!1,s.textContent="Mesclar"}}async function numerarGo(){if(!S.numConfirma)return S.numConfirma=!0,render(),void setTimeout(()=>{S.numConfirma&&(S.numConfirma=!1,"numerar"===cur().v&&render())},6e3);if(!DEMO&&!navigator.onLine)return void($("#numErr").innerHTML='<div class="alert bad">Precisa de internet.</div>');if(S.queue.length)return void($("#numErr").innerHTML='<div class="alert bad">Há lançamentos aguardando envio. Sincronize antes.</div>');const a=$('[data-act="numerarGo"]');a.disabled=!0,a.textContent="Numerando…";try{const a=await api("numerarEventuais",{});S.numConfirma=!1,S.numPrev=null,S.lojaFetched=new Set,S.mesFetched=new Set,toast(a.lista.length+" lojas receberam contrato."),back(),await sync({full:!0,forcar:!0})}catch(t){$("#numErr").innerHTML=`<div class="alert bad">${esc(t.message)}</div>`,a.disabled=!1,a.textContent="Tentar de novo"}}function resizeImage(a,t){return new Promise((e,s)=>{const o=new Image;o.onload=()=>{const a=Math.min(1,t/Math.max(o.width,o.height)),s=document.createElement("canvas");s.width=Math.round(o.width*a),s.height=Math.round(o.height*a);const n=s.getContext("2d");n.fillStyle="#fff",n.fillRect(0,0,s.width,s.height),n.drawImage(o,0,0,s.width,s.height),URL.revokeObjectURL(o.src),e(s.toDataURL("image/jpeg",.85))},o.onerror=s,o.src=URL.createObjectURL(a)})}function resumoSolic(a){const t=[];return a.NovaData&&a.NovaData!==a.DataAtual&&t.push("data "+dBR(a.DataAtual)+" → "+dBR(a.NovaData)),""!==a.NovasVendas&&null!=a.NovasVendas&&+a.NovasVendas!==+a.VendasAtual&&t.push("vendas "+money(a.VendasAtual)+" → "+money(a.NovasVendas)),""!==a.NovoTicket&&null!=a.NovoTicket&&+a.NovoTicket!==+a.TicketAtual&&t.push("ticket "+int(a.TicketAtual)+" → "+int(a.NovoTicket)),a.NovoResponsavel&&a.NovoResponsavel!==a.ResponsavelAtual&&t.push("responsável "+(a.ResponsavelAtual||"—")+" → "+a.NovoResponsavel),t.join(" · ")||"sem mudanças"}function solicStatus(a){if(a._error)return'<span class="status st-no">Erro</span>';if(a._pending)return`<span class="status st-pend">${ICON.clock}Na fila</span>`;const t="Pendente"===a.Status&&resolvendo(a.id_solicitacao);return t&&!t.erro?`<span class="status st-pend">${ICON.clock}${t.aprovar?"Aprovando…":"Recusando…"}</span>`:"Aprovada"===a.Status?`<span class="status st-ok">${ICON.check}Aprovada</span>`:"Recusada"===a.Status?`<span class="status st-no">${ICON.x}Recusada</span>`:`<span class="status st-mot">${ICON.clock}Pendente</span>`}function solicRowHtml(a){const t=lojaById(a.Loja);return`<button class="row" data-solic="${esc(a.id_solicitacao)}">\n    <div><div class="t">${esc(t?t.NomeFantasia:a.Loja||"Lançamento")} · ${esc(dShort(a.DataAtual||""))}</div>\n    <div class="s">${esc("Exclusão"===a.Tipo?"Excluir lançamento":resumoSolic(a))}</div>\n    <div class="s">${esc(a.Solicitante||"")}${a.DataPedido?" · "+esc(dtBR(a.DataPedido)):""}</div></div>\n    <div class="v">${solicStatus(a)}</div></button>`}function enviarPedido(a){const t=merged().byId.get(a),e=($('[data-ptipo][aria-pressed="true"]')||{dataset:{ptipo:"Alteração"}}).dataset.ptipo,s=$("#pMot").value.trim();if(!s)return void fieldErr("fdPMot","Explique o que está errado.");const o={id_solicitacao:uid(),VendaId:a,Loja:t.loja,Tipo:e,Motivo:s,DataPedido:(new Date).toISOString(),DataAtual:t.data,VendasAtual:+t.vendas,TicketAtual:+t.ticket,ResponsavelAtual:t.resp||""};if("Alteração"===e){const a=S.getPCents();if(null==a)return void fieldErr("fdPVendas","Informe o valor.");const e=$("#pTicket").value;if(!/^\d+$/.test(e))return void fieldErr("fdPTicket","Informe o ticket (número inteiro).");if(Object.assign(o,{NovaData:$("#pData").value||t.data,NovasVendas:a/100,NovoTicket:+e,NovoResponsavel:$("#pResp").value.trim()||t.resp}),"sem mudanças"===resumoSolic(o))return void toast('Altere pelo menos um campo, ou escolha "Excluir lançamento".')}enqueue({type:"solic",solic:o}),toast("Solicitação enviada para o master."),back()}function resolver(a,t){if(!DEMO&&!navigator.onLine)return void toast("Aprovar ou recusar precisa de internet.");const e=($("#sResp")||{}).value||"";S.resolvendo=S.resolvendo||{},S.resolvendo[a]={aprovar:t,resposta:e},back(),toast(t?"Aprovando… pode continuar usando o app.":"Recusando…"),S.filaResolver=(S.filaResolver||Promise.resolve()).then(async()=>{try{const s=await api("resolverSolicitacao",{id:a,aprovar:t,resposta:e});if(s.row){const a=rowsToVendas(s.cols,[s.row])[0],t=S.vmap.get(a.id);S.vmap.set(a.id,a),S.data&&(S.data.vendas=S.data.vendas.filter(t=>t.id!==a.id),upsertRecent(a)),t&&t.data!==a.data&&S.ver++}s.excluida&&(S.vmap.delete(s.excluida),S.data&&(S.data.vendas=S.data.vendas.filter(a=>a.id!==s.excluida))),S.data&&(S.data.solicitacoes=S.data.solicitacoes.map(t=>t.id_solicitacao===a?s.solicitacao:t)),delete S.resolvendo[a],S.ver++,persist(),toast(t?"Aprovada. A planilha foi corrigida.":"Solicitação recusada.")}catch(s){/já foi/.test(s.message)?(delete S.resolvendo[a],toast(s.message),sync({quiet:!0})):(S.resolvendo[a]={aprovar:t,resposta:e,erro:s.message},toast((t?"Não foi possível aprovar: ":"Não foi possível recusar: ")+s.message))}refresh()})}VIEWS.mesclar=()=>{if(!isMaster())return VIEWS.mais();const a=sugestoesMesclar(),t=lojasAll().slice().sort((a,t)=>a.NomeFantasia.localeCompare(t.NomeFantasia,"pt-BR")).map(a=>`<option value="${esc(a.IdLoja)}">${esc(a.NomeFantasia)} (${esc(descLoja(a))})</option>`).join("");return{html:`${topbar({title:"Mesclar lojas repetidas",backBtn:!0})}\n  <main><div class="wrap">\n    <div class="gutter section muted" style="font-size:13.5px">Junta duas lojas que são a mesma: a que fica recebe os lançamentos, motivos, rota e mapa da outra, e a outra é apagada do cadastro. Os lançamentos originais ficam guardados na aba Dados_Arquivo.</div>\n    <div class="section"><h3 class="h2 gutter">Nomes parecidos <span>${a.length}</span></h3>\n      <div class="list">${a.map(([a,t])=>`<button class="row" style="grid-template-columns:1fr auto" data-act="mesclarPar" data-a="${esc(a.IdLoja)}" data-b="${esc(t.IdLoja)}"><div><div class="t">${esc(a.NomeFantasia)} + ${esc(t.NomeFantasia)}</div><div class="s">${esc(descLoja(a))} | ${esc(descLoja(t))}</div></div><div class="v">${ICON.right}</div></button>`).join("")||'<div class="empty">Nenhum nome parecido.</div>'}</div></div>\n    <div class="gutter section" style="display:grid;gap:10px">\n      <h3 class="h2" style="margin:0">Escolher outras duas lojas</h3>\n      <select class="input" id="mjA"><option value="">Primeira loja</option>${t}</select>\n      <select class="input" id="mjB"><option value="">Segunda loja</option>${t}</select>\n      <button class="btn" data-act="mesclarEscolha">${ICON.check}Comparar as duas</button>\n    </div>\n  </div></main>`}},VIEWS.mesclarPar=a=>{const t=lojaById(a.a)||lojasAll().find(t=>t.IdLoja===a.a),e=lojaById(a.b)||lojasAll().find(t=>t.IdLoja===a.b);if(!t||!e)return{html:topbar({title:"Mesclar lojas",backBtn:!0})+'<div class="empty">Loja não encontrada (talvez já tenha sido mesclada).</div>'};S.ui.mjFica&&[t.IdLoja,e.IdLoja].includes(S.ui.mjFica)||(S.ui.mjFica="Inativo"!==t["Situação"]&&"Inativo"===e["Situação"]?t.IdLoja:"Inativo"!==e["Situação"]&&"Inativo"===t["Situação"]?e.IdLoja:t.IdLoja);const s=S.ui.mjFica===t.IdLoja?t:e,o=s===t?e:t,n=s.IdLoja+">"+o.IdLoja,i=S.mjPrev&&S.mjPrev.key===n?S.mjPrev:null;i||S.mjBusy||(S.mjBusy=!0,api("mesclarLojas",{manter:s.IdLoja,juntar:[o.IdLoja],simular:!0}).then(a=>{S.mjPrev=Object.assign({key:n},a)}).catch(a=>{S.mjPrev={key:n,erro:a.message}}).finally(()=>{S.mjBusy=!1,"mesclarPar"===cur().v&&render()}));const r=a=>`<button type="button" class="card" data-act="mjFica" data-id="${esc(a.IdLoja)}" aria-pressed="${a===s}" style="padding:12px 14px;display:grid;gap:4px;text-align:left;border:2px solid ${a===s?"var(--brand)":"var(--line)"};background:var(--surface);color:inherit;font:inherit">\n      <span style="font-size:12px;font-weight:700;color:${a===s?"var(--brand)":"var(--muted)"}">${a===s?"FICA (nome e cadastro desta)":"SERÁ APAGADA"}</span>\n      <b>${esc(a.NomeFantasia)}</b><span class="muted" style="font-size:12.5px">${esc(descLoja(a))}</span></button>`;return{html:`${topbar({title:"Mesclar lojas",backBtn:!0})}\n  <main class="form-main"><div class="wrap gutter" style="display:grid;gap:12px;padding-top:14px">\n    <div class="muted" style="font-size:13.5px">Toque na loja cujo nome e cadastro devem ficar.</div>\n    ${r(t)}${r(e)}\n    <div class="card" style="padding:14px;display:grid;gap:6px;font-size:14px">\n      ${i?i.erro?`<div class="alert bad">${esc(i.erro)}</div>`:`\n      <div><b>${i.movidos}</b> lançamento${1===i.movidos?"":"s"} de ${esc(o.NomeFantasia)} passa${1===i.movidos?"":"m"} para ${esc(s.NomeFantasia)}.</div>\n      ${i.repetidos.length?`<div><b>${i.repetidos.length}</b> dia${i.repetidos.length>1?"s":""} com lançamento nas duas: fica o de ${esc(s.NomeFantasia)}; o outro vai só para o arquivo.<div class="muted" style="font-size:12.5px;margin-top:4px">${i.repetidos.slice(0,12).map(a=>`${dBR(a.data)}: fica ${money(a.fica)}, sai ${money(a.sai)}`).join("<br>")}${i.repetidos.length>12?"<br>…":""}</div></div>`:""}\n      ${i.motivos?`<div>${i.motivos} motivo${i.motivos>1?"s":""} de falta de lançamento passa${i.motivos>1?"m":""} junto.</div>`:""}\n      ${i.mapa?`<div>${i.mapa} espaço${i.mapa>1?"s":""} do mapa passa${i.mapa>1?"m":""} para ${esc(s.NomeFantasia)}.</div>`:""}\n      <div class="alert warn" style="font-size:13px">${esc(o.NomeFantasia)} será apagada do cadastro. Os lançamentos originais ficam guardados na aba Dados_Arquivo da planilha.</div>`:'<div class="loading">Conferindo os lançamentos…</div>'}\n    </div>\n    <div id="mjErr"></div>\n    <button class="btn" data-act="mesclarIgnorar" data-a="${esc(t.IdLoja)}" data-b="${esc(e.IdLoja)}" style="border:0;background:none;color:var(--muted)">Não são a mesma loja: tirar das sugestões</button>\n  </div></main>\n  <div class="formbar"><button class="btn" data-act="back">Cancelar</button><button class="btn primary" data-act="mesclarGo" data-fica="${esc(s.IdLoja)}" data-sai="${esc(o.IdLoja)}" ${!i||i.erro?"disabled":""}>${ICON.check}${S.mjConfirma===n?"Toque de novo para confirmar":"Mesclar"}</button></div>`,form:!0}},VIEWS.numerar=()=>{if(!isMaster())return VIEWS.mais();S.numPrev||S.numBusy||(S.numBusy=!0,api("numerarEventuais",{simular:!0}).then(a=>{S.numPrev=a}).catch(a=>{S.numPrev={erro:a.message}}).finally(()=>{S.numBusy=!1,"numerar"===cur().v&&render()}));const a=S.numPrev,t=sugestoesMesclar().filter(([a,t])=>ehEventual(a)||ehEventual(t)).length;return{html:`${topbar({title:"Contrato das eventuais",backBtn:!0})}\n  <main><div class="wrap">\n    <div class="gutter section muted" style="font-size:13.5px">As lojas eventuais que usam o nome como contrato recebem um número em sequência, na ordem do primeiro lançamento: <b>MP-001</b>, MP-002… no Mercado Produtor e <b>EV-001</b>… nos outros eventos e feirões. Os lançamentos dessas lojas passam a ter o número novo. Lojas com contrato de verdade (do Com21) continuam como estão. Daqui para frente, eventual cadastrada sem contrato já recebe o próximo número.</div>\n    ${t?`<div class="gutter section"><div class="alert warn" style="font-size:13px"><div>Há ${t} par${t>1?"es":""} de eventuais com nomes parecidos. Mescle antes as repetidas, para não gastar dois números com a mesma loja.</div><button class="btn" data-act="mesclar">${ICON.store}Mesclar lojas repetidas</button></div></div>`:""}\n    ${a?a.erro?`<div class="gutter"><div class="alert bad">${esc(a.erro)}</div></div>`:a.lista.length?`\n    <div class="section"><h3 class="h2 gutter">Vão receber número <span>${a.lista.length}</span></h3>\n      <div class="list">${a.lista.map(a=>`<div class="row" style="grid-template-columns:1fr auto"><div><div class="t">${esc(a.nome)}</div><div class="s">${a.antes?"hoje: "+esc(a.antes):"sem contrato"} · ${a.primeiro?"1º lançamento "+dBR(a.primeiro):"sem lançamentos"}${"Inativo"===a.situacao?" · inativa":""}</div></div><div class="v num">${esc(a.depois)}</div></div>`).join("")}</div></div>\n    <div class="gutter section" style="display:grid;gap:8px"><div id="numErr"></div><button class="btn primary" data-act="numerarGo">${ICON.check}${S.numConfirma?"Toque de novo para confirmar":"Dar os números a "+a.lista.length+" lojas"}</button></div>`:'<div class="empty">Todas as eventuais já têm contrato.</div>':'<div class="loading">Conferindo as lojas…</div>'}\n  </div></main>`}},VIEWS.lojaForm=a=>{const t=a.id?lojaById(a.id):{"Situação":"Ativo"},e=a=>`<datalist id="dl${a}">${(a=>Array.from(new Set(lojasAll().map(t=>t[a]).filter(Boolean))).sort((a,t)=>String(a).localeCompare(String(t),"pt-BR")))(a).map(a=>`<option value="${esc(a)}">`).join("")}</datalist>`,s=(a,e,s="")=>`<div class="field" id="fd${a}"><label for="l${a}">${e}</label><input class="input" id="l${a}" value="${esc(null==t[a]?"":t[a])}" ${s}></div>`;return{html:`\n  ${topbar({title:a.id?"Editar loja":"Nova loja",backBtn:!0})}\n  <main class="form-main"><div class="wrap gutter">\n    <div class="fields">\n      <div class="field"><span class="label">Logo</span>\n        <div style="display:flex;gap:14px;align-items:center">${avatar(t,64).replace('class="avatar"','class="avatar" id="logoPrev"')}\n        <label class="btn" style="position:relative">Escolher imagem<input type="file" id="lLogo" accept="image/*" style="position:absolute;inset:0;opacity:0"></label></div></div>\n      ${s("NomeFantasia",'Nome fantasia<span class="req">*</span>')}\n      ${s("Luc","LUC")}\n      ${s("Tipo","Tipo",'list="dlTipo"')}${e("Tipo")}\n      ${s("Categoria","Categoria",'list="dlCategoria"')}${e("Categoria")}\n      ${s("Segmento","Segmento",'list="dlSegmento"')}${e("Segmento")}\n      ${s("Piso","Piso",'list="dlPiso"')}${e("Piso")}\n      ${s("Contrato","Contrato")}\n      <div class="hint" style="margin-top:-8px">Eventual sem contrato: deixe em branco que a planilha dá o próximo número (MP-001… no Mercado Produtor, EV-001… nos outros eventos).</div>\n      ${s("ABL","ABL (m²)",'inputmode="decimal"')}\n      <div class="field"><span class="label">Operação</span>\n        <div class="seg">${["Fixa","Eventual"].map(a=>`<button type="button" data-segval="${a}" data-opform="1" aria-pressed="${(t.Operacao||"Fixa")===a}">${a}</button>`).join("")}</div>\n        ${a.id?`<div class="hint">${ehEventual(t)?"Datas: "+esc(periodoTxt(t,!0))+". ":""}Os períodos e os dias da semana da eventual ficam na tela da loja, em "Operação".</div>`:`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">\n          <label class="field" style="gap:4px"><span style="font-size:13px;font-weight:700">Início (eventual)</span><input class="input" type="date" id="lInicio" value="${esc(t.Inicio||"")}"></label>\n          <label class="field" style="gap:4px"><span style="font-size:13px;font-weight:700">Fim (eventual)</span><input class="input" type="date" id="lFim" value="${esc(t.Fim||"")}"></label>\n        </div>\n        <div class="hint">Eventual (Mercado Produtor, feiras, eventos) só conta como pendente nos dias em que opera. Depois de salvar dá para pôr vários períodos e só alguns dias da semana, na tela da loja.</div>`}</div>\n      <div class="field"><span class="label">Aparece na rota diária?</span>\n        <div class="seg">${["Sim","Não"].map(a=>`<button type="button" data-segval="${a}" data-rotaval="1" aria-pressed="${(t.Rota||"Sim")===a}">${a}</button>`).join("")}</div>\n        <div class="hint">Use "Não" para lojas que o auditor não visita todos os dias. Elas continuam na lista de Lojas.</div></div>\n      <div class="field"><span class="label">Situação</span>\n        <div class="seg" id="lSit">${["Ativo","Inativo"].map(a=>`<button type="button" data-sit="${a}" aria-pressed="${(t["Situação"]||"Ativo")===a}">${a}</button>`).join("")}</div></div>\n    </div>\n  </div></main>\n  <div class="formbar"><button class="btn" data-act="back">Cancelar</button><button class="btn primary" data-act="saveLoja">${ICON.check}Salvar loja</button></div>`,form:!0,mount(){S.newLogo="",$("#lLogo").addEventListener("change",async a=>{const t=a.target.files[0];if(t)try{S.newLogo=await resizeImage(t,400),$("#logoPrev").outerHTML=`<span class="avatar" id="logoPrev" style="width:64px;height:64px"><img src="${S.newLogo}" alt=""></span>`}catch(a){toast("Não foi possível ler a imagem.")}})}}},VIEWS.historico=()=>{if(isConsulta())return VIEWS.painel();const a=[["vendas","Vendas"],["solic","Solicitações"],["motivos","Motivos"]].concat(isMaster()?[["alteracoes","Alterações"],["acessos","Acessos"]]:[]),t=a.some(a=>a[0]===S.ui.histTab)?S.ui.histTab:"vendas",e=`<div class="chips" role="group" style="padding-top:0">${a.map(([a,e])=>`<button class="chip" data-htab="${a}" aria-pressed="${t===a}">${e}</button>`).join("")}</div>`;let s="";if("vendas"===t){const a=S.ui.histMes||today().slice(0,7),t="registro"===(S.ui.histOrdem||"registro"),e=a=>t?String(a.hora||a.data).slice(0,10):a.data;ensureMes(a),t&&ensureMes(addMonth(a,-1));const o=norm(S.ui.histBusca);let n=merged().list.filter(t=>e(t).startsWith(a));S.ui.histAud&&(n=n.filter(a=>audNome(a.auditor)===S.ui.histAud)),o&&(n=n.filter(a=>{const t=lojaById(a.loja);return norm((t?t.NomeFantasia+" "+t.Luc:a.nome)+" "+a.resp).includes(o)})),n.sort((a,e)=>t?String(e.hora).localeCompare(String(a.hora)):e.data.localeCompare(a.data)||String(e.hora).localeCompare(String(a.hora)));const i=n.reduce((a,t)=>a+(+t.vendas||0),0),r=Array.from(new Set(merged().list.filter(t=>e(t).startsWith(a)).map(a=>audNome(a.auditor)).filter(Boolean))).sort(),l={};n.forEach(a=>{const t=e(a);(l[t]=l[t]||[]).push(a)});const d=S.ui.histLim||12,c=Object.keys(l).sort().reverse();s=`\n      <div class="gutter section" style="display:grid;gap:12px">\n        <div class="seg" role="group">${[["registro","Por registro"],["data","Por data da venda"]].map(([a,t])=>`<button data-hordem="${a}" aria-pressed="${(S.ui.histOrdem||"registro")===a}">${t}</button>`).join("")}</div>\n        <div class="month-nav">\n          <button class="cal-nav" data-act="histMes" data-mes="${addMonth(a,-1)}" aria-label="Mês anterior">${ICON.left}</button>\n          <strong>${esc(mesNome(a))}</strong>\n          <button class="cal-nav" data-act="histMes" data-mes="${addMonth(a,1)}" aria-label="Próximo mês" ${a>=today().slice(0,7)?"disabled":""}>${ICON.right}</button>\n        </div>\n        <div style="display:grid;grid-template-columns:1fr auto;gap:8px">\n          <input class="input" id="hBusca" type="search" placeholder="Buscar loja ou responsável" value="${esc(S.ui.histBusca)}" style="min-height:44px;font-size:15px;padding:9px 12px">\n          <select class="chip" id="hAud" aria-label="Auditor" style="min-height:44px"><option value="">Todos</option>${r.map(a=>`<option ${S.ui.histAud===a?"selected":""}>${esc(a)}</option>`).join("")}</select>\n        </div>\n        <div class="kpis">\n          <div class="kpi"><span class="l">Lançamentos</span><span class="v num">${int(n.length)}</span></div>\n          <div class="kpi"><span class="l">Total</span><span class="v num">${moneyShort(i)}</span></div>\n        </div>\n      </div>\n      ${S.loadingMes===a?'<div class="loading">Carregando '+esc(mesNome(a))+"…</div>":""}\n      ${c.slice(0,d).map(a=>`<div class="group-h"><span>${t?a===today()?"Registradas hoje · ":a===ontem()?"Registradas ontem · ":"Registradas em ":"Vendas de "}${esc(diaLongo(a))}</span><span class="num">${l[a].length} · ${moneyShort(l[a].reduce((a,t)=>a+(+t.vendas||0),0))}</span></div>\n        <div class="list">${l[a].map(a=>vendaRow(a,{reg:t})).join("")}</div>`).join("")||(S.loadingMes===a?"":'<div class="empty">'+ICON.hist+"<div>Nenhum lançamento neste mês.</div></div>")}\n      ${c.length>d?'<button class="more" data-act="histMais">Ver dias anteriores</button>':""}`}else if("solic"===t){const a=solicAll().slice().sort((a,t)=>("Pendente"===a.Status?0:1)-("Pendente"===t.Status?0:1)||String(t.DataPedido).localeCompare(String(a.DataPedido)));s=`<div class="section">\n      ${isMaster()?"":'<div class="gutter muted" style="font-size:13px;margin-bottom:10px">Suas solicitações. Para pedir uma correção, abra o lançamento e toque em "Solicitar alteração".</div>'}\n      <div class="list">${a.map(solicRowHtml).join("")||'<div class="empty">'+ICON.edit+"<div>Nenhuma solicitação.</div></div>"}</div></div>`}else if("motivos"===t){s=`<div class="section"><div class="list">${motivosAll().slice().sort((a,t)=>t.data.localeCompare(a.data)).slice(0,200).map(motivoRow).join("")||'<div class="empty">Nenhum motivo registrado.</div>'}</div></div>`}else if("alteracoes"===t){s=`<div class="section"><div class="gutter muted" style="font-size:13px;margin-bottom:10px">Tudo o que foi editado ou excluído, com o valor anterior. Fica também na aba "Alteracoes" da planilha.</div>\n      <div class="list">${(S.data&&S.data.alteracoes||[]).map(a=>`<div class="row" style="grid-template-columns:1fr">\n        <div><div class="t" style="white-space:normal">${esc(a.Descricao)}</div>\n        ${a.Campo?`<div class="s" style="white-space:normal"><b>${esc(a.Campo)}:</b> <span style="text-decoration:line-through">${esc(a.Antes||"—")}</span> → <b style="color:var(--brand)">${esc(a.Depois||"—")}</b></div>`:""}\n        <div class="s">${esc(a.Usuario)} · ${esc(dtBR(a.Data))}${a.Origem&&"Edição direta"!==a.Origem?" · "+esc(a.Origem):""}</div></div></div>`).join("")||'<div class="empty">Nenhuma alteração registrada ainda.</div>'}</div></div>`}else{s=`<div class="section"><div class="list">${(S.data&&S.data.acessos||[]).map(a=>`<div class="row" style="grid-template-columns:auto 1fr auto">${audAvatar(a.auditor,34)}<div><div class="t">${esc(a.auditor)}</div><div class="s">${esc(dtBR(a.data))}</div></div><div class="v"><span class="status ${"Login"===a.tipo?"st-ok":"st-mot"}">${"Login"===a.tipo?"Entrou":"Saiu"}</span></div></div>`).join("")||'<div class="empty">Sem registros.</div>'}</div></div>`}return{html:`${topbar({title:"Histórico"})}<main><div class="wrap"><div class="gutter" style="padding-top:14px">${e}</div>${s}</div></main>${navbar("historico")}`}},VIEWS.pedir=a=>{const t=merged().byId.get(a.id);if(!t)return{html:topbar({title:"Solicitar alteração",backBtn:!0})+'<main><div class="empty">Lançamento não encontrado.</div></main>'};const e=lojaById(t.loja)||{},s=a.tipo||"Alteração";return{html:`\n  ${topbar({title:"Solicitar alteração",backBtn:!0})}\n  <main class="form-main"><div class="wrap gutter">\n    <div class="fields">\n      <div class="card" style="padding:14px 16px;display:grid;gap:2px">\n        <span class="muted" style="font-size:13px">Lançamento atual</span>\n        <b>${esc(e.NomeFantasia||t.nome)} · ${esc(dBR(t.data))}</b>\n        <span class="num">${money(t.vendas)} · ${int(t.ticket)} tickets · resp. ${esc(t.resp||"—")}</span>\n      </div>\n      <div class="seg" role="group">${["Alteração","Exclusão"].map(a=>`<button type="button" data-ptipo="${a}" aria-pressed="${s===a}">${"Alteração"===a?"Corrigir dados":"Excluir lançamento"}</button>`).join("")}</div>\n      <div id="pCampos" ${"Exclusão"===s?"hidden":""} style="display:grid;gap:18px">\n        <div class="field" id="fdPData"><label for="pData">Data correta</label>\n          <input class="input" type="date" id="pData" value="${t.data}" max="${today()}"></div>\n        <div class="field" id="fdPVendas"><label for="pVendas">Valor correto das vendas</label>\n          <input class="input money num" id="pVendas" inputmode="numeric" value="${money(t.vendas)}"></div>\n        <div class="field" id="fdPTicket"><label for="pTicket">Ticket correto</label>\n          <input class="input num" id="pTicket" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" value="${esc(Math.round(+t.ticket))}"></div>\n        <div class="field"><label for="pResp">Responsável correto</label>\n          <input class="input" id="pResp" value="${esc(t.resp||"")}"></div>\n        <div id="pDup"></div>\n      </div>\n      <div class="field" id="fdPMot"><label for="pMot">Motivo da solicitação<span class="req">*</span></label>\n        <textarea id="pMot" placeholder="Ex.: digitei R$ 345,00 mas o correto é R$ 3.450,00"></textarea></div>\n    </div>\n  </div></main>\n  <div class="formbar"><button class="btn" data-act="back">Cancelar</button><button class="btn primary" data-act="enviarPedido" data-id="${esc(t.id)}">${ICON.check}Enviar solicitação</button></div>`,form:!0,mount(){const a=$("#pVendas");let e=Math.round(100*+t.vendas);a.addEventListener("input",()=>{const t=a.value.replace(/\D/g,"").replace(/^0+(?=\d)/,"");e=t?parseInt(t.slice(0,13),10):null,a.value=null==e?"":money(e/100)}),S.getPCents=()=>e;$("#pData").addEventListener("change",()=>{const a=$("#pData").value,e=merged().byLojaData.get(t.loja+"|"+a);$("#pDup").innerHTML=e&&e.id!==t.id?`<div class="alert warn">Já existe outro lançamento desta loja em ${esc(dBR(a))} (${money(e.vendas)}). A solicitação será recusada pela planilha se for aprovada assim.</div>`:""})}}},VIEWS.solic=a=>{const t=solicAll().find(t=>t.id_solicitacao===a.id);if(!t)return{html:topbar({title:"Solicitação",backBtn:!0})+'<main><div class="empty">Solicitação não encontrada.</div></main>'};const e=lojaById(t.Loja)||{},s=merged().byId.get(t.VendaId),o=(a,t,e)=>`<dt>${a}</dt><dd>${t===e||""===e||null==e?esc(t||"—"):`<span class="muted" style="text-decoration:line-through">${esc(t||"—")}</span><br><span style="color:var(--brand)">${esc(e)}</span>`}</dd>`,n=resolvendo(t.id_solicitacao),i=isMaster()&&"Pendente"===t.Status&&!t._pending&&!(n&&!n.erro);return{html:`\n  ${topbar({title:"Solicitação",backBtn:!0})}\n  <main class="${i?"form-main":""}"><div class="wrap">\n    <div class="gutter big-value" style="gap:8px">\n      <span class="muted">${esc(e.NomeFantasia||t.Loja)} · pedido por ${esc(t.Solicitante||"")}${t.DataPedido?" em "+esc(dtBR(t.DataPedido)):""}</span>\n      <span style="font-size:24px;font-weight:800">${"Exclusão"===t.Tipo?"Excluir lançamento":"Corrigir lançamento"}</span>\n      <span>${solicStatus(t)}</span>\n    </div>\n    <dl class="dl">\n      ${"Exclusão"===t.Tipo?o("Data",dBR(t.DataAtual))+o("Vendas",money(t.VendasAtual))+o("Ticket",int(t.TicketAtual))+o("Responsável",t.ResponsavelAtual):o("Data",dBR(t.DataAtual),dBR(t.NovaData))+o("Vendas",money(t.VendasAtual),money(t.NovasVendas))+o("Ticket",int(t.TicketAtual),int(t.NovoTicket))+o("Responsável",t.ResponsavelAtual,t.NovoResponsavel)}\n      <dt>Motivo</dt><dd style="white-space:pre-wrap">${esc(t.Motivo)}</dd>\n      ${"Pendente"!==t.Status?`<dt>${esc(t.Status)} por</dt><dd>${esc(t.ResolvidoPor)}${t.DataResolucao?" · "+esc(dtBR(t.DataResolucao)):""}</dd>${t.Resposta?`<dt>Resposta</dt><dd>${esc(t.Resposta)}</dd>`:""}`:""}\n    </dl>\n    ${s?`<div class="gutter section"><button class="btn" style="width:100%" data-venda="${esc(s.id)}">Abrir lançamento</button></div>`:""}\n    ${n&&n.erro&&"Pendente"===t.Status?`<div class="gutter section"><div class="alert bad">Não foi possível ${n.aprovar?"aprovar":"recusar"}: ${esc(n.erro)}. Tente de novo.</div></div>`:""}\n    ${n&&!n.erro&&"Pendente"===t.Status?`<div class="gutter section"><div class="alert warn">${n.aprovar?"Aprovando":"Recusando"}: o servidor está gravando na planilha. Pode continuar usando o app.</div></div>`:""}\n    ${i?`<div class="gutter section"><div class="field"><label for="sResp">Resposta (opcional)</label><textarea id="sResp" style="min-height:80px" placeholder="Visível para quem pediu">${esc(n&&n.resposta||"")}</textarea></div><div id="sErr" style="margin-top:12px"></div></div>`:""}\n  </div></main>\n  ${i?`<div class="formbar"><button class="btn danger" data-act="resolver" data-id="${esc(t.id_solicitacao)}" data-ok="0">${ICON.x}Recusar</button><button class="btn primary" data-act="resolver" data-id="${esc(t.id_solicitacao)}" data-ok="1">${ICON.check}Aprovar${"Exclusão"===t.Tipo?" e excluir":" e corrigir"}</button></div>`:""}`,form:i}};const PAINEL_SECOES={resumo:"Resumo do shopping",alug:"Aluguéis e ponto de equilíbrio",proj:"Projeção",vendas:"Auditoria",com21:"Lojista (Com21)",mapa:"Mapa",equipe:"Equipe"};function miniMapa(a){const t=window.MAPA_PLANTA;if(!t)return"";const e=t.L2?"L2":Object.keys(t)[0],s=t[e],o=mapaLinhas(),n=(S.anal&&S.anal.mensal||{})[a]||{};let i=`<svg viewBox="${s.vb.join(" ")}" class="planta mini" aria-hidden="true">`;return(s.corredor||[]).forEach(a=>{i+=`<path d="${a}" class="hm-corr"/>`}),espacosDoPiso(e).forEach(t=>{const e=resolverEspaco(t,o,a),s=e&&e.contrato&&n[e.contrato]?n[e.contrato][0]:null;i+=`<path d="${t.d}" class="hm-${e&&!e.vazio?faixa("vendas",s):"na"}"/>`}),i+"</svg>"}function painelAuditores(a){const t=(S.data.porAuditor||{})[a]||{},e=solicAll().filter(t=>String(t.DataPedido||"").startsWith(a)),s=new Set(Object.keys(t).concat(e.map(a=>a.Solicitante).filter(Boolean)));(S.data&&S.data.auditores||[]).forEach(a=>s.add(a.nome));const o=Array.from(s).map(a=>{const s=e.filter(t=>t.Solicitante===a);return{n:a,reg:t[a]||0,corr:s.length,aprov:s.filter(a=>"Aprovada"===a.Status).length,pend:s.filter(a=>"Pendente"===a.Status).length}}).filter(a=>a.reg||a.corr||audInfo(a.n)).sort((a,t)=>t.reg-a.reg||a.n.localeCompare(t.n,"pt-BR")),n=Math.max(1,...o.map(a=>a.reg));return`<div class="section">\n    <h3 class="h2 gutter">Auditores no mês <span style="text-transform:none;letter-spacing:0;font-weight:600">só o master vê</span></h3>\n    <div class="list">${o.map(a=>`<div class="hbar" style="grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px">\n      ${audAvatar(a.n,36)}\n      <span style="min-width:0"><span class="n" style="display:block">${esc(a.n)}</span>\n      <span class="muted" style="font-size:12.5px">${a.corr?`${a.corr} correç${a.corr>1?"ões":"ão"} pedida${a.corr>1?"s":""}${a.aprov?` · ${a.aprov} aprovada${a.aprov>1?"s":""}`:""}${a.pend?` · ${a.pend} pendente${a.pend>1?"s":""}`:""}${a.reg?` · ${(a.corr/a.reg*100).toLocaleString("pt-BR",{maximumFractionDigits:1})}% dos lançamentos`:""}`:"Nenhuma correção pedida"}</span></span>\n      <span class="val num">${int(a.reg)}<span class="muted" style="font-weight:600;font-size:12px"> lanç.</span></span>\n      <span class="bar" style="grid-column:2 / -1"><i style="width:${(a.reg/n*100).toFixed(1)}%"></i></span></div>`).join("")||'<div class="empty">Sem lançamentos neste mês.</div>'}</div>\n    <div class="gutter muted" style="font-size:12px;margin-top:6px">Lançamentos contados pela data em que foram registrados no app.</div>\n  </div>`}async function carregarXLSX(){if(!window.XLSX){try{await loadScript("xlsx.full.min.js")}catch(a){}window.XLSX||await loadScript("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js")}}function loadScript(a){return new Promise((t,e)=>{const s=document.createElement("script");s.src=a,s.onload=t,s.onerror=()=>e(new Error("Não foi possível carregar o gerador de Excel. Verifique a internet.")),document.head.appendChild(s)})}async function baixarRelatorio(a){const t=$('[data-act="relatorio"]');t&&(t.disabled=!0,t.lastChild.textContent="Gerando relatório…");try{if(S.data&&a+"-01"<S.data.corte&&!S.mesFetched.has(a)){if(!DEMO&&!navigator.onLine)throw new Error("Para meses antigos o relatório precisa de internet.");if(await ensureMes(a),!S.mesFetched.has(a))throw new Error("Não foi possível carregar os lançamentos de "+mesNome(a)+".")}await carregarXLSX();const t=window.XLSX,e=daysIn(a),s=merged().list.filter(t=>t.data.startsWith(a)).sort((a,t)=>a.data.localeCompare(t.data)||String(a.nome).localeCompare(String(t.nome))),o={};s.forEach(a=>{const t=o[a.loja]||(o[a.loja]={v:0,t:0,dias:new Set});t.v+=+a.vendas||0,t.t+=+a.ticket||0,t.dias.add(a.data)});const n=lojasAll().filter(a=>"Inativo"!==a["Situação"]||o[a.IdLoja]).sort((a,t)=>String(a.Luc).localeCompare(String(t.Luc),"pt-BR",{numeric:!0})),i=a=>parseFloat(String(a.ABL).replace(",","."))||0,r=["LUC","Loja","Contrato","Tipo","Categoria","Segmento","Piso","ABL (m²)","Vendas (R$)","Tickets","Ticket médio (R$)","Venda por m² (R$)","Dias lançados","Dias no mês","Dias sem lançamento","Situação"],l=[["Relatório de vendas — "+mesNome(a)+" — "+(CFG.nomeShopping||"")],["Gerado em "+(new Date).toLocaleString("pt-BR")+" por "+S.user.nome],[],r];n.forEach((a,t)=>{const s=o[a.IdLoja]||{v:0,t:0,dias:new Set},n=5+t;l.push([a.Luc,a.NomeFantasia,a.Contrato,a.Tipo,a.Categoria,a.Segmento,a.Piso,i(a)||null,Math.round(100*s.v)/100,s.t,{f:`IF(J${n}>0,I${n}/J${n},"")`},{f:`IF(H${n}>0,I${n}/H${n},"")`},s.dias.size,e,{f:`N${n}-M${n}`},a["Situação"]])});const d=4+n.length;l.push(["","TOTAL","","","","","",{f:`SUM(H5:H${d})`},{f:`SUM(I5:I${d})`},{f:`SUM(J5:J${d})`},{f:`IF(J${d+1}>0,I${d+1}/J${d+1},"")`},{f:`IF(H${d+1}>0,I${d+1}/H${d+1},"")`},{f:`SUM(M5:M${d})`},"",{f:`SUM(O5:O${d})`},""]);const c=t.utils.aoa_to_sheet(l),p=(a,t,e,s,o)=>{for(let n=s;n<=o;n++){const s=a[t+n];s&&(s.z=e)}};["I","K","L"].forEach(a=>p(c,a,"#,##0.00",5,d+1)),p(c,"H","#,##0.00",5,d+1),c["!cols"]=[8,30,11,12,22,22,8,10,15,10,15,16,13,11,18,10].map(a=>({wch:a})),c["!autofilter"]={ref:`A4:P${d}`};const u=[["Data","LUC","Loja","Contrato","Vendas (R$)","Ticket","Responsável","Auditor","Registrado em","Código"]].concat(s.map(a=>{const t=lojaById(a.loja)||{},[e,s,o]=a.data.split("-").map(Number);return[{t:"n",v:(Date.UTC(e,s-1,o)-Date.UTC(1899,11,30))/864e5,z:"dd/mm/yyyy"},t.Luc||"",t.NomeFantasia||a.nome,a.contrato||t.Contrato||"",+a.vendas||0,+a.ticket||0,a.resp||"",audNome(a.auditor),dtBR(a.hora||""),a.id]})),m=t.utils.aoa_to_sheet(u);p(m,"A","dd/mm/yyyy",2,u.length),p(m,"E","#,##0.00",2,u.length),m["!cols"]=[11,8,30,11,14,8,20,18,17,10].map(a=>({wch:a})),m["!autofilter"]={ref:`A1:J${u.length}`};const v=t.utils.book_new();t.utils.book_append_sheet(v,c,"Resumo por loja"),t.utils.book_append_sheet(v,m,"Lançamentos"),t.writeFile(v,`Vendas ${mesNome(a)}.xlsx`),toast("Relatório baixado.")}catch(a){toast(a.message)}t&&(t.disabled=!1,t.lastChild.textContent="Baixar relatório de "+MESES[+a.slice(5)-1]+" (Excel)")}function barChart(a,t){const e=Math.max(1,...a.map(a=>a.value)),s=a.length,o=336/s,n=(()=>{const a=Math.pow(10,Math.floor(Math.log10(e))),t=e/a;return[1,1.5,2,2.5,3,4,5,6,8,10].find(a=>t<=a)*a})(),i=a=>8+120*(1-a/n);let r='<svg viewBox="0 0 340 150" role="img" aria-label="Gráfico de barras">';return[.5,1].forEach(a=>{r+=`<line x1="0" x2="340" y1="${i(n*a)}" y2="${i(n*a)}" stroke="var(--line)" stroke-dasharray="3 3"/><text x="340" y="${i(n*a)-3}" text-anchor="end" font-size="9" fill="var(--muted)">${esc(moneyShort(n*a))}</text>`}),r+=`<line x1="0" x2="340" y1="${i(0)}" y2="${i(0)}" stroke="var(--line)"/>`,a.forEach((a,e)=>{const n=4+e*o,l=i(0)-i(a.value),d=a.hl?"var(--brand-strong)":"var(--brand)";r+=`<g data-bar="${t}" data-key="${a.key}" data-value="${a.value}" data-extra="${a.extra||0}" style="cursor:pointer" opacity="${!1===a.hl?.6:1}">\n      <rect x="${n}" y="8" width="${o}" height="120" fill="transparent"/>\n      <rect x="${n+.15*o}" y="${i(a.value)}" width="${.7*o}" height="${Math.max(a.value?1.5:0,l)}" rx="${Math.min(3,.2*o)}" fill="${d}"/>\n      ${s<=12||e%5==0||e===s-1?`<text x="${n+o/2}" y="144" text-anchor="middle" font-size="9.5" fill="var(--muted)">${esc(a.label)}</text>`:""}</g>`}),r+"</svg>"}VIEWS.painelHome=()=>{S.anal||S.analBusy||S.analErr||loadAnal();const a=S.anal,t=S.data,e=`${topbar({title:"Painel",sub:CFG.nomeShopping||"Teresópolis Shopping"})}<main><div class="wrap">`,s=(a,t,e,s,o,n)=>`<button class="kpi hub" data-act="pAbre" data-aba="${a}"><span class="l">${void 0===o?"":sinal(o)}${t}</span><span class="v num">${e}</span>${s||""}${n||""}<span class="hub-go" aria-hidden="true">${ICON.right}</span></button>`,o=mesesResumo(),n=a=>{const e=t&&t.mensal&&t.mensal[a]||{};let o=0,n=0;for(const a in e)o+=e[a][0],n++;return s("vendas","Auditoria",o?moneyShort(o):"—",`<span class="d muted">${n?n+" loja"+(n>1?"s":"")+" auditada"+(n>1?"s":""):"sem lançamentos"} em ${MES_CURTO(a)}</span>`)},i=()=>{if(!isMaster())return"";const a=gamificacao(today().slice(0,7)),t=a.lista[0];return s("equipe","Equipe",t?esc(t.nome.split(" ")[0]):"—",`<span class="d muted">${t?"lidera o mês · ":""}meta de ontem ${a.ontemOk}/${a.rotaTotal}</span>`)};if(!a||!o.length)return{html:e+semCom21Html(a?"Ainda não há dados de vendas, fluxo ou faturamento. Importe os relatórios.":"Carregando…")+`<div class="gutter section"><div class="hub-grid">${t?n(today().slice(0,7))+i():""}${s("mapa","Mapa","Mapa de calor",'<span class="d muted">4 pisos</span>')}</div></div></div></main>${navbar("painel")}`};let r=S.ui.rMes||(a.ultima?a.ultima.slice(0,7):o[o.length-1]);o.includes(r)||(r=o[o.length-1]);const l=resumoMes(r),d=l.ab||{},c=MES_CURTO(addMonth(r,-12)),p=alugueisMes(r).linhas.filter(a=>null!=a.ating),u=p.filter(a=>a.ating>=100).length,m=anoProjecao(),v=projecao(m),g=v.lojas.reduce((a,t)=>a+t.tp,0),h=v.lojas.reduce((a,t)=>a+t.tb,0),f=(a.cruz||{})[r]||{},$=+a.limite||5,b=Object.values(f).filter(a=>a[1]&&(Math.abs((a[0]-a[1])/a[1]*100)>$||a[3])).length,y=Object.keys((a.mensal||{})[r]||{}).length,j=null==l.real?null==l.cresc?null:l.cresc>=0:d.vendas?l.real>=d.vendas.v:l.real>=0,x=null==l.fluxoCresc?null:d.fluxo?l.fluxoCresc>=d.fluxo.v:l.fluxoCresc>=0,L=null==l.inad?null:d.inad?l.inad<=d.inad.v:l.inad<=5,C=null==l.cto?null:l.cto<=(a.ctoLimite||12),w=filtroAtivo();return{html:e+`\n    <div class="gutter section" style="display:grid;gap:12px;padding-top:14px">\n      <div class="month-nav">\n        <button class="cal-nav" data-act="rMes" data-mes="${addMonth(r,-1)}" ${r<=o[0]?"disabled":""} aria-label="Mês anterior">${ICON.left}</button>\n        <strong>${esc(mesNome(r))}</strong>\n        <button class="cal-nav" data-act="rMes" data-mes="${addMonth(r,1)}" ${r>=o[o.length-1]?"disabled":""} aria-label="Próximo mês">${ICON.right}</button>\n      </div>\n      ${w?`<div class="alert warn" style="font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Filtro ativo: ${esc([S.ui.rTipo,S.ui.rSeg,S.ui.rLoja?nomeContrato(S.ui.rLoja):""].filter(Boolean).join(" · "))}</span><button class="linkbtn" data-act="rLimpar">Limpar</button></div>`:""}\n      <h3 class="h2" style="margin:2px 0 -4px">O shopping no mês</h3>\n      <div class="hub-grid">\n        ${s("resumo","Vendas"+(l.parcial?` (1 a ${l.ate})`:""),l.temVendas?moneyShort(l.vendas):"—",`${deltaTag(l.cresc,"vs. "+c)}${null!=l.sss?`<span class="d muted">SSS ${pctTxt(l.sss)}</span>`:l.temVendas?"":'<span class="d muted">Com21 ainda não importado</span>'}`,j)}\n        ${s("resumo","Visitantes",l.fluxo?int(l.fluxo):"—",`${deltaTag(l.fluxoCresc,"vs. "+c)}${l.porVisit?`<span class="d muted">${money(l.porVisit)} por visitante</span>`:""}`,x)}\n        ${s("alug","Custo de ocupação",fmtPP(l.cto),`<span class="d muted">${null==l.cto?"aparece com o mês de vendas fechado":"boleto ÷ vendas"}</span>${p.length?`<span class="d muted">${u} de ${p.length} lojas acima do ponto de equilíbrio</span>`:""}`,C)}\n        ${s("resumo","Inadimplência",fmtPP(l.inad),`<span class="d muted">${l.temFat?"faturado "+moneyShort(l.fat):"sem faturamento importado"}</span>`,L)}\n      </div>\n      <h3 class="h2" style="margin:6px 0 -4px">Lojas</h3>\n      <div class="hub-grid">\n        ${s("com21","Lojista (Com21)",y?y+" lojas":"—",`<span class="d muted">${y?"declararam vendas":"sem declarações"}</span>${Object.keys(f).length?`<span class="d ${b?"down":"up"}">${b?b+" com diferença da auditoria":"auditoria confere"}</span>`:""}`)}\n        ${s("proj","Projeção "+m,g?moneyShort(g):"—",`${deltaTag(variacao(g,h),"sobre "+v.y0)}<span class="d muted">${v.lojas.length} lojas</span>`)}\n        ${s("mapa","Mapa de calor","4 pisos",'<span class="d muted">vendas por loja</span>',void 0,`<span class="hub-mapa">${miniMapa(r)}</span>`)}\n        ${s("alug","Aluguel (mín. + %)",l.temFat&&l.pago?moneyShort(l.pago[0]+l.pago[1]):"—",`<span class="d muted">${l.temFat?"boleto total "+moneyShort(l.fat)+" · ":""}loja a loja</span>`)}\n      </div>\n      <h3 class="h2" style="margin:6px 0 -4px">Equipe de auditoria</h3>\n      <div class="hub-grid">${n(today().slice(0,7))}${i()}</div>\n      ${fontesHtml()}\n      <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:10px" class="no-print"><button class="btn" data-act="resumoAtualizar" ${S.resumoMsg||S.analBusy?"disabled":""}>${ICON.sync}${S.resumoMsg||(S.analBusy?"Atualizando…":"Atualizar informações")}</button><button class="btn" data-act="imprimir">${ICON.hist}Salvar em PDF</button></div>\n    </div>\n  </div></main>\n  ${navbar("painel")}`}},VIEWS.painel=a=>{const t=S.data;if(!veAnalises())return VIEWS.rota();if(!t)return{html:topbar({title:"Painel"})+'<main><div class="loading">Carregando…</div></main>'+navbar("painel")};if(S.ui.painelAba=a&&a.aba||"home","home"===S.ui.painelAba||"equipe"===S.ui.painelAba&&!isMaster())return VIEWS.painelHome();if("equipe"===S.ui.painelAba)return VIEWS.equipe();if("com21"===S.ui.painelAba)return VIEWS.analises();if("mapa"===S.ui.painelAba)return VIEWS.mapa();if("proj"===S.ui.painelAba)return VIEWS.projecao();if("alug"===S.ui.painelAba)return VIEWS.alugueis();if("resumo"===S.ui.painelAba)return VIEWS.resumo();const e=Object.keys(t.mensal).sort(),s=S.ui.painelMes||today().slice(0,7),o=a=>{const e=t.mensal[a]||{};let s=0,o=0,n=0,i=0;for(const a in e)s+=e[a][0],o+=e[a][1],n+=e[a][2],i++;return{v:s,t:o,n:n,lj:i}},n=s===today().slice(0,7),i=(a,e)=>{let s=0,o=0;for(let n=1;n<=Math.min(e,daysIn(a));n++){const e=t.diario[a+"-"+pad(n)];e&&(s+=e[0],o+=e[1])}return{v:s,t:o}},r=o(s),l=n?Math.max(1,...Object.keys(t.diario).filter(a=>a.startsWith(s)).map(a=>+a.slice(8,10))):31,d=n?i(addMonth(s,-1),l):o(addMonth(s,-1)),c=n?i(addMonth(s,-12),l):o(addMonth(s,-12)),p=n?"vs. 1–"+l+" de "+MESES[+addMonth(s,-1).slice(5)-1]:"vs. mês anterior",u=(a,t,e)=>{const s=((a,t)=>t?100*(a/t-1):null)(a,t);return null==s?"":`<span class="d ${s>=0?"up":"down"}">${s>=0?"▲":"▼"} ${Math.abs(s).toLocaleString("pt-BR",{maximumFractionDigits:1})}% ${e}</span>`},m=lojasAll().filter(a=>"Inativo"!==a["Situação"]).length,v=s===today().slice(0,7),g=daysIn(s);let h=0,f=0;lojasAtivas().forEach(a=>{const e=diasEsperadosNoMes(a,s);h+=e,f+=Math.min(e,((t.mensal[s]||{})[a.IdLoja]||[0,0,0])[2])});const b=h?Math.min(100,f/h*100):0,y=lojasAtivas().filter(a=>!ehEventual(a)).length,j=daysIn(s),x=[];for(let a=1;a<=j;a++){const e=s+"-"+pad(a);x.push({k:e,v:(t.diario[e]||[0])[0],n:(t.diario[e]||[0,0,0])[2]})}const L={},C=t.mensal[s]||{};for(const a in C){const t=lojaById(a),e=t&&t.Categoria||"Sem categoria";L[e]=(L[e]||0)+C[a][0]}const w=Object.entries(L).sort((a,t)=>t[1]-a[1]),M=w.length?w[0][1]:1,E=S.ui.rankBy,k=Object.keys(C).map(a=>{const t=lojaById(a)||{NomeFantasia:a,ABL:0},e=parseFloat(String(t.ABL).replace(",","."))||0,[s,o]=C[a];return{id:a,nome:t.NomeFantasia,v:s,t:o,m2:e?s/e:0,tm:o?s/o:0}}).filter(a=>"vendas"===E?a.v>0:"m2"===E?a.m2>0:a.tm>0).sort((a,t)=>"vendas"===E?t.v-a.v:"m2"===E?t.m2-a.m2:t.tm-a.tm),A=S.ui.rankAll?k:k.slice(0,10),I=a=>"vendas"===E?a.v:"m2"===E?a.m2:a.tm,O=k.length?I(k[0]):1,P=[];for(let a=11;a>=0;a--){const t=addMonth(s,-a);P.push({m:t,v:o(t).v})}return{html:`\n  ${topbar({title:"Painel",sub:"Vendas coletadas pela auditoria"})}\n  <main><div class="wrap">\n    <div class="gutter" style="padding-top:14px">${painelAbas()}</div>\n    <div class="gutter section" style="display:grid;gap:12px">\n      <div class="month-nav">\n        <button class="cal-nav" data-act="painelMes" data-mes="${addMonth(s,-1)}" ${e.length&&s<=e[0]?"disabled":""} aria-label="Mês anterior">${ICON.left}</button>\n        <strong>${esc(mesNome(s))}</strong>\n        <button class="cal-nav" data-act="painelMes" data-mes="${addMonth(s,1)}" ${s>=today().slice(0,7)?"disabled":""} aria-label="Próximo mês">${ICON.right}</button>\n      </div>\n      <div class="kpis">\n        <div class="kpi wide"><span class="l">Vendas totais</span><span class="v num">${money(r.v)}</span>${u(r.v,d.v,p)}${c.v?u(r.v,c.v,(n?"vs. mesmo período de ":"vs. ")+mesNome(addMonth(s,-12))):""}</div>\n        <div class="kpi"><span class="l">Tickets</span><span class="v num">${int(r.t)}</span>${u(r.t,d.t,"mês ant.")}</div>\n        <div class="kpi"><span class="l">Ticket médio</span><span class="v num">${r.t?money(r.v/r.t):"—"}</span>${r.t&&d.t?u(r.v/r.t,d.v/d.t,"mês ant."):""}</div>\n        <div class="kpi"><span class="l">Lojas com venda</span><span class="v num">${r.lj}</span><span class="d muted">${m} lojas ativas</span></div>\n        <div class="kpi"><span class="l">Vendas diárias lançadas</span><span class="v num">${b.toLocaleString("pt-BR",{maximumFractionDigits:0})}%</span><span class="d muted">${int(f)} de ${int(h)} esperadas (${y} lojas fixas × ${g} dias${h>y*g?" + eventuais no período":""})</span></div>\n      </div>\n      ${isMaster()?`<button class="btn" data-act="relatorio" data-mes="${s}">${ICON.chart}Baixar relatório de ${esc(MESES[+s.slice(5)-1])} (Excel)</button>`:""}\n      ${v?'<div class="muted" style="font-size:12.5px">Dados da última sincronização'+(S.lastSync?" ("+new Date(S.lastSync).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+")":"")+". Lançamentos ainda na fila entram após o envio.</div>":""}\n    </div>\n    ${isMaster()?painelAuditores(s):""}\n    <div class="gutter section">\n      <h3 class="h2">Vendas por dia</h3>\n      <div class="card chart"><div class="tip num" id="tipDia">Toque em uma barra para ver o dia.</div>${barChart(x.map(a=>({label:a.k.slice(8),value:a.v,key:a.k,extra:a.n})),"dia")}</div>\n    </div>\n    <div class="gutter section">\n      <h3 class="h2">Últimos 12 meses</h3>\n      <div class="card chart"><div class="tip num" id="tipMes">Toque em um mês para abrir.</div>${barChart(P.map(a=>({label:MESES[+a.m.slice(5)-1].slice(0,3),value:a.v,key:a.m,hl:a.m===s})),"mes")}</div>\n    </div>\n    <div class="section">\n      <h3 class="h2 gutter">Por categoria</h3>\n      <div class="list">${w.map(([a,t])=>`<div class="hbar"><span class="n">${esc(a)}</span><span class="val num">${moneyShort(t)} <span class="muted" style="font-weight:600">${r.v?Math.round(t/r.v*100):0}%</span></span><span class="bar"><i style="width:${(t/M*100).toFixed(1)}%"></i></span></div>`).join("")||'<div class="empty">Sem vendas neste mês.</div>'}</div>\n    </div>\n    <div class="section">\n      <div class="gutter" style="display:grid;gap:10px;margin-bottom:10px">\n        <h3 class="h2" style="margin:0">Ranking de lojas</h3>\n        <div class="seg">${[["vendas","Vendas"],["m2","R$ por m²"],["tm","Ticket médio"]].map(([a,t])=>`<button data-rank="${a}" aria-pressed="${E===a}">${t}</button>`).join("")}</div>\n      </div>\n      <div class="list">${A.map((a,t)=>`<button class="hbar" data-loja="${esc(a.id)}" data-lojames="${s}"><span class="n"><span class="rank num">${t+1}</span>${esc(a.nome)}</span><span class="val num">${"vendas"===E?moneyShort(a.v):money(I(a))}</span><span class="bar"><i style="width:${(I(a)/O*100).toFixed(1)}%"></i></span></button>`).join("")||'<div class="empty">Sem dados.</div>'}\n      ${k.length>10?`<button class="more" data-act="rankAll">${S.ui.rankAll?"Mostrar só as 10 primeiras":"Ver todas as "+k.length+" lojas"}</button>`:""}</div>\n    </div>\n  </div></main>\n  ${navbar("painel")}`,mount(){$$("[data-bar]").forEach(a=>a.addEventListener("click",()=>{const t=a.dataset.bar,e=a.dataset.key,s=+a.dataset.value;$$('[data-bar="'+t+'"]').forEach(t=>t.setAttribute("opacity",t===a?"1":".55")),"dia"===t?$("#tipDia").textContent=`${diaLongo(e)}: ${money(s)} · ${a.dataset.extra} lojas`:(S.ui.painelMes=e,refresh())}))}}},window.MAPA_PLANTA=window.MAPA_PLANTA||{L1:{vb:[42,137,1826,599],corredor:["m 149.4,234.4 0.2,84.8 27.5,0.2 c 15.2,0.1 28,0 28.7,-0.2 0.6,-0.1 4.5,-3.2 8.8,-6.8 10.1,-8.8 21.8,-18.6 23.5,-20.1 l 1.5,-1.1 -0.1,-19.8 -0.1,-19.7 h -41.8 l -0.3,-16.2 c -0.3,-16.8 -0.1,-84.9 0.2,-85.4 0.1,-0.1 29.3,-0.3 64.9,-0.3 l 64.6,0.1 0.2,36.2 0.1,36.2 h -12.6 l -12.7,-0.1 -0.1,116.1 -0.1,116.1 1.4,0.1 c 0.8,0 21.6,0.1 46.3,0.2 l 45,0.1 0.8,1.2 c 1.6,2.5 11.2,15 11.7,15.4 0.3,0.2 60,0.4 132.8,0.4 h 132.1 l 3.4,3.8 c 1.8,2.1 7.5,8.2 12.6,13.7 5.1,5.4 11,11.9 13.2,14.2 2.1,2.3 4.2,4.4 4.6,4.7 0.4,0.2 4.2,0.3 8.3,0.2 l 7.6,-0.2 -0.1,-24.8 c -0.1,-13.6 0.1,-25.1 0.2,-25.6 0.4,-0.8 1.9,-0.9 23.5,-0.9 h 23.2 l 0.2,3.4 c 0.1,1.9 0.1,18.2 0.1,36.4 l -0.1,32.9 13.6,8.1 13.6,8.2 6.7,0.3 c 7.8,0.3 328.3,0.1 349.6,-0.2 l 14.5,-0.2 8.2,-7.2 c 4.6,-4 11.5,-10.2 15.6,-13.8 4.1,-3.6 11.7,-10.3 17,-15 5.3,-4.7 13,-11.4 17,-15 4.1,-3.6 9.9,-8.8 13.2,-11.6 3.2,-2.8 6.4,-5.4 7.2,-5.9 1.2,-0.6 29.8,-0.8 223.3,-0.8 h 221.9 l 8.3,-7.4 c 4.5,-4.1 10.6,-9.5 13.5,-12.1 3,-2.6 7.9,-7 11.1,-9.8 3.2,-2.8 8.7,-7.7 12.2,-11 3.6,-3.2 7,-6 7.7,-6.3 0.6,-0.2 25,-0.5 57.4,-0.5 h 56.2 l 0.1,26.1 c 0.1,63.8 -0.1,150.6 -0.3,150.9 -0.1,0.1 -28.8,0.2 -63.6,0.3 -42.8,0 -63.3,0.2 -63.6,0.5 -0.2,0.3 -6.1,5.7 -13.1,12 -7,6.3 -16.3,14.8 -20.7,18.8 -4.4,4 -10.1,9.1 -12.6,11.4 -2.6,2.3 -7.7,6.9 -11.4,10.3 -5.9,5.4 -6.9,6.2 -8.8,6.5 -1.2,0.2 -117.7,0.2 -259,0.2 l -256.8,-0.2 -1.7,-1.3 c -0.9,-0.8 -4.8,-4.1 -8.4,-7.5 -3.7,-3.4 -9.2,-8.3 -12.1,-10.9 -2.9,-2.6 -5.4,-4.9 -5.4,-5.2 0,-0.4 0,-5.6 0.1,-11.9 0,-6.2 -0.1,-11.5 -0.3,-11.8 -0.2,-0.3 -3.2,-3.2 -6.7,-6.6 l -6.3,-6.1 H 934.9 l -170.7,0 -5.5,5.6 c -3.1,3.1 -8.9,9.2 -13.1,13.6 l -7.5,7.9 -11.3,-0.1 h -11.2 l -4.4,3.9 c -2.5,2.1 -8.1,6.9 -12.5,10.7 -4.3,3.8 -10.5,9.1 -13.6,11.8 -3.1,2.8 -7.7,6.7 -10.1,8.7 -2.4,2.1 -7,6 -10.2,8.8 -3.2,2.8 -6.6,5.4 -7.4,5.9 -1.5,0.9 -5.7,0.9 -67,0.9 -48.6,0 -65.7,-0.1 -66.5,-0.6 -1.4,-0.8 -26.7,-26.1 -33.6,-33.7 -3,-3.3 -8.2,-8.8 -11.6,-12.4 l -6.1,-6.4 H 298.4 v 49.6 l -2.8,3.1 c -1.6,1.6 -3.5,3.3 -4.2,3.7 -1.1,0.6 -4,0.7 -12.5,0.8 -10.6,0.1 -11.1,0.1 -9.2,0.8 1.1,0.5 1.9,1.2 2.1,1.9 0.4,1.4 0.1,33.1 -0.4,33.5 -0.4,0.4 -25.4,0.5 -25.8,0.1 -0.2,-0.1 -0.3,-7.9 -0.3,-17.1 l 0.1,-16.9 1.2,-0.9 c 1.1,-0.9 1.8,-0.9 7.2,-0.8 3.3,0.1 6.4,0.1 6.8,-0.1 0.3,-0.2 -2.1,-0.5 -5.6,-0.6 -3.4,-0.1 -7.2,-0.2 -8.5,-0.2 -1.2,-0 -2.6,-0.2 -2.9,-0.4 -0.6,-0.3 -19.8,-27.1 -21.4,-29.8 l -0.9,-1.5 h -21.8 v 70 H 127.7 c -39.4,0 -72,0.1 -72.4,0.2 -0.6,0.2 -0.7,-10.1 -0.6,-60.8 0,-33.5 0.1,-61.1 0.4,-61.3 0.1,-0.2 40.8,-0.4 90.4,-0.5 49.6,-0 90.6,-0.1 91.1,-0.2 0.8,-0.1 0.8,-3.8 0.8,-70.1 v -70.1 l -3.8,-4.2 -3.8,-4.2 -0.1,-17.2 -0.1,-17.2 -6.5,-6.8 c -3.5,-3.7 -9.4,-10.1 -13.1,-14.1 -3.6,-4.1 -7.9,-8.6 -9.4,-10.2 l -2.6,-2.9 h -71.4 c -62.3,0 -71.6,-0.1 -71.8,-0.8 -0.4,-0.9 -0.4,-232.8 -0.1,-233.8 0.2,-0.6 7.6,-0.7 47.4,-0.7 h 47.1 z m 0,0"],espacos:[{id:"L1-01",d:"m 1612.9,696.6 v 27.8 h -466 v -55.5 h 466 z m 0,0",contrato:"12000",cx:1172.9,cy:694.9,r:26.7},{id:"L1-02",d:"m 221,659 c 1.5,2.4 1.6,2.6 12,17 4.3,5.9 8.1,11.3 8.3,11.9 0.4,0.7 0.5,6.8 0.5,18.6 l -0.2,17.6 -19.4,0.2 c -10.7,0.2 -19.5,0.2 -19.8,0.2 -0.2,-0.1 -0.4,-54.9 -0.1,-67.3 0,-0.2 3.9,-0.4 8.7,-0.4 h 8.6 z m 0,0",contrato:"100196",cx:220.3,cy:690.9,r:19.1},{id:"L1-03",d:"m 473.9,634.7 c 1.2,1.4 3.9,4.2 5.9,6.4 2.1,2.2 6.1,6.4 8.8,9.2 2.7,2.9 11.4,11.8 19.2,19.8 l 14.3,14.5 108,0.5 0.2,19.7 0.1,19.6 -177.6,-0.1 -177.7,-0.2 0.2,-17.2 c 0,-9.4 0.2,-17.3 0.4,-17.6 0.1,-0.2 3.9,-0.5 8.4,-0.5 h 8.1 l 4.4,-4.4 4.3,-4.4 v -47.7 h 170.9 z m 0,0",contrato:"100248",cx:345.2,cy:676.4,r:43.9},{id:"L1-04",d:"m 1728.9,667.6 v 56.8 h -113.4 l -0.1,-55.5 h 49.3 l 2.2,-1.8 c 1.2,-1.1 5,-4.4 8.4,-7.7 3.4,-3.1 8.4,-7.6 11,-10 8.3,-7.4 19.8,-17.9 21.7,-19.8 0.3,-0.3 3.8,-3.4 7.8,-7 4,-3.5 8.5,-7.6 10,-9.1 1.5,-1.4 2.8,-2.7 2.9,-2.7 0,0 0.1,25.6 0.1,56.8 z m 0,0",contrato:"100201",cx:1691.4,cy:688.9,r:34.4},{id:"L1-05",d:"m 1856.5,661 c 0.1,28.4 0.1,54.3 0.2,57.5 l 0.1,5.9 h -125.4 l 0.1,-57.5 v -57.5 h 124.9 z m 0,0",contrato:"129",cx:1787.4,cy:665.4,r:55.4},{id:"L1-06",d:"m 1110.2,613 5.8,5.7 v 11.9 l -0.1,11.9 1.4,1.3 c 0.8,0.7 6.3,5.7 12.3,11 6,5.4 11.8,10.6 12.8,11.5 l 1.8,1.8 -0.1,56 -88.3,0.2 -88.4,0.1 0.1,-58.5 0.1,-58.5 h 136.8 z m 0,0",contrato:"11800",cx:1023.4,cy:663.4,r:55.4},{id:"L1-07",d:"m 964.8,666 0.1,58.4 h -165.8 v -41.4 c 0,-22.8 0.1,-49.1 0.2,-58.5 l 0.1,-17.1 82.7,0.1 82.6,0.1 z m 0,0",contrato:"11702",cx:855.2,cy:663.4,r:55.4},{id:"L1-08",d:"m 796.5,615.5 c 0.2,12.7 0.2,103.4 0,106.2 l -0.2,2.6 H 632.9 l 0.2,-19.4 c 0.1,-10.6 0.2,-19.5 0.2,-19.8 0.1,-0.2 5.6,-0.4 12.3,-0.4 h 12.2 l 3.8,-3.2 c 2.1,-1.8 5.4,-4.6 7.5,-6.4 2.1,-1.7 10.8,-9.2 19.4,-16.6 22.6,-19.5 25.4,-21.8 27.1,-23.1 1.6,-1.1 1.8,-1.1 12.4,-0.9 l 10.9,0.2 4,-4.1 c 2.2,-2.3 7.5,-7.8 11.8,-12.2 4.3,-4.4 8.4,-8.8 9.1,-9.6 l 1.4,-1.6 h 31.3 z m 0,0",contrato:"79",cx:748.9,cy:675.4,r:45.1},{id:"L1-09",d:"m 234.7,559.5 v 39.9 l -89.6,0.1 c -49.3,0.1 -89.8,-0.1 -90,-0.3 -0.4,-0.3 -0.8,-78.1 -0.4,-79.1 0.2,-0.6 16.9,-0.7 90.2,-0.6 l 89.9,0.1 z m 0,0",contrato:"10701",cx:92.5,cy:557.4,r:38.2},{id:"L1-10",d:"m 83,422 c 0.1,5.3 0.1,10.1 0.2,10.6 0.1,0.6 0.1,1.3 0.1,1.6 0.1,0.5 14.8,0.6 71.8,0.6 h 71.8 v 8.5 c 0,4.6 0.2,9.1 0.3,9.9 0.2,0.9 1.6,3 3.6,5.1 l 3.3,3.6 0.3,4.8 c 0.1,2.6 0.2,14.9 0.2,27.3 l -0.1,22.5 H 54.7 l -0.1,-52.1 -0.1,-52.1 h 28.5 z m 0,0",contrato:"321",cx:94.4,cy:474.4,r:40.1},{id:"L1-11",d:"m 197,388 c 0.4,0.4 3.8,3.9 7.4,7.9 7.1,7.7 17.5,18.9 20.7,22.2 l 1.8,1.9 v 11.8 l -4.6,0.4 c -2.5,0.1 -34.2,0.3 -70.5,0.3 H 85.9 v -11.2 c 0,-8.6 -0.1,-11.2 -0.6,-11.3 -0.4,-0.1 -7.2,-0.1 -15.2,-0.2 -8,-0.1 -14.8,-0.2 -15,-0.4 -0.5,-0.5 -0.9,-20 -0.5,-21.1 0.2,-0.6 9.2,-0.8 71,-0.8 55.8,0 70.8,0.2 71.4,0.6 z m 0,0",contrato:"150",cx:106.4,cy:407.4,r:21},{id:"L1-12",d:"m 1856.1,339.9 c 0.2,0.2 0.5,81.4 0.4,85.6 l -0.1,1.3 -57.1,-0.1 c -50.1,-0.2 -57.3,-0.1 -58.2,0.6 -0.6,0.4 -5.6,4.8 -11,9.8 -5.5,5 -14.8,13.2 -20.7,18.5 -5.9,5.2 -12.6,11.2 -14.9,13.4 -2.4,2.2 -4.8,4.1 -5.4,4.4 -0.7,0.2 -3.5,0.4 -6.3,0.4 -4.9,0 -5.2,-0 -5.5,-1.1 -0.4,-1.3 -0.4,-132.6 -0.1,-132.9 0.2,-0.3 178.7,-0.2 178.9,0.1 z m 0,0",contrato:"12802",cx:1722.9,cy:385.6,r:45.8},{id:"L1-13",d:"m 1674.2,406.6 v 67 l -63.3,0.2 -63.3,0.1 -0.3,-1.8 c -0.4,-1.8 -0.4,-132 -0.1,-132.3 0.1,-0.1 28.8,-0.2 63.6,-0.2 h 63.4 z m 0,0",contrato:"13200",cx:1609,cy:401.6,r:61.1},{id:"L1-14",d:"m 1544.3,406.8 0.1,67.1 h -63.5 c -34.9,0 -63.5,-0 -63.6,-0.1 -0.1,-0.4 -0.2,-108.6 -0.1,-119.9 l 0.2,-14.2 h 63.4 l 63.3,0 z m 0,0",contrato:"134",cx:1479.2,cy:401.6,r:61.1},{id:"L1-15",d:"m 1414.2,339.8 c 0.6,0 0.9,124.8 0.4,130.7 l -0.3,3.3 -64.1,-0.1 -64.1,-0.2 v -66.8 c 0,-36.7 0.2,-66.8 0.3,-67 0.3,-0.2 126.1,-0.2 127.7,-0 z m 0,0",contrato:"13600",cx:1348.2,cy:401.7,r:61.1},{id:"L1-16",d:"m 1283.2,340 c 0.2,0.1 0.4,125.9 0.2,133.2 0,0.5 -4.3,0.6 -19.7,0.6 h -19.8 l -10.9,9.6 c -10.6,9.4 -15.5,13.8 -33,29.1 -8.4,7.4 -14.2,12.5 -18.9,16.8 -1.3,1.2 -3.9,3.6 -5.8,5.1 -1.8,1.6 -4.3,3.8 -5.6,5 l -2.3,2.2 -0.3,-1.4 c -0.4,-1.8 -0.4,-200.1 -0.1,-200.4 0.3,-0.3 115.7,-0.2 116,0.1 z m 0,0",contrato:"81",cx:1222.9,cy:395.7,r:55.4},{id:"L1-17",d:"m 1164.3,441.5 0.1,101.8 -47.8,0.1 c -55.2,0.1 -60.2,0 -60.7,-0.3 -0.3,-0.4 -0.6,-202.1 -0.3,-203 0.2,-0.4 14.8,-0.5 54.4,-0.5 h 54.2 z m 0,0",contrato:"100275",cx:1107.5,cy:391.6,r:51.6},{id:"L1-18",d:"m 1052.6,339.8 c 0.2,0 0.3,45.8 0.3,101.8 v 101.8 h -84.9 l -0.2,-2.6 c -0.3,-3.7 -0.4,-200.6 -0.1,-200.9 0.2,-0.2 83.4,-0.2 84.9,0.1 z m 0,0",contrato:"254",cx:1009.5,cy:381.6,r:42},{id:"L1-19",d:"m 964.6,339.8 c 0.2,0 0.3,45.8 0.3,101.8 v 101.8 l -31.1,0.1 c -33.2,0.1 -44.1,0 -44.3,-0.2 -0.2,-0.1 -0.2,-131.7 -0.2,-182.6 l 0.1,-21.1 37.4,0.1 c 20.5,0.1 37.5,0.2 37.8,0.2 z m 0,0",contrato:"14200",cx:925.3,cy:375.5,r:36.3},{id:"L1-20",d:"m 886.6,339.8 c 0.2,0 0.3,45.8 0.3,101.8 v 101.8 l -45.1,-0.1 -45.2,-0.2 -11,-6.5 c -6,-3.6 -11.7,-7 -12.5,-7.5 l -1.7,-0.9 V 339.6 l 57.4,0.1 c 31.5,0.1 57.5,0.1 57.8,0.2 z m 0,0",contrato:"143",cx:827.4,cy:395.6,r:55.4},{id:"L1-21",d:"m 768.5,346.6 c 0.4,9.1 0.5,105.2 0.1,106.6 l -0.2,1.1 h -49.5 l 0.1,25.6 c 0.1,23.4 0,25.6 -0.8,25.6 -0.4,0 -3.2,-0.1 -6.2,-0.1 l -5.4,-0.1 -6.9,-7.6 c -3.8,-4.2 -10,-10.9 -13.7,-14.9 -3.7,-4 -8.1,-8.7 -9.6,-10.5 l -2.9,-3.2 -17,-0.1 -16.9,-0.1 v -16.5 l 4.4,0.1 4.3,0.1 0.1,-55.9 c 0.1,-30.8 0.2,-56.2 0.3,-56.5 0.1,-0.3 20.6,-0.5 59.9,-0.5 h 59.7 z m 0,0",contrato:"199",cx:705.4,cy:397.6,r:57.3},{id:"L1-22",d:"m 645.6,339.9 c 0.2,0.2 0.5,100.5 0.3,108.9 0,1.1 -0.1,1.1 -4.5,1.1 h -4.5 v 19 l -10.8,0.1 c -27.2,0.1 -63.2,0 -63.5,-0.1 -0.4,-0.4 -0.4,-128.9 0,-129.1 0.8,-0.2 82.7,-0.1 83,0.1 z m 0,0",contrato:"315",cx:602.3,cy:379.6,r:40.1},{id:"L1-23",d:"m 559.2,340 c 0.4,0.3 0.4,128.4 0.1,128.8 -0.2,0.1 -19.4,0.2 -42.7,0.2 l -42.4,0.1 -0.1,-64.5 c -0,-35.5 0.2,-64.6 0.4,-64.8 0.6,-0.4 84.4,-0.2 84.7,0.1 z m 0,0",contrato:"100276",cx:516.1,cy:381.6,r:42},{id:"L1-24",d:"m 405.3,244.4 c 0.1,52.1 0.2,94.8 0.4,94.9 0.1,0.2 14.4,0.3 31.6,0.3 17.2,0.1 31.9,0.1 32.8,0.2 l 1.3,0 v 129 l -10.1,0.1 c -26.8,0.1 -52.5,0 -52.9,-0.2 -0.2,-0.1 -3.1,-3.8 -6.2,-8 -3.1,-4.2 -6,-7.8 -6.2,-8 -0.2,-0.2 -20.9,-0.3 -46,-0.3 h -45.6 v -227.5 h 12.4 c 6.9,0 12.6,-0.2 12.8,-0.4 0.2,-0.2 0.3,-17.1 0.3,-37.4 0,-20.3 0.2,-37.1 0.4,-37.2 0.1,-0.2 17.1,-0.2 37.6,-0.1 l 37.3,0.1 z m 0,0",contrato:"1010",cx:366.4,cy:385.5,r:61.1},{id:"L1-25",d:"m 194.3,149.8 c 0.5,0.3 0.6,11.6 0.8,52.4 l 0.1,51.9 20.9,0.2 20.8,0.1 -0.1,17.9 -0.2,17.9 -3.2,2.8 c -6.4,5.5 -16.9,14.4 -22.2,18.9 -2.9,2.6 -5.6,4.6 -5.9,4.6 -0.4,0.1 -12.4,0.1 -27,0.2 l -26.4,0.1 v -83.3 c 0,-45.8 0.2,-83.5 0.4,-83.6 0.4,-0.5 41.2,-0.4 42,0.1 z m 0,0",contrato:"59",cx:183.9,cy:281.4,r:32.5},{id:"L1-26",d:"m 1446.4,571.1 c 0,37.9 -0.1,48.3 -0.6,48.6 -0.7,0.6 -117.9,0.9 -119.5,0.4 -0.9,-0.2 -0.9,-3.2 -0.9,-48.8 v -48.5 h 121 z m 0,0",contrato:"124",cx:1373.4,cy:570.9,r:47.8},{id:"L1-27",d:"m 1532.1,552.6 c -0.1,16.2 -0.4,38.1 -0.6,48.5 l -0.3,18.9 -40.6,0.2 c -32.4,0.1 -40.7,0.1 -41,-0.4 -0.2,-0.4 -0.4,-22.2 -0.3,-48.7 v -48 l 40.7,-0.2 c 22.4,-0.1 41.1,-0.1 41.6,-0 0.9,0.2 0.9,1.4 0.5,29.8 z m 0,0",contrato:"12605",cx:1489.3,cy:562.7,r:40.1},{id:"L1-28",d:"m 1322.9,571.1 c 0,38.7 -0.1,48.2 -0.6,48.7 -0.4,0.4 -10.1,0.5 -31.4,0.4 -16.9,-0.1 -31,-0.2 -31.2,-0.2 -0.3,-0.1 -0.5,-15.5 -0.4,-48.4 l 0.1,-48.4 30.9,-0.2 c 17,-0.1 31.3,-0.1 31.8,-0 0.8,0.1 0.8,2.8 0.8,48.3 z m 0,0",contrato:"",cx:1289.3,cy:552.7,r:30.6},{id:"L1-29",d:"m 1688,559.5 c 0.3,1.1 0.4,35.9 0.1,36.7 -0.2,0.6 -2.6,2.9 -5.2,5.2 -2.6,2.3 -8.3,7.4 -12.6,11.3 l -7.9,7.1 -12.8,0.1 c -7.1,0.1 -18.8,0.1 -25.9,0 -7.1,-0.1 -13.3,-0.1 -13.6,-0.1 -0.5,0 -0.7,-6.3 -0.7,-30 v -30 l 38.9,-0.1 c 21.3,-0.1 39,-0.1 39.2,-0.2 0.2,-0.1 0.3,-0.1 0.4,0 z m 0,0",contrato:"19",cx:1637.4,cy:587.4,r:28.6},{id:"L1-30",d:"m 1687.8,523 c 0.3,0.3 0.8,31.9 0.4,33 l -0.2,1.1 -38.9,-0.1 c -21.4,-0.1 -39.1,-0.2 -39.2,-0.2 -0.2,0 -0.4,-7.6 -0.4,-17 v -17 l 10.4,-0.1 c 11.9,-0.2 67.8,0.1 67.9,0.2 z m 0,0",contrato:"9",cx:1625.4,cy:538.7,r:17.2}]},L2:{vb:[137,34,1627,1169],corredor:["m 246.4,261.8 c 0.3,0.3 0.4,2.2 0.5,15.6 l 0.1,6.7 15.6,-0.1 15.6,-0.1 0.1,57 0.1,57.1 1.8,0.4 c 1,0.2 20.4,0.2 43.2,0.1 l 41.4,-0.2 0.2,1.5 c 0.1,0.9 0.2,93.4 0.2,205.6 0,112.2 0.1,204.9 0.1,206.1 0.1,2 0.4,2.4 4.7,7 2.6,2.7 6.9,7.3 9.6,10.4 2.7,3 7.1,7.7 9.6,10.4 2.6,2.7 5.5,5.9 6.5,7 l 1.6,2 -0.1,9.5 -0.1,9.6 -5.1,4.4 c -2.9,2.3 -5.4,4.6 -5.7,5 -0.7,1.1 -0.6,41.9 0.2,43.5 0.7,1.3 4.8,6.4 11.9,14.4 2.4,2.7 5.4,6.4 6.9,8.2 1.4,1.9 3,3.6 3.5,3.8 0.4,0.2 10.5,0.3 22.3,0.2 L 452.8,946.5 457.5,941 c 2.6,-3.1 4.9,-5.5 5,-5.5 0.2,0 2.9,3.3 5.9,7.4 3.1,4.1 6.2,8.1 7,9 l 1.4,1.6 14.8,0.3 c 8.1,0.1 15.4,0.1 16.2,-0.1 l 1.5,-0.4 0.1,-17.8 c 0,-9.8 0.1,-17.9 0.1,-18.2 0,-0.3 2.1,-3.1 4.5,-6.1 2.5,-3.1 4.5,-5.8 4.5,-6.1 0,-0.6 -6.7,-7.1 -10.4,-10.2 l -1.8,-1.4 -21.2,-0.2 -21.3,-0.2 -0.1,-21.5 c -0.1,-19.5 -0.1,-21.6 0.7,-22.1 0.6,-0.4 12,-0.6 48.5,-0.6 H 560.5 v 35.4 l -6.9,-0.3 C 549.9,883.5 545.2,883.5 543.4,883.7 L 540,884.1 l 0.1,35.2 0,35.2 1.6,0.1 c 0.9,0 12.6,0 25.9,0 h 24.4 l 5.2,-6.4 c 2.9,-3.5 7.1,-8.6 9.3,-11.4 2.2,-2.8 5.3,-6.4 6.8,-8.1 l 2.7,-3.1 h 91 l 3.6,3.9 c 7.6,8.3 18.8,19.9 37.9,39.4 l 8.9,9.1 -0.1,22.7 c -0.1,12.5 -0.1,25.3 0,28.6 V 1035 l 35.9,0.1 35.9,0.1 0.1,44.1 L 829.5,1123.5 h 146 v -43.8 c 0,-34.6 0.1,-43.8 0.6,-43.8 0.3,0 62.7,0 138.5,-0.1 75.9,0 138.1,0.1 138.2,0.3 0.4,0.4 0.5,151.1 0.2,153.4 L 1252.9,1191 H 756 v -95.9 L 730.6,1095 h -25.4 l -3.9,2.1 c -2.2,1.1 -7.3,3.9 -11.5,6.2 l -7.5,4.2 -35.3,0.1 c -28.2,0.1 -35.5,-0.1 -36.2,-0.6 -0.4,-0.3 -2.9,-3.3 -5.6,-6.6 -2.6,-3.4 -5.5,-6.8 -6.3,-7.7 L 597.3,1091 h -44.4 l -1.6,1.6 c -0.9,0.9 -4.2,4.6 -7.4,8.2 l -5.9,6.6 -68.1,0.1 c -37.5,0.1 -70.8,0.1 -74.1,0 -3.3,-0.1 -6.9,0.1 -7.9,0.2 l -1.9,0.3 -0.1,20.8 -0.1,20.8 -5.2,4.2 -5.2,4.3 -11.5,0.5 -0.1,16.1 L 363.5,1191 h -52 v -32.5 h -13.8 l -9,-9 -0.1,-6.1 c -0.1,-6.2 -0.5,-22.8 -0.7,-26.9 -0.1,-1.2 0.1,-2.8 0.2,-3.4 0.2,-0.5 0.4,-15.6 0.4,-33.4 l 0.1,-32.4 4.5,-3.2 c 2.5,-1.7 5.8,-4 7.2,-5 1.5,-1 2.9,-1.9 3,-2 0.1,-0.1 0.2,-11.6 0.1,-25.5 l -0.1,-25.3 -4.5,-4.6 -4.6,-4.6 v -17 c 0,-15.4 -0.1,-17 -0.9,-17.9 -4.1,-4.6 -10.3,-11.6 -15.1,-17.1 L 272.9,918.5 211.3,918.4 149.8,918.2 149.6,889.4 149.5,860.5 l 13,0.1 c 7.1,0 13.1,-0.1 13.3,-0.2 0.2,-0.2 0.3,-6.2 0.2,-13.4 l -0.1,-13 H 229.5 v 34.5 l 2.4,0.1 c 1.3,0 7.8,0 14.4,0 C 252.9,868.5 258.6,868.5 259,868.5 c 0.6,0 0.8,-23.4 0.6,-208.4 C 259.6,545.5 259.4,451.4 259.2,451.1 259.1,450.6 251.8,450.5 224.9,450.5 H 190.8 L 190.9,356 191,261.5 l 8.6,-0.1 c 13.7,-0.2 46.5,0.1 46.8,0.4 z m 0,0"],espacos:[{id:"L2-01",d:"M 680.9,1150.4 680.8,1190.8 646.1,1190.9 611.6,1191 v -40.1 c 0.1,-22.1 0.1,-40.3 0.2,-40.5 0.1,-0.2 15.8,-0.3 34.7,-0.4 H 681 Z m 0,0",contrato:"100066",cx:645.6,cy:1144,r:34.4},{id:"L2-02",d:"m 537,1150.5 v 40.5 h -73.2 l 0.1,-40.1 c 0,-22.1 0.1,-40.2 0.1,-40.5 C 464,1110.1 480.4,1110 500.5,1110 H 537 Z m 0,0",contrato:"337",cx:499.8,cy:1146,r:36.3},{id:"L2-03",d:"M 461.5,1150.4 V 1191 h -95.4 l -0.2,-14.4 c -0.1,-7.9 -0.1,-14.7 0,-15 0.2,-0.4 1.6,-0.6 4.8,-0.6 h 4.6 l 6.6,-5.1 6.6,-5 v -40.7 l 36.5,-0.1 36.5,-0.1 z m 0,0",contrato:"100087",cx:423.8,cy:1145.9,r:36.3},{id:"L2-04",d:"m 163.4,1106.5 c 0.4,0 0.5,-0.2 0.3,-0.6 -0.2,-0.4 0,-0.3 0.5,0.1 0.8,0.6 2.8,0.7 11.8,0.6 5.9,-0 15.4,-0.1 21.1,-0.2 11.3,-0.1 45.4,-0.1 49,0.1 1.2,0.1 10.6,0.1 20.9,0.2 10.2,0.1 18.8,0.2 19,0.5 0.2,0.2 0.4,9.9 0.4,21.4 0,15.1 0.2,21.4 0.6,22.1 0.3,0.6 2.6,3 5.1,5.5 l 4.6,4.5 6.3,0.2 6.4,0.2 v 29.5 l -79.9,0.1 L 149.5,1191 l -0.1,-17.2 c 0,-9.5 0,-18.4 0,-19.8 0,-1.4 0,-12.5 0,-24.8 l 0.1,-22.2 6.1,-0.2 c 5.1,-0.1 6.1,-0.2 6,-0.9 -0.2,-0.6 -0.1,-0.6 0.4,-0.1 0.3,0.3 0.9,0.6 1.3,0.6 z m 0,0",contrato:"82",cx:189.4,cy:1147.5,r:40.1},{id:"L2-05",d:"M 753.5,1144.2 V 1191 h -70 v -40.4 c 0,-22.2 0.2,-40.6 0.4,-41 0.5,-0.8 19.2,-11 21.2,-11.6 0.9,-0.2 12.1,-0.5 25,-0.5 L 753.5,1097.5 Z m 0,0",contrato:"204",cx:717.5,cy:1131.5,r:34.4},{id:"L2-06",d:"m 597.4,1094.6 c 7.9,9.4 11.5,14.2 11.8,15.8 0.4,2.2 0.3,78.4 -0.1,79.7 -0.2,0.8 -2.3,0.9 -34.9,0.9 H 539.5 v -81.3 l 1.1,-1.6 c 0.6,-0.8 3.8,-4.4 7.1,-8.1 l 6,-6.6 H 596.5 Z m 0,0",contrato:"100203",cx:573.5,cy:1127.5,r:34.4},{id:"L2-07",d:"m 297.9,1037.9 c 0,0.2 -1.9,1.6 -4.2,3.1 -2.3,1.5 -5,3.4 -5.8,4.1 l -1.6,1.3 0.2,28.8 c 0.2,20.6 0,28.8 -0.3,29.1 -0.8,0.4 -135.2,0.6 -136,0.1 -0.5,-0.2 -0.6,-8.1 -0.6,-33.2 0,-18.1 0.1,-33.1 0.4,-33.2 0.4,-0.5 148.1,-0.5 148.1,0 z m 0,0",contrato:"100082",cx:181.5,cy:1069.5,r:32.5},{id:"L2-08",d:"m 1752.5,1113.5 v 77.5 h -497 v -77.4 c 0,-51.2 0.1,-77.5 0.5,-77.7 0.2,-0.1 112.1,-0.1 248.5,0 l 248,0.1 z m 0,0",contrato:"20102",cx:1333.5,cy:1111.8,r:74.5},{id:"L2-09",d:"m 272.2,921.6 c 0.7,0.6 2.4,2.4 3.6,4 3.3,4 10.9,12.6 13.7,15.8 L 292,943.9 v 14.2 c 0,7.8 0.1,15.6 0.4,17.3 0.3,3.1 0.3,3.2 4.8,7.9 L 301.5,988 301.4,1011.4 301.2,1034.8 225.4,1034.9 149.5,1035 v -56.9 c 0,-31.3 0.1,-57.1 0.4,-57.2 C 150,920.6 177.4,920.5 210.6,920.5 h 60.4 z m 0,0",contrato:"217",cx:205.5,cy:976.5,r:55.4},{id:"L2-10",d:"m 510.4,900.1 c 2.7,2.6 5,4.8 5.1,5.1 0.1,0.2 -0.4,1.1 -1.1,1.8 -2.2,2.3 -6.4,7.8 -7.2,9.2 -0.6,1.2 -0.8,4.2 -0.7,17.5 0.1,8.9 0.1,16.5 0.1,16.9 -0.1,0.8 -1.4,0.8 -13.7,0.8 -7.5,0 -14,-0.1 -14.5,-0.2 -0.8,-0.2 -4.6,-4.8 -10.5,-12.8 -1.5,-2.1 -3,-4 -3.3,-4.1 -0.4,-0.2 -0.6,-6.2 -0.6,-19.6 V 895.5 h 41.5 z m 0,0",contrato:"100181",cx:484,cy:915.5,r:21},{id:"L2-11",d:"M 1752.4,941.1 1752.5,1033.5 H 973 l -0.1,43.8 L 972.8,1121 902.4,1121.1 832,1121.2 l -0.1,-7 C 831.8,1110.4 831.8,1090.5 831.8,1070 v -37.2 l -36.1,0.1 -36.2,0 0.1,-28.2 0.1,-28.2 -3.2,-3.1 C 754.6,971.6 750.9,967.8 748,964.8 745.1,961.7 735.1,951.3 725.6,941.6 L 708.5,924 v -37.4 c 0,-20.6 0.1,-37.6 0.4,-37.8 0.1,-0.2 235,-0.3 521.8,-0.2 L 1752.2,848.8 Z m 0,0",contrato:"205",cx:900.5,cy:954.6,r:103.1},{id:"L2-12",d:"M 705.9,885.9 706,923 h -88.2 l -0.1,-36.8 -0.1,-36.8 1.1,-0.4 c 0.6,-0.2 19.7,-0.4 44.1,-0.4 l 43,0.1 z m 0,0",contrato:"100303",cx:653.6,cy:884.6,r:36.3},{id:"L2-13",d:"m 614.9,849.1 c 0.4,0.5 0.6,11.6 0.5,37.2 L 615.2,922.8 612,926.7 c -1.8,2.2 -5.1,6.2 -7.5,9 -2.4,2.8 -5.7,6.9 -7.4,9.1 -1.8,2.2 -4,4.9 -5,5.9 l -1.8,1.9 h -48.4 l 0.3,-2.3 C 542.4,948.9 542.5,934 542.5,917.1 V 886.2 h 9.4 c 5.2,0 9.8,-0.1 10.3,-0.4 C 562.9,885.6 563,884.2 563,867 v -18.5 h 25.7 c 20.4,0 25.8,0.1 26.2,0.6 z m 0,0",contrato:"17",cx:575.9,cy:914.5,r:34.4},{id:"L2-14",d:"m 461.4,890.8 0.1,42 -4.8,5.6 C 454.1,941.4 451.5,944 450.9,944.2 449,944.7 411,944.6 410.1,944 c -0.5,-0.2 -2.8,-2.8 -5.1,-5.6 -2.3,-2.8 -6,-7.1 -8.2,-9.6 -2.2,-2.5 -5,-5.8 -6.1,-7.2 L 388.5,918.9 v -41.2 l 2.9,-2.5 c 1.6,-1.3 4,-3.3 5.4,-4.3 1.4,-1.1 2.6,-2.2 2.9,-2.7 0.2,-0.5 0.3,-5 0.3,-10 l 0.1,-9.1 6.6,-0.2 C 410.2,848.8 424.1,848.8 437.2,848.8 h 24 z m 0,0",contrato:"100294",cx:424.5,cy:890.8,r:34.4},{id:"L2-15",d:"m 256.5,785.3 c 0.2,0.2 0.6,18.6 0.8,40.8 l 0.4,40.4 -13,-0.1 c -9.5,-0.1 -12.8,-0.3 -12.8,-0.8 0,-0.3 0.1,-8 0.1,-17.2 L 232.1,831.8 H 173.8 l -0.1,12.5 c -0,6.9 -0.1,12.9 -0.1,13.4 0,0.8 -0.9,0.9 -11.2,0.9 -6.2,0 -11.6,-0.1 -12,-0.3 C 149.6,857.9 149.5,854.2 149.5,822 c 0,-19.8 0.1,-36.1 0.4,-36.1 0.2,-0.2 22.2,-0.4 48.9,-0.6 26.7,-0.2 48.6,-0.4 48.6,-0.4 0.3,-0.4 8.8,0.1 9.1,0.4 z m 0,0",contrato:"100147",cx:171.5,cy:806.7,r:22.9},{id:"L2-16",d:"M 461.2,763.1 V 846.2 h -61.9 l -3.6,-3.8 c -1.9,-2.1 -6.7,-7.1 -10.6,-11.2 -3.9,-4.1 -9.4,-10.1 -12.4,-13.4 L 367.5,811.9 V 680.1 l 7.6,-0.2 c 4.2,-0.1 25.2,-0.1 46.9,-0.1 h 39.2 z m 0,0",contrato:"336",cx:413.5,cy:725.8,r:45.8},{id:"L2-17",d:"m 257,730.8 c 0,28.1 -0.1,51.2 -0.4,51.3 -0.2,0.2 -24.4,0.4 -53.8,0.6 L 149.5,783.1 v -51.5 c 0,-28.3 0.1,-51.6 0.2,-51.7 0.1,-0.1 24.3,-0.2 53.8,-0.2 L 257,679.6 Z m 0,0",contrato:"100313",cx:199.5,cy:729.6,r:49.7},{id:"L2-18",d:"M 531.3,248.1 531.2,450.2 H 367.8 L 367.6,422.9 367.5,395.4 324.4,395.6 281.2,395.6 281.1,338.6 281,281.5 h -15.8 c -8.6,0 -15.8,-0.1 -15.8,-0.4 -0.1,-3.7 -0.4,-22 -0.4,-22.2 -0.1,-0.1 -13.1,-0.2 -28.9,-0.2 L 191.2,258.8 191.1,152.4 191,46 h 340.3 z m 0,0",contrato:"100",cx:385,cy:190,r:139.3},{id:"L2-19",d:"m 645,1038.2 c -7.4,-0.2 -6.9,-0.1 -9.4,-2.8 -2,-2.3 -12.2,-14.6 -14.1,-17.1 l -1.5,-2 5.7,-5.6 c 6.3,-6.2 11.9,-11.1 13,-11.5 0.9,-0.3 9.9,-0.5 26.1,-0.4 l 12.3,0.1 2.3,3.4 c 1.2,1.9 4.5,6.6 7.3,10.5 2.8,3.9 5.3,7.5 5.7,8.1 l 0.6,1 -1.9,1.7 c -1.1,0.9 -3.1,2.6 -4.5,3.8 -1.4,1.2 -4.6,3.8 -7,5.9 -2.4,2.1 -4.9,4 -5.5,4.3 -2.1,0.9 -12.4,1.1 -28.9,0.7 z m 0,0",contrato:"294",cx:646,cy:1016.8,r:19.1},{id:"L2-20",d:"m 300,537.2 c 0.1,-2.9 0.2,-11.2 0.2,-18.5 0.1,-7.3 0.2,-15.2 0.2,-17.4 l 0.1,-4.1 h 25.3 l 0.1,22.4 c 0.1,12.3 0.1,22.5 0,22.5 -0,0 -6,0.1 -13.1,0.2 l -13.1,0.1 z m 0,0",contrato:"324",cx:311.9,cy:509.2,r:13.4},{id:"L2-21",d:"m 300.8,780.6 c -2.6,-0.1 -4.7,-0.2 -4.7,-0.2 -0,-0 -0.1,-9.3 -0.1,-20.6 v -20.6 l 2.1,-0.1 c 1.2,-0.1 7.8,-0.1 14.8,-0.1 h 12.6 l 0.1,0.7 c 0.2,1.6 0.6,18 0.6,29.1 l -0,11.9 h -9.1 c -5,0 -9.7,0 -10.4,0.1 -0.7,0 -3.4,0 -5.9,-0.1 z m 0,0",contrato:"100126",cx:310,cy:752.9,r:15.3},{id:"L2-22",d:"m 298.6,828.9 c -1.2,-0.1 -2.2,-0.1 -2.2,-0.2 -0.2,-0.2 -0.2,-9.7 -0.1,-26.2 l 0.1,-15.1 0.7,-0.1 c 0.4,-0 7,-0.1 14.8,-0.2 l 14.1,-0.1 0.1,2.7 c 0.5,12.9 0.6,22.8 0.5,32 l -0.1,7.2 -12.8,-0 c -7.1,-0 -13.8,-0.1 -14.9,-0.1 z m 0,0",contrato:"100314",cx:310.2,cy:801.1,r:15.3}]},L3:{vb:[184,34,1599,1149],corredor:["M 271.6,62.4 271.8,79.2 285.6,79.4 299.5,79.5 V 133 h 10.4 c 7.8,0 10.6,0.1 10.9,0.6 0.4,0.4 0.5,14.1 0.5,41.1 0,22.2 0,43.2 0.1,46.6 L 321.5,227.5 l 4.1,-0.2 c 4.6,-0.2 3.6,-0.9 10.4,6.7 16.9,18.9 20.7,23.2 24.4,27.4 2.3,2.7 6.4,7.2 9,10.1 2.7,2.9 7.1,7.9 9.9,11 2.8,3.1 5.5,6.2 6.1,6.8 2.6,2.3 2.4,-1.9 2.5,79.5 0,41.8 0.1,76.1 0.3,76.2 0.1,0.2 4.5,0.2 9.7,0.3 5.1,0 9.6,0.2 9.9,0.4 0.2,0.2 0.4,81.4 0.5,180.2 0,99 0.1,180.8 0.1,181.9 0,2.1 2.2,5.5 8.9,13.8 1.4,1.8 4.2,5.1 6.1,7.6 l 3.4,4.4 v 41.4 c -0.1,22.8 0,44.1 0,47.5 L 427,928.5 705.1,928.6 983.2,928.8 v 85.5 L 743.9,1014.4 504.5,1014.5 l -0.1,39.1 -0.1,39.1 -44.5,0.1 -44.5,0.1 -0.1,17.1 -0.1,17.2 -4.2,4.2 -4.2,4.2 -6.9,0.2 -6.9,0.2 -0.1,16.8 c -0.1,9.2 -0.2,17 -0.3,17.3 -0.2,0.3 -6,0.5 -19.2,0.5 L 354.2,1170.8 354.1,1153.9 354,1137.1 l -2.1,-0.3 c -1.2,-0.2 -3.7,-0.3 -5.6,-0.2 l -3.4,0.1 L 334.2,1128 v -57.4 c 0,-31.6 0.1,-70.4 0.4,-86.4 0.2,-15.9 0.4,-35.4 0.4,-43.2 v -14.2 l -7.4,-7.6 C 323.5,915.1 318.2,909.8 315.9,907.2 c -2.3,-2.4 -6.1,-6.4 -8.5,-8.9 l -4.3,-4.4 -53.3,0.1 L 196.5,894.1 V 834.5 h 25 V 812 l 18.9,-0.1 c 10.4,-0.1 20,-0.1 21.4,-0.1 l 2.5,-0.1 0.5,22.5 19.9,0.1 L 304.5,834.5 V 443 H 237 V 45.5 h 34.5 z"],espacos:[{id:"L3-01",d:"m 504.4,1132.9 c 0.1,20.7 -0,37.7 -0.2,37.7 -0.2,0.1 -24.8,0.1 -54.8,0.1 L 395,1170.8 l 0.1,-16.2 0.1,-16.2 5.5,0.1 5.6,0.1 5.3,-4.7 c 5.2,-4.6 5.3,-4.7 5.6,-7.3 0.2,-1.4 0.3,-8.9 0.1,-16.5 -0.1,-7.6 -0.1,-14.1 0,-14.4 0.2,-0.5 9.1,-0.6 43.5,-0.5 L 504.2,1095.2 Z",contrato:"",cx:453,cy:1131.1,r:36.3},{id:"L3-02",d:"m 983.2,1017.3 c 0.2,0.4 0.3,35.1 0.3,76.9 v 76.1 l -2.2,0.2 c -1.2,0.1 -108.4,0.2 -238.3,0.1 H 506.9 l -0.1,-76.8 c -0.1,-42.2 0,-76.8 0.1,-77.1 0.1,-0.2 107.2,-0.4 238.1,-0.4 216.4,0 237.9,0.1 238.2,0.8 z",contrato:"",cx:584.7,cy:1092.5,r:74.5},{id:"L3-03",d:"m 331.7,1017.3 c 0.2,0.4 0.3,25.6 0.3,56 V 1128.5 l 4.3,4.6 c 2.4,2.5 4.8,4.9 5.2,5.2 0.5,0.3 2.9,0.7 5.4,0.8 l 4.6,0.1 -0.1,15.5 c 0,10.6 -0.2,15.6 -0.6,15.8 -0.3,0.2 -35.2,0.3 -77.6,0.2 L 196.2,1170.8 196.4,1168 c 0,-1.5 0.1,-36.1 0.1,-76.9 l 0.1,-74.1 4.4,-0.2 c 2.4,-0.1 32.8,-0.2 67.4,-0.3 57.5,-0.1 63.1,-0.1 63.4,0.7 z",contrato:"100240",cx:262.2,cy:1082.6,r:64.9},{id:"L3-04",d:"m 332.5,957.4 c 0,11.5 -0.1,29.1 -0.4,39 L 331.9,1014.5 H 196.5 v -77.4 l 2.1,-0.2 c 1.2,-0.1 31.8,-0.2 68,-0.2 L 332.5,936.5 Z",contrato:"100054",cx:234.5,cy:974.5,r:38.2},{id:"L3-05",d:"m 305.9,900.1 c 1.9,2 8.4,8.8 14.5,15.1 6.2,6.3 11.5,12.1 11.9,12.9 0.4,0.8 0.7,2.4 0.6,3.5 L 332.8,933.8 322,934 c -5.9,0.1 -36.6,0.3 -68.1,0.4 L 196.5,934.6 V 896.5 h 106.1 z",contrato:"",cx:214.5,cy:914.5,r:19.1},{id:"L3-06",d:"M 1771.2,927.9 V 1021 h -120 l -120,0.1 -0.1,-18.5 L 1531,984.1 h -47.6 c -26.2,0 -47.9,0 -48.2,-0.1 -0.5,0 -0.6,-4.9 -0.8,-21.9 L 1434.2,940.2 l -24.1,0.2 -24.1,0.2 -0.1,-7.9 c -0.2,-23.6 -0.3,-97.5 -0.1,-97.8 0.1,-0.2 86.9,-0.3 192.8,-0.2 L 1771.2,834.8 Z",contrato:"205",cx:1599.7,cy:926.6,r:89.8},{id:"L3-07",d:"M 1383.4,888.6 1383.5,942.5 h 48.5 v 21.2 c 0,11.7 0,21.4 -0.1,21.6 0,0.2 0.2,0.6 0.7,0.8 0.3,0.2 22.1,0.4 48.3,0.4 H 1528.5 l 0.1,16.6 c 0,9.1 0.1,17.2 0.2,17.9 0.1,0.7 0.1,1.6 0.1,1.9 0.1,0.5 24.8,0.6 121.2,0.8 l 121.1,0.1 0.1,73.6 0.1,73.6 -392.6,-0.1 -392.6,-0.1 -0.2,-11.7 c -0.3,-14.1 -0.4,-323.6 -0.1,-324.1 0.1,-0.2 89.6,-0.3 198.8,-0.2 L 1383.2,834.8 Z",contrato:"20102",cx:1153.7,cy:1000.6,r:160.4},{id:"L3-08",d:"m 983.4,880.3 0.1,45.6 -12.2,0.3 c -13.1,0.4 -139.1,0.3 -140.1,-0.1 -0.5,-0.2 -0.6,-9.5 -0.6,-45.9 L 830.6,834.5 906.9,834.6 983.2,834.8 Z",contrato:"",cx:874.5,cy:878.5,r:43.9},{id:"L3-09",d:"m 828.3,880.1 c 0.1,32.6 -0.1,45.5 -0.5,45.8 -0.6,0.4 -45.3,0.6 -48.4,0.2 L 777.5,925.9 V 834.5 l 25.4,0.1 L 828.2,834.8 Z",contrato:"",cx:801.5,cy:858.5,r:24.8},{id:"L3-10",d:"m 775.2,835.4 c 0.4,1.3 0.2,89.4 -0.1,90 C 774.8,925.9 728.2,926.5 715.9,926.1 L 709.5,925.9 V 834.5 h 32.7 c 30.8,0 32.8,0.1 33,0.9 z",contrato:"",cx:741.5,cy:866.5,r:32.5},{id:"L3-11",d:"m 707.2,835.4 c 0.4,1.4 0.3,89.3 -0.1,89.9 -0.2,0.4 -9.5,0.6 -33.6,0.8 L 640.2,926.2 640.1,880.4 640,834.5 h 33.4 c 31.4,0 33.5,0.1 33.8,0.9 z",contrato:"",cx:672,cy:866.5,r:32.5},{id:"L3-12",d:"m 637.4,880.3 -0.1,45.8 -31.1,0.1 c -17.1,0.1 -31.4,-0.1 -31.8,-0.2 -0.5,-0.3 -0.7,-9.4 -0.8,-45.2 C 573.5,856 573.6,835.6 573.7,835.1 573.9,834.6 579.8,834.5 605.8,834.5 h 31.8 z",contrato:"",cx:603.5,cy:864.5,r:30.6},{id:"L3-13",d:"m 571.2,835.3 c 0.2,0.4 0.3,21 0.3,45.8 V 926 l -19.6,0.1 c -22.8,0.1 -45.4,0 -46.2,-0.4 -0.5,-0.1 -0.6,-10.3 -0.6,-45 0,-24.6 0.1,-45.1 0.3,-45.5 0.2,-0.6 4.8,-0.8 32.9,-0.8 29.3,0 32.6,0.1 32.9,0.8 z",contrato:"",cx:537.1,cy:866.5,r:32.5},{id:"L3-14",d:"m 502.7,836.3 c 0.5,2.6 0.2,89.2 -0.3,89.5 -0.2,0.1 -16.8,0.3 -36.8,0.3 L 429.2,926.2 429.1,880.4 429,834.5 h 73.4 z",contrato:"",cx:465,cy:870.5,r:36.3},{id:"L3-15",d:"m 502.6,786.9 c 0,16.8 0.1,33.6 0.1,37.6 l 0.1,7.2 -9,0.4 c -9.7,0.5 -63.5,0.1 -64.8,-0.4 -0.4,-0.1 -2.4,-2.4 -4.4,-4.9 -2,-2.6 -5.9,-7.6 -8.8,-11.1 l -5.1,-6.5 -0.1,-25.8 c -0.1,-14.1 0,-26 0.1,-26.4 C 410.9,756.6 419.8,756.5 456.8,756.5 h 45.8 z",contrato:"",cx:446.6,cy:792.5,r:36.3},{id:"L3-16",d:"m 302,766.4 c 0,5.4 0.1,22.5 0.1,37.9 l 0.1,28 L 267.2,832.1 267.1,820.8 267,809.5 243.1,809.6 219.2,809.8 219.1,820.9 219,832 h -22.5 v -74.9 l 1.6,-0.2 c 0.9,-0.1 24.6,-0.2 52.8,-0.2 L 302,756.5 Z",contrato:"",cx:222.5,cy:782.5,r:26.7},{id:"L3-17",d:"m 502.5,669.1 c 0,0.3 0,19.5 0.1,42.5 0,23 -0.1,42 -0.3,42.2 -0.4,0.4 -88.9,0.8 -90.7,0.4 L 410.5,754 v -42.4 c 0,-23.3 0.1,-42.6 0.4,-42.7 0.1,-0.2 20.8,-0.4 46,-0.4 36.2,0 45.6,0.1 45.6,0.6 z",contrato:"",cx:452.5,cy:710.5,r:42},{id:"L3-18",d:"m 302.1,678.1 c 0.3,13.3 0.3,72.2 0,74.5 l -0.2,1.9 H 196.5 L 196.4,712 c -0.1,-23.4 -0,-42.8 0,-43 0.2,-0.4 18.2,-0.5 52.9,-0.5 h 52.7 z",contrato:"",cx:238.3,cy:710.5,r:42},{id:"L3-19",d:"m 571.2,244.2 v 198.5 L 480.6,442.9 389.9,443 390,367.6 c 0,-41.5 0.1,-75.8 0,-76.2 0,-0.5 -1.8,-2.8 -3.9,-5 C 381.2,281.2 378.1,277.8 374,273 c -1.8,-2.1 -5.4,-6.1 -8.1,-9 -2.6,-2.9 -6.3,-7.1 -8.2,-9.2 -1.9,-2.2 -5.7,-6.5 -8.5,-9.5 C 344,239.6 334.6,228.9 332.6,226.4 331.5,225.1 331.2,225 327.4,225 H 323.5 L 323.4,177.9 323.2,130.8 312.5,130.9 301.8,131.1 301.9,104 302.1,77 H 274 V 61.6 c 0,-8.5 0.1,-15.6 0.4,-15.8 0.1,-0.2 67,-0.3 148.6,-0.2 L 571.2,45.8 Z",contrato:"100167",cx:448,cy:167.6,r:118.4}]},L4:{vb:[138,34,1627,1169],corredor:["M 226.4,64.4 226.5,82.5 h 2.1 c 1.2,0.1 7.5,0 14,0 L 254.5,82.4 v 1.4 c 0,0.8 0.1,12.2 0.1,25.4 l 0.1,24 10.5,0.5 0.1,2 v 2 l 2.8,0.2 c 1.5,0.1 3.8,0.1 5.2,0 2.4,-0.2 2.4,-0.4 2.6,-1.8 0.1,-0.9 0.1,-1.8 0.1,-2.1 C 276,133.6 290.6,133.5 347.1,133.5 c 39.1,0 71.6,0.1 72.2,0.3 1,0.3 1.1,0.6 0.8,2 -0.2,1.4 -0.1,1.7 0.9,1.9 0.6,0.1 7.1,0.2 14.4,0.1 L 448.6,137.8 448.7,91.9 448.8,46 h 82.5 l 0.1,55.6 c 0.1,30.6 0,56 -0.2,56.5 -0.2,0.8 -3.3,0.9 -56.2,0.9 h -56 l 0.2,55.1 c 0,30.3 0.2,67.4 0.4,82.4 0.2,15 0.4,37.2 0.5,49.5 l 0.2,22.2 -55,0.5 v 311 h 48 l 48,0.1 0.1,84.3 L 461.5,848.5 h 2.4 c 1.3,0 69.2,0 150.9,0 119.7,0 148.7,0.1 149.1,0.6 0.7,0.8 0.9,240.7 0.2,241.1 -0.2,0.1 -6.8,0.3 -14.7,0.4 l -14.2,0.1 -0.1,-73.6 L 735,943.4 541.4,943.6 347.9,943.8 l -0.1,216 h -16.5 l -0.5,31 -13.4,0.1 L 304,1191 l -0.1,-10.9 c 0,-6 -0.1,-12.9 -0.1,-15.4 l -0.1,-4.5 -5.9,-0.1 -5.9,-0.2 0.2,-107.9 0.1,-107.9 -2.8,-0.3 C 287.9,943.6 256,943.5 218.5,943.6 c -39.6,0 -68.3,-0.2 -68.6,-0.4 -0.2,-0.2 -0.4,-54.8 -0.3,-131.8 l 0.1,-131.4 54.9,-0.1 c 30.1,-0.1 54.9,-0.2 55,-0.3 0.1,-0.1 0.1,-51.7 0,-114.6 L 259.5,450.5 H 190.8 L 190.9,343.2 191,236 l 9.9,-0.1 c 5.4,-0 24.1,-0.1 41.4,-0.1 17.4,-0.1 31.9,-0.1 32.6,-0.1 L 275.9,235.5 275.8,198.1 c -0.1,-20.6 -0.1,-37.5 -0.2,-37.6 0,-0.1 -16.1,-0.1 -35.7,-0.1 -19.6,0.1 -38.6,0.1 -42.2,-0.1 L 191,159.9 V 46.1 l 17.6,0 L 226.2,46.2 Z"],espacos:[{id:"L4-01",d:"m 732.5,946.9 c 0,0.5 0.1,33.5 0.1,73.4 l 0.1,72.5 15.6,0.1 15.6,0.1 0.3,1.4 c 0.2,0.8 0.2,22.7 0.2,48.9 l -0.1,47.5 -215.5,0.1 -215.5,0.1 0.1,-13.4 c 0,-7.4 0.1,-13.8 0.1,-14.4 0.1,-0.9 0.4,-1 8.2,-1 H 349.8 L 349.9,1054.4 350,946.5 535.1,946.4 c 101.8,-0.1 187.9,-0.2 191.2,-0.2 5.5,-0.1 6.1,0 6.1,0.8 z",contrato:"",cx:471.2,cy:1066.1,r:116.5},{id:"L4-02",d:"m 289.5,947.1 c 0.2,0.3 0.4,48.8 0.4,107.6 0.1,58.9 0.2,107.2 0.4,107.5 0.1,0.2 2.5,0.4 5.6,0.3 L 301.2,1162.2 v 28.5 l -75.9,0.1 L 149.5,1191 v -122.1 c 0,-67.2 0.1,-122.3 0.2,-122.4 0.1,-0.1 31.6,-0.1 69.9,-0.1 54.4,0 69.6,0.2 69.9,0.7 z",contrato:"",cx:219.5,cy:1014.3,r:66.9},{id:"L4-03",d:"m 1752.2,848.9 c 0.2,0.2 0.3,77.2 0.3,171.1 V 1190.8 l -96,0.1 -96,0.1 V 1038.8 L 1348,1038.6 1347.9,944 c -0.1,-79 0.1,-94.7 0.6,-95.1 0.9,-0.6 403.3,-0.6 403.6,0 z",contrato:"",cx:1637.9,cy:960.5,r:108.7},{id:"L4-04",d:"m 1344.9,849.1 c 0.5,0.4 0.6,22.5 0.6,96.2 V 1041 H 1558 v 150 H 766.5 v -171.2 l 0.1,-171.2 h 288.9 c 224,0 289,0.1 289.4,0.6 z",contrato:"",cx:938.5,cy:1018.5,r:164.3},{id:"L4-05",d:"M 531.1,347.9 C 531.1,349.7 531.2,373.5 531.2,400.8 v 49.5 h -163.5 l -0.1,-39.6 -0.1,-39.6 6.1,-0.2 c 3.4,-0.1 15.8,-0.1 27.5,-0.1 H 422.5 l 0.1,-12.5 0.1,-12.5 28,-0.4 c 15.4,-0.2 32.1,-0.4 37.2,-0.5 5.1,-0.1 16.8,-0.2 26.1,-0.3 l 16.8,-0.2 z",contrato:"158",cx:471.5,cy:396.4,r:51.6},{id:"L4-06",d:"M 531.1,238.6 C 531.2,240.9 531.2,265 531.2,292.2 v 49.5 l -7,0.3 c -3.9,0.2 -28.2,0.5 -54.1,0.7 -45.8,0.4 -47.1,0.4 -47.3,-0.6 -0.4,-1.1 -0.8,-26.9 -1.2,-72.8 L 421.4,234.5 h 109.5 z",contrato:"13",cx:473.4,cy:286.5,r:51.6},{id:"L4-07",d:"m 273.2,163.6 c 0.1,0.6 0.2,16.5 0.1,35.3 l -0.1,34.2 -40.8,-0 c -22.4,0 -40.9,-0.1 -41.1,-0.1 C 191.1,233 191,217.1 191,197.8 V 162.5 h 82 z",contrato:"100260",cx:225,cy:196.5,r:34.4},{id:"L4-08",d:"m 531.1,161.6 c 0.3,0.8 0.3,69.3 -0.1,69.9 -0.4,0.6 -6.4,0.8 -47.9,0.9 -26,0.1 -50.6,0 -54.5,-0.2 L 421.5,231.9 V 161.5 h 54.8 c 30.1,0 54.8,0.1 54.8,0.1 z",contrato:"12",cx:455.5,cy:195.5,r:34.4},{id:"L4-09",d:"M 446.2,46.8 C 446.4,47.2 446.5,67.3 446.5,91.5 v 44 H 423 l -0.2,-1.1 c -0.2,-0.6 -0.4,-1.6 -0.4,-2.1 -0.1,-1 -0.6,-1 -36.6,-1.1 -20.1,-0.1 -36.8,-0.2 -37.1,-0.3 -0.4,-0.2 -0.6,-11.4 -0.6,-42 -0.1,-23 0,-42 0.1,-42.2 0.2,-0.2 20.8,-0.4 49,-0.5 43.9,-0.1 48.7,0 49,0.7 z",contrato:"332",cx:388,cy:86,r:40.1},{id:"L4-10",d:"m 345.5,88.5 c 0,33.6 -0.1,42.5 -0.6,42.5 -0.3,0 -16.1,0 -35.1,0 -18.9,0 -34.9,0.1 -35.6,0.3 -0.9,0.2 -1.1,0.6 -1.1,2.1 l 0.1,1.9 -2.4,0.1 c -2.8,0.2 -3.4,-0.3 -2.9,-2.4 0.2,-1.2 0.1,-1.3 -1.8,-1.7 -1.2,-0.2 -3.6,-0.2 -5.4,-0.1 L 257.2,131.2 257.1,106.5 c -0.1,-13.6 -0.2,-25.1 -0.2,-25.4 -0.1,-0.6 -2.4,-0.8 -14.1,-0.8 l -14,-0.1 L 228.7,63.1 228.6,46 H 345.5 Z",contrato:"100306",cx:296.6,cy:86,r:40.1}]}};const baseContrato=a=>String(null==a?"":a).split("-")[0].trim(),variacao=(a,t)=>t?100*(a/t-1):null,pctTxt=(a,t=1)=>null!=a&&isFinite(a)?(a>0?"+":a<0?"−":"")+Math.abs(a).toLocaleString("pt-BR",{maximumFractionDigits:t})+"%":"—",deltaTag=(a,t,e)=>null!=a&&isFinite(a)?`<span class="d ${(e?a<=0:a>=0)?"up":"down"}">${a>=0?"▲":"▼"} ${Math.abs(a).toLocaleString("pt-BR",{maximumFractionDigits:1})}% ${t}</span>`:"",somaObj=a=>Object.values(a||{}).reduce((a,t)=>a+(+t||0),0),totaisMes=a=>{const t={};for(const e in a||{})t[e]=a[e][0];return t},ablNum=a=>parseFloat(String(a&&a.ABL||"").replace(",","."))||0,partesDe=a=>String(a&&a.Partes||"").split(";").map(a=>a.trim()).filter(Boolean).slice(0,3),tituloCase=a=>String(a||"").toLowerCase().replace(/(^|[\s/(-])(\p{L})/gu,(a,t,e)=>t+e.toUpperCase());async function loadAnal(a){if(veAnalises()&&!S.analBusy&&!(!a&&S.anal&&Date.now()-(S.analAt||0)<12e5))if(DEMO||navigator.onLine){S.analBusy=!0,S.analErr="",a&&refresh();try{const t=await api("analises",a?{forcar:!0}:{});delete t.ok,S.anal=t,S.analAt=Date.now(),KV.set("anal",{r:t,at:S.analAt})}catch(a){S.analErr=a.message}S.analBusy=!1,refresh()}else a&&toast("Sem internet.")}let lojaContratoCache={ver:-1,map:null};function lojasPorContrato(){if(lojaContratoCache.ver===S.ver&&lojaContratoCache.map)return lojaContratoCache.map;const a=new Map;return lojasAll().forEach(t=>{const e=baseContrato(t.Contrato);e&&(a.has(e)||a.set(e,[]),a.get(e).push(t))}),a.forEach(a=>a.sort((a,t)=>("Inativo"===a["Situação"])-("Inativo"===t["Situação"])||partesDe(t).length-partesDe(a).length)),lojaContratoCache={ver:S.ver,map:a},a}const lojaDoContrato=a=>(lojasPorContrato().get(a)||[])[0]||null;function ablContrato(a){const t=lojasPorContrato().get(a)||[],e=t.filter(a=>"Inativo"!==a["Situação"]);return(e.length?e:t).reduce((a,t)=>a+ablNum(t),0)}function nomeContrato(a){const t=lojaDoContrato(a);if(t)return t.NomeFantasia;const e=S.anal&&S.anal.contratos[a];return e?tituloCase(e.nome):"Contrato "+a}function com21Mes(a){const t=S.anal;if(!t)return null;const e=!!(t.comp&&t.comp.mes===a&&t.comp.ate<daysIn(a));return{cur:totaisMes(t.mensal[a]),raw:t.mensal[a]||{},ly:e?t.comp.ly:totaisMes(t.mensal[addMonth(a,-12)]),pm:e?t.comp.ant:totaisMes(t.mensal[addMonth(a,-1)]),parcial:e,ate:e?t.comp.ate:daysIn(a)}}function mesesCom21(){return S.anal?Object.keys(S.anal.mensal).sort():[]}function mesAnalise(){const a=mesesCom21();let t=S.ui.anMes;return(!t||a.length&&!a.includes(t)&&"mapa"!==S.ui.painelAba)&&(t=S.anal&&S.anal.ultima?S.anal.ultima.slice(0,7):today().slice(0,7)),t}function pairChart(a){const t=340,e=Math.max(1,...a.map(a=>Math.max(a.a||0,a.b||0))),s=(()=>{const a=Math.pow(10,Math.floor(Math.log10(e))),t=e/a;return[1,1.5,2,2.5,3,4,5,6,8,10].find(a=>t<=a)*a})(),o=a=>8+130*(1-a/s),n=t/a.length;let i='<svg viewBox="0 0 340 160" role="img" aria-label="Gráfico comparativo">';return[.5,1].forEach(a=>{i+=`<line x1="0" x2="340" y1="${o(s*a)}" y2="${o(s*a)}" stroke="var(--line)" stroke-dasharray="3 3"/><text x="340" y="${o(s*a)-3}" text-anchor="end" font-size="9" fill="var(--muted)">${esc(moneyShort(s*a))}</text>`}),i+=`<line x1="0" x2="340" y1="${o(0)}" y2="${o(0)}" stroke="var(--line)"/>`,a.forEach((a,t)=>{const e=t*n,s=.36*n;i+=`<g data-bar="par" data-key="${esc(a.key)}" data-value="${a.a||0}" data-extra="${a.b||0}" style="cursor:pointer">\n      <rect x="${e}" y="8" width="${n}" height="130" fill="transparent"/>\n      <rect x="${e+.12*n}" y="${o(a.b||0)}" width="${s}" height="${Math.max(a.b?1.5:0,o(0)-o(a.b||0))}" rx="2" fill="var(--line)"/>\n      <rect x="${e+.12*n+s}" y="${o(a.a||0)}" width="${s}" height="${Math.max(a.a?1.5:0,o(0)-o(a.a||0))}" rx="2" fill="${a.hl?"var(--brand-strong)":"var(--brand)"}"/>\n      <text x="${e+n/2}" y="154" text-anchor="middle" font-size="9.5" fill="var(--muted)">${esc(a.label)}</text></g>`}),i+"</svg>"}function semCom21Html(a){return`<div class="gutter section" style="display:grid;gap:12px">\n    ${S.analBusy?'<div class="loading">Carregando dados do Com21…</div>':S.analErr?`<div class="alert bad"><div>${esc(S.analErr)}</div></div>`:`<div class="empty" style="padding:24px 8px">${ICON.chart}<div>${esc(a)}</div></div>`}\n    ${isMaster()&&!S.analBusy?`<button class="btn primary" data-act="importar">${ICON.sync}Importar relatório do Com21</button>`:""}\n    ${S.analBusy?"":`<button class="btn" data-act="analRecarregar">${ICON.sync}Buscar dados de novo</button>`}\n  </div>`}function cardCom21Loja(a,t){const e=baseContrato(a.Contrato);if(!S.anal)return loadAnal(),"";if(!e)return'<div class="gutter section"><div class="muted" style="font-size:12.5px">Sem contrato no cadastro: não dá para comparar com o Com21.</div></div>';const s=com21Mes(t),o=s.cur[e],n=((S.anal.cruz||{})[t]||{})[e],i=+S.anal.limite||5,r=n&&n[1]?(n[0]-n[1])/n[1]*100:null,l=s.raw[e]&&partesDe(a).length?partesDe(a).map((a,t)=>`${a} ${moneyShort(s.raw[e][t+1])}`).join(" · "):"";return null!=o||n?`<div class="gutter section"><div class="card" style="padding:14px;display:grid;gap:8px">\n    <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>Lojista (Com21)</b><span class="muted" style="font-size:12px">até ${esc(dBR(S.anal.ultima))}</span></div>\n    <div class="num" style="font-size:22px;font-weight:800">${money(o||0)}${deltaTag(variacao(o||0,s.ly[e]),"vs. ano ant."+(s.parcial?" (mesmo período)":""))}</div>\n    ${l?`<div class="muted" style="font-size:12.5px">${esc(l)}</div>`:""}\n    ${n?`<div style="font-size:13.5px">Nos <b>${n[2]}</b> dias lançados pelos dois: auditoria <b>${money(n[0])}</b> × lojista <b>${money(n[1])}</b> <span class="status ${Math.abs(r)>i||n[3]?"st-no":"st-ok"}" style="margin-left:4px">${pctTxt(r)}</span>${n[3]?`<br><span style="color:var(--bad);font-size:12.5px">${n[3]} dia${n[3]>1?"s":""} com diferença acima de ${String(i).replace(".",",")}%</span>`:""}</div>`:'<div class="muted" style="font-size:12.5px">Nenhum dia com lançamento dos dois para comparar.</div>'}\n    <button class="btn" data-act="comparar" data-id="${esc(a.IdLoja)}" data-mes="${t}">${ICON.cal}Comparar dia a dia</button>\n  </div></div>`:`<div class="gutter section"><div class="card" style="padding:12px 14px;display:grid;gap:4px"><b>Lojista (Com21)</b><span class="muted" style="font-size:13px">Sem vendas declaradas em ${esc(mesNome(t))}${S.anal.ultima?" (Com21 até "+dBR(S.anal.ultima)+")":""}.</span></div></div>`}VIEWS.analises=()=>{S.anal||S.analBusy||S.analErr||loadAnal();const a=S.anal,t=!a||!Object.keys(a.mensal||{}).length,e=`${topbar({title:"Painel",sub:"Vendas declaradas no Com21",actions:`<button class="icon-btn" data-act="analRecarregar" aria-label="Atualizar análises" title="Atualizar análises">${ICON.chart}</button>`})}\n  <main><div class="wrap"><div class="gutter" style="padding-top:14px">${painelAbas()}</div>`;if(t)return{html:e+semCom21Html(a?"Ainda não há vendas do Com21 na planilha.":"Carregando…")+`</div></main>${navbar("painel")}`};const s=mesesCom21(),o=s.includes(mesAnalise())?mesAnalise():s[s.length-1],n=com21Mes(o),i=+a.limite||+cfg("div_limite")||5,r=somaObj(n.cur),l=somaObj(n.ly),d=somaObj(n.pm),c=n.parcial?` (1 a ${n.ate})`:"";let p=0,u=0,m=0;for(const t in(a.sss||{})[o]||{}){const e=a.sss[o][t];p+=e[0],u+=e[1],m++}let v=0,g=0;for(const a in n.cur){const t=ablContrato(a);t>0&&n.cur[a]>0&&(v+=n.cur[a],g+=t)}const h=Object.values(n.cur).filter(a=>a>0).length,f=(a.cruz||{})[o]||{};let b=0,y=0,j=0;const x=Object.keys(f).map(a=>{const[t,e,s,o]=f[a];return b+=t,y+=e,j+=s,{c:a,a:t,b:e,n:s,nd:o,p:e?(t-e)/e*100:t?100:0}}).sort((a,t)=>Math.abs(t.p)-Math.abs(a.p)||t.nd-a.nd),L=x.filter(a=>Math.abs(a.p)>i||a.nd>0),C=y?(b-y)/y*100:null,w=[];for(let t=12;t>=0;t--){const e=addMonth(o,-t);w.push({key:e,label:MESES[+e.slice(5)-1].slice(0,3),a:somaObj(totaisMes(a.mensal[e])),b:somaObj(totaisMes(a.mensal[addMonth(e,-12)])),hl:e===o})}const M=Array.from({length:7},()=>({s:0,n:0}));Object.keys(a.diario).forEach(t=>{if(t.startsWith(o)){const e=new Date(t+"T12:00:00").getDay();M[e].s+=a.diario[t],M[e].n++}});const E=[1,2,3,4,5,6,0].map(a=>({label:["dom","seg","ter","qua","qui","sex","sáb"][a],value:M[a].n?M[a].s/M[a].n:0,key:String(a),extra:M[a].n})),k=S.ui.anRank||"vendas",A=Object.keys(n.cur).filter(a=>n.cur[a]>0).map(a=>{const t=ablContrato(a);return{c:a,nome:nomeContrato(a),v:n.cur[a],m2:t?n.cur[a]/t:null,cr:(n.ly[a]||0)>0?variacao(n.cur[a],n.ly[a]):null,loja:lojaDoContrato(a)}}),I=A.filter(a=>"vendas"===k||("m2"===k?null!=a.m2:null!=a.cr)).sort((a,t)=>"vendas"===k?t.v-a.v:"m2"===k?t.m2-a.m2:t.cr-a.cr),O=a=>"vendas"===k?a.v:"m2"===k?a.m2:a.cr,P=Math.max(1,...I.map(a=>Math.abs(O(a)))),N=S.ui.anMais||{},T={};for(const a in n.cur){const t=S.anal.contratos[a],e=tituloCase(t&&t.ramo||"Sem ramo"),s=T[e]||(T[e]={v:0,ly:0});s.v+=n.cur[a],s.ly+=n.ly[a]||0}const D=Object.entries(T).filter(([,a])=>a.v>0).sort((a,t)=>t[1].v-a[1].v),z=A.slice().sort((a,t)=>t.v-a.v);let R=0;const F={A:[],B:[],C:[]};z.forEach(a=>{R+=a.v;const t=r?R/r:1;(t<=.8||!F.A.length?F.A:t<=.95?F.B:F.C).push(a)});const B=A.filter(a=>null!=a.cr&&(n.ly[a.c]||0)>=5e3).sort((a,t)=>t.cr-a.cr),V=B.slice(0,5),q=B.slice(-5).reverse().filter(a=>a.cr<0),_=A.filter(a=>!a.loja).sort((a,t)=>t.v-a.v),H=a.ultima?dBR(a.ultima):"—",U=a=>a.loja?`data-loja="${esc(a.loja.IdLoja)}" data-lojames="${o}"`:"";return{html:e+`\n    <div class="gutter section" style="display:grid;gap:12px">\n      <div class="month-nav">\n        <button class="cal-nav" data-act="anMes" data-mes="${addMonth(o,-1)}" ${o<=s[0]?"disabled":""} aria-label="Mês anterior">${ICON.left}</button>\n        <strong>${esc(mesNome(o))}${n.parcial?` <span class="muted" style="font-weight:600;font-size:13px">até dia ${n.ate}</span>`:""}</strong>\n        <button class="cal-nav" data-act="anMes" data-mes="${addMonth(o,1)}" ${o>=s[s.length-1]?"disabled":""} aria-label="Próximo mês">${ICON.right}</button>\n      </div>\n      <div class="kpis">\n        <div class="kpi wide"><span class="l">Vendas declaradas pelos lojistas</span><span class="v num">${money(r)}</span>${deltaTag(variacao(r,l),"vs. "+MESES[+o.slice(5)-1]+"/"+(+o.slice(0,4)-1)+c)}${deltaTag(variacao(r,d),"vs. mês anterior"+c)}</div>\n        <div class="kpi"><span class="l">SSS (mesmas lojas)</span><span class="v num">${pctTxt(variacao(p,u))}</span><span class="d muted">${m} lojas nos mesmos dias do ano anterior</span></div>\n        <div class="kpi"><span class="l">Venda por m²</span><span class="v num">${g?money(v/g):"—"}</span><span class="d muted">${g?int(g)+" m² com ABL cadastrada":"cadastre a ABL das lojas"}</span></div>\n        <div class="kpi"><span class="l">Lojas que declararam</span><span class="v num">${h}</span><span class="d muted">com venda no mês</span></div>\n        <div class="kpi"><span class="l">Auditoria × lojista</span><span class="v num">${null==C?"—":pctTxt(C)}</span><span class="d ${L.length?"down":"muted"}">${j?`${L.length} loja${1===L.length?"":"s"} fora do limite de ${String(i).replace(".",",")}%`:"sem dias para comparar"}</span></div>\n      </div>\n      <div class="muted" style="font-size:12.5px">Com21 até ${H}${S.analAt?" · atualizado "+new Date(S.analAt).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):""}${S.analBusy?" · atualizando…":""}.${n.parcial?" Mês incompleto: as comparações usam o mesmo período (1 a "+n.ate+").":""} SSS compara só as lojas que venderam nos dois períodos.</div>\n      ${isMaster()?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn" data-act="importar">${ICON.sync}Importar Com21</button><button class="btn" data-act="faixas">${ICON.chart}Limites</button></div>`:""}\n    </div>\n    <div class="gutter section">\n      <h3 class="h2">Últimos 13 meses</h3>\n      <div class="card chart"><div class="tip num" id="tipPar"><span style="display:inline-block;width:10px;height:10px;background:var(--brand);border-radius:2px"></span> ${esc(o.slice(0,4))} e anteriores &nbsp; <span style="display:inline-block;width:10px;height:10px;background:var(--line);border-radius:2px"></span> mesmo mês do ano anterior. Toque num mês.</div>${pairChart(w)}</div>\n    </div>\n    <div class="section">\n      <h3 class="h2 gutter">Auditoria × lojista <span style="text-transform:none;letter-spacing:0;font-weight:600">nos dias lançados pelos dois</span></h3>\n      <div class="list">${x.slice(0,N.div?200:8).map(a=>{const t=lojaDoContrato(a.c),e=Math.abs(a.p)>i||a.nd>0;return`<button class="row" style="grid-template-columns:1fr auto" ${t?`data-act="comparar" data-id="${esc(t.IdLoja)}" data-mes="${o}"`:""}>\n        <div><div class="t">${esc(nomeContrato(a.c))}</div><div class="s">Auditoria ${moneyShort(a.a)} · lojista ${moneyShort(a.b)} · ${a.n} dia${1===a.n?"":"s"}${a.nd?` · <b style="color:var(--bad)">${a.nd} com diferença</b>`:""}</div></div>\n        <div class="v num"><span class="status ${e?"st-no":"st-ok"}">${pctTxt(a.p)}</span></div></button>`}).join("")||'<div class="empty">Nenhum dia com lançamento da auditoria e do lojista neste mês.</div>'}\n      ${x.length>8?`<button class="more" data-act="anMais" data-k="div">${N.div?"Mostrar menos":"Ver todas as "+x.length+" lojas"}</button>`:""}</div>\n      <div class="gutter muted" style="font-size:12px;margin-top:6px">Diferença = (auditoria − lojista) ÷ lojista, somando só os dias que existem nos dois. Um dia conta como "com diferença" quando passa de ${String(i).replace(".",",")}%. Toque para ver dia a dia.</div>\n    </div>\n    <div class="section">\n      <div class="gutter" style="display:grid;gap:10px;margin-bottom:10px">\n        <h3 class="h2" style="margin:0">Ranking de lojas</h3>\n        <div class="seg">${[["vendas","Vendas"],["m2","R$ por m²"],["cresc","Cresc. a/a"]].map(([a,t])=>`<button data-anrank="${a}" aria-pressed="${k===a}">${t}</button>`).join("")}</div>\n      </div>\n      <div class="list">${I.slice(0,N.rank?300:10).map((a,t)=>{const e=O(a);return`<button class="hbar" ${U(a)}><span class="n"><span class="rank num">${t+1}</span>${esc(a.nome)}</span><span class="val num">${"vendas"===k?moneyShort(e):"m2"===k?money(e):pctTxt(e)}</span><span class="bar"><i style="width:${(Math.abs(e)/P*100).toFixed(1)}%;${"cresc"===k&&e<0?"background:var(--bad)":""}"></i></span></button>`}).join("")||'<div class="empty">Sem dados.</div>'}\n      ${I.length>10?`<button class="more" data-act="anMais" data-k="rank">${N.rank?"Mostrar só as 10 primeiras":"Ver todas as "+I.length+" lojas"}</button>`:""}</div>\n      ${"m2"===k?'<div class="gutter muted" style="font-size:12px;margin-top:6px">Só lojas com ABL (m²) no cadastro.</div>':"cresc"===k?`<div class="gutter muted" style="font-size:12px;margin-top:6px">Comparado com ${MESES[+o.slice(5)-1]} de ${+o.slice(0,4)-1}${c}.</div>`:""}\n    </div>\n    <div class="section">\n      <h3 class="h2 gutter">Altas e quedas sobre o ano anterior</h3>\n      <div class="list">${V.concat(q).map(a=>`<button class="row" style="grid-template-columns:1fr auto" ${U(a)}><div><div class="t">${esc(a.nome)}</div><div class="s">${moneyShort(a.v)} · antes ${moneyShort(n.ly[a.c])}</div></div><div class="v num ${a.cr>=0?"up":"down"}">${pctTxt(a.cr)}</div></button>`).join("")||'<div class="empty">Sem lojas para comparar com o ano anterior.</div>'}</div>\n    </div>\n    <div class="section">\n      <h3 class="h2 gutter">Por ramo de atividade</h3>\n      <div class="list">${D.slice(0,N.ramo?99:8).map(([a,t])=>`<div class="hbar"><span class="n">${esc(a)}</span><span class="val num">${moneyShort(t.v)} <span class="muted" style="font-weight:600">${r?Math.round(t.v/r*100):0}%</span>${t.ly?` <span class="${t.v>=t.ly?"up":"down"}" style="font-size:12px">${pctTxt(variacao(t.v,t.ly),0)}</span>`:""}</span><span class="bar"><i style="width:${(t.v/(D[0][1].v||1)*100).toFixed(1)}%"></i></span></div>`).join("")}\n      ${D.length>8?`<button class="more" data-act="anMais" data-k="ramo">${N.ramo?"Mostrar menos":"Ver os "+D.length+" ramos"}</button>`:""}</div>\n    </div>\n    <div class="gutter section">\n      <h3 class="h2">Curva ABC</h3>\n      <div class="kpis">${["A","B","C"].map(a=>`<div class="kpi"><span class="l">Curva ${a}</span><span class="v num">${F[a].length} lojas</span><span class="d muted">${r?Math.round(F[a].reduce((a,t)=>a+t.v,0)/r*100):0}% das vendas</span></div>`).join("")}</div>\n      <div class="muted" style="font-size:12.5px;margin-top:8px">A = lojas que somam 80% das vendas; B = os 15% seguintes; C = os últimos 5%.</div>\n      <div class="list" style="margin-top:10px;border-radius:12px">${["A","B","C"].map(a=>F[a].slice(0,N.abc?999:"A"===a?8:4).map(t=>`<button class="hbar" ${U(t)}><span class="n"><span class="rank num abc-${a}">${a}</span>${esc(t.nome)}</span><span class="val num">${moneyShort(t.v)} <span class="muted" style="font-weight:600">${r?(t.v/r*100).toLocaleString("pt-BR",{maximumFractionDigits:1}):0}%</span></span></button>`).join("")).join("")}\n      <button class="more" data-act="anMais" data-k="abc">${N.abc?"Mostrar menos":"Ver todas as "+z.length+" lojas"}</button></div>\n    </div>\n    <div class="gutter section">\n      <h3 class="h2">Média por dia da semana</h3>\n      <div class="card chart"><div class="tip num" id="tipDow">Toque num dia.</div>${barChart(E,"dow")}</div>\n    </div>\n    ${isMaster()&&_.length?`<div class="section"><h3 class="h2 gutter">No Com21, mas sem loja no app <span>${_.length}</span></h3>\n      <div class="list">${_.slice(0,N.sem?99:5).map(t=>{const e=a.contratos[t.c]||{};return`<div class="row" style="grid-template-columns:1fr auto"><div><div class="t">${esc(tituloCase(e.nome||t.c))}</div><div class="s">Contrato ${esc(t.c)} · LUC ${esc(e.luc||"—")}</div></div><div class="v num">${moneyShort(t.v)}</div></div>`}).join("")}\n      ${_.length>5?`<button class="more" data-act="anMais" data-k="sem">${N.sem?"Mostrar menos":"Ver todos"}</button>`:""}</div>\n      <div class="gutter muted" style="font-size:12px;margin-top:6px">Para ligar, preencha o Contrato no cadastro da loja (o número do Com21).</div></div>`:""}\n  </div></main>\n  ${navbar("painel")}`,mount(){$$("[data-bar]").forEach(a=>a.addEventListener("click",()=>{const t=a.dataset.bar,e=a.dataset.key;$$('[data-bar="'+t+'"]').forEach(t=>t.setAttribute("opacity",t===a?"1":".55")),"par"===t&&($("#tipPar").textContent=`${mesNome(e)}: ${money(+a.dataset.value)} · ano anterior ${money(+a.dataset.extra)} (${pctTxt(variacao(+a.dataset.value,+a.dataset.extra))})`),"dow"===t&&($("#tipDow").textContent=`${DOW[+e]}: média de ${money(+a.dataset.value)} (${a.dataset.extra} dia${1===+a.dataset.extra?"":"s"})`)}))}}};const DIAS_SEM=["dom","seg","ter","qua","qui","sex","sáb"];function projecaoMesLoja(a,t,e,s){const o=daysIn(t),n=today();if(t>n.slice(0,7))return null;const i=new Map;if(e.forEach(a=>{const e=a.data.slice(0,10);e.startsWith(t)&&i.set(e,(i.get(e)||0)+(+a.vendas||0))}),!i.size)return null;const r=new Set(s.filter(a=>/fechad|não abriu/i.test(a.motivo||"")).map(a=>a.motivo.match(/(\d{2})\/(\d{2})\/(\d{4})/)?a.motivo.replace(/.*?(\d{2})\/(\d{2})\/(\d{4}).*/,"$3-$2-$1"):a.data.slice(0,10))),l=a=>new Date(+a.slice(0,4),+a.slice(5,7)-1,+a.slice(8,10)).getDay(),d=Array(7).fill(0),c=Array(7).fill(0);i.forEach((a,t)=>{d[l(t)]+=a,c[l(t)]++});const p=t+"-01",u=addDays(p,-42),m=Array(7).fill(0),v=Array(7).fill(0);e.forEach(a=>{const t=a.data.slice(0,10);t>=u&&t<p&&(m[l(t)]+=+a.vendas||0,v[l(t)]++)});const g=Array.from(i.values()).reduce((a,t)=>a+t,0)/i.size,h=a=>c[a]?d[a]/c[a]:v[a]?m[a]/v[a]:g;let f=0,$=0,b=0,S=0,y=0;for(let e=1;e<=o;e++){const s=t+"-"+pad(e);if(i.has(s)){f+=i.get(s),$+=i.get(s);continue}if(!lojaEsperada(a,s)&&"Inativo"!==a["Situação"])continue;if(r.has(s)){y++;continue}const o=h(l(s));f+=o,b+=o,S++}return S?{total:f,lancado:$,est:b,nLanc:i.size,nEst:S,nFech:y,medias:[1,2,3,4,5,6,0].map(a=>({w:a,v:h(a),n:c[a],fonte:c[a]?"mes":v[a]?"antes":"media"}))}:null}function cardProjMes(a,t,e,s){const o=projecaoMesLoja(a,t,e,s);if(!o)return"";const n=baseContrato(a.Contrato||""),i=veAnalises()?S.anal:null;let r="";if(i&&n){const a=(((i.mensal||{})[addMonth(t,-12)]||{})[n]||[0])[0];a>0&&(r+=`<div style="font-size:13px">Mesmo mês de ${addMonth(t,-12).slice(0,4)} (lojista): ${money(a)} ${deltaTag(variacao(o.total,a),"")}</div>`);const e=(i.perc||{})[n]>0?+i.perc[n]:null,s=Object.keys(i.fat||{}).filter(a=>a<=t&&i.fat[a][n]&&i.fat[a][n][6]>0).sort().pop();e&&s&&(r+=`<div>${avisoPE(o.total,i.fat[s][n][6]/(e/100),!0)}</div>`)}return`<div class="gutter section"><div class="card" style="padding:14px;display:grid;gap:6px">\n    <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>Projeção de ${esc(mesNome(t).toLowerCase())}</b><span class="muted" style="font-size:12px">pela auditoria</span></div>\n    <div class="num" style="font-size:22px;font-weight:800">${money(o.total)}</div>\n    <div class="muted" style="font-size:12.5px">${money(o.lancado)} lançados em ${o.nLanc} dia${o.nLanc>1?"s":""} + ${money(o.est)} estimados para ${o.nEst} dia${o.nEst>1?"s":""} sem lançamento${o.nFech?` (${o.nFech} dia${o.nFech>1?"s":""} fechado${o.nFech>1?"s":""} contam zero)`:""}.</div>\n    ${r}\n    <details><summary class="muted" style="font-size:12.5px;cursor:pointer">Média por dia da semana usada</summary>\n      <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:6px;text-align:center;font-size:11.5px">${o.medias.map(a=>`<div style="border:1px solid var(--line);border-radius:8px;padding:4px 2px"><div class="muted">${DIAS_SEM[a.w]}</div><b class="num" style="font-size:11px">${moneyShort(a.v).replace("R$ ","")}</b><div class="muted" style="font-size:10px">${"mes"===a.fonte?a.n+"×":"antes"===a.fonte?"6 sem.":"média"}</div></div>`).join("")}</div>\n      <div class="muted" style="font-size:11.5px;margin-top:4px">"3×" = média de 3 dias lançados no mês; "6 sem." = sem esse dia no mês ainda, usa as 6 semanas anteriores.</div>\n    </details>\n  </div></div>`}function avisoPE(a,t,e){if(!(t>0)||null==a)return"";const s=a-t,o=Math.abs(s)/t*100,n=fmtPP(o<1&&0!==s?Math.round(10*o)/10:Math.round(o));return s>=0?`<span class="pe pe-ok">${ICON.check}<span>${e?"Deve passar":"Passou"} o ponto de equilíbrio em <b>${n}</b> (${money(s)} a mais)</span></span>`:`<span class="pe pe-no">${ICON.x}<span>${e?"Faltam":"Faltaram"} <b>${n}</b> (${money(-s)}) para alcançar o ponto de equilíbrio</span></span>`}function cardAluguelLoja(a,t){const e=S.anal;if(!e||!a)return"";if(!((e.fat||{})[t]||{})[a]){const s=Object.keys(e.fat||{}).filter(s=>s<=t&&e.fat[s][a]).sort();if(!s.length)return"";t=s[s.length-1]}const s=e.fat[t][a];if(!(s[0]>0))return"";const o=Math.max(0,Math.round(100*(s[0]-s[6]-s[7]-s[3]-s[4]))/100),n=com21Mes(t),i=n.cur[a]>0?n.cur[a]:null,r=(e.perc||{})[a]>0?+e.perc[a]:null,l=r&&s[6]>0?s[6]/(r/100):null,d=i&&!n.parcial,c=(a,t)=>`<div><span>${a}</span>${t?money(t):"—"}</div>`;return`<div class="gutter section"><div class="card" style="padding:14px;display:grid;gap:8px">\n    <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>O que a loja paga</b><span class="muted" style="font-size:12px">${esc(mesNome(t))}</span></div>\n    <div class="alug-g num" style="grid-template-columns:1fr 1fr">${c("Aluguel mínimo",s[6])}${c("Aluguel percentual",s[7])}${c("Condomínio",s[3])}${c("Fundo de promoção",s[4])}${o>0?c("Outras cobranças",o):""}${c("Boleto inteiro",s[0])}</div>\n    <div class="alug-s">${d?`Custo de ocupação (boleto ÷ vendas): <b>${fmtPP(s[0]/i*100)}</b><br>`:""}${l?`Ponto de equilíbrio: <b>${money(l)}</b> em vendas (aluguel mínimo ÷ ${fmtPP(r)})${d?`<br>${avisoPE(i,l)}`:""}`:s[6]>0?'<span class="muted">Sem % de aluguel definido: ponto de equilíbrio não calculado.</span>':""}</div>\n    ${encargosLojaHtml(a,t)}\n    ${isMaster()?`<button class="btn" data-act="percEditar" data-c="${esc(a)}">${ICON.edit}${r?"Alterar o % de aluguel":"Informar o % de aluguel"}</button>`:""}\n  </div></div>`}function encargosLojaHtml(a,t){const e=S.anal||{},s=((e.enc||{})[t]||{})[a];if(!s)return"";const o=Object.keys(s).map(a=>Object.assign({v:s[a]},(e.encargos||[])[a])).filter(a=>a.nome).sort((a,t)=>t.v-a.v);if(!o.length)return"";const n=encSel();return`<details ${n.length?"open":""}><summary class="muted" style="font-size:13px;cursor:pointer">Ver por encargo (${o.length})</summary>\n    <div style="display:grid;gap:3px;margin-top:6px;font-size:13px">${o.map(a=>`<div style="display:flex;justify-content:space-between;gap:8px${n.includes(a.nome)?";font-weight:700;color:var(--brand)":""}"><span>${esc(a.nome)} <span class="muted" style="font-size:11.5px">${esc(a.grupo)}</span></span><span class="num">${money(a.v)}</span></div>`).join("")}</div></details>`}VIEWS.comparar=a=>{const t=lojaById(a.id);if(!t)return{html:topbar({title:"Comparar",backBtn:!0})+'<div class="empty">Loja não encontrada.</div>'};const e=baseContrato(t.Contrato);S.lojCache=S.lojCache||{};const s=S.lojCache[e];s||(S.lojBusy||{})[e]||(S.lojBusy=Object.assign({},S.lojBusy,{[e]:!0}),api("lojistaContrato",{contrato:e}).then(a=>{S.lojCache[e]=a}).catch(a=>{S.lojCache[e]={erro:a.message}}).finally(()=>{S.lojBusy[e]=!1,refresh()}));const o=a.mes||today().slice(0,7),n=S.anal&&+S.anal.limite||+cfg("div_limite")||5,i=merged();let r="";if(s)if(s.erro)r=`<div class="gutter"><div class="alert bad"><div>${esc(s.erro)}</div></div></div>`;else{const a={};s.lojista.forEach(t=>{t[0].startsWith(o)&&(a[t[0]]=t)});const l=partesDe(t);let d=0,c=0;const p=[];for(let t=daysIn(o);t>=1;t--){const r=o+"-"+pad(t);if(r>today())continue;const u=r in s.auditoria?s.auditoria[r]:(lojasPorContrato().get(e)||[]).reduce((a,t)=>{const e=i.byLojaData.get(t.IdLoja+"|"+r);return e?(a||0)+(+e.vendas||0):a},null),m=a[r]?a[r][1]:null;if(null==u&&null==m)continue;const v=null!=u&&null!=m?m?(u-m)/m*100:u?100:0:null;null!=v&&(d+=u,c+=m),p.push(`<div class="row" style="grid-template-columns:1fr auto">\n        <div><div class="t">${esc(diaLongo(r))}</div><div class="s">Auditoria ${null==u?"<b>sem lançamento</b>":money(u)} · lojista ${null==m?"<b>não declarou</b>":money(m)}${null!=m&&l.length?"<br>"+l.map((t,e)=>t+" "+money(a[r][e+2])).join(" · "):""}</div></div>\n        <div class="v">${null==v?'<span class="status" style="background:var(--soft);color:var(--muted)">—</span>':`<span class="status ${Math.abs(v)>n?"st-no":"st-ok"}">${pctTxt(v)}</span>`}</div></div>`)}r=`<div class="gutter section"><div class="kpis">\n        <div class="kpi"><span class="l">Auditoria</span><span class="v num">${money(d)}</span><span class="d muted">dias com os dois</span></div>\n        <div class="kpi"><span class="l">Lojista</span><span class="v num">${money(c)}</span><span class="d muted">mesmos dias</span></div>\n        <div class="kpi wide"><span class="l">Diferença</span><span class="v num">${c?pctTxt((d-c)/c*100):"—"}</span><span class="d muted">limite aceitável por dia: ${String(n).replace(".",",")}%</span></div></div></div>\n      <div class="list">${p.join("")||'<div class="empty">Sem dados neste mês.</div>'}</div>`}else r='<div class="loading">Buscando os dados do Com21…</div>';return{html:`${topbar({title:t.NomeFantasia,sub:"Auditoria × lojista (Com21)",backBtn:!0})}\n  <main><div class="wrap">\n    <div class="gutter section"><div class="month-nav">\n      <button class="cal-nav" data-act="lojaMes" data-mes="${addMonth(o,-1)}" aria-label="Mês anterior">${ICON.left}</button>\n      <strong>${esc(mesNome(o))}</strong>\n      <button class="cal-nav" data-act="lojaMes" data-mes="${addMonth(o,1)}" ${o>=today().slice(0,7)?"disabled":""} aria-label="Próximo mês">${ICON.right}</button></div></div>\n    ${r}\n  </div></main>`}};const lucNorm=a=>String(a||"").toUpperCase().replace(/[+\s]/g,"").replace(/^0+(?=[0-9A-Z])/,"");function lojaPorLuc(a){const t=lucNorm(a);if(!t)return null;const e=lojasAll().filter(a=>{const e=lucNorm(a.Luc);return e===t||e.startsWith(t)&&!/[0-9]/.test(e.charAt(t.length))||e.split("/")[0]===t});return e.sort((a,t)=>("Inativo"===a["Situação"])-("Inativo"===t["Situação"])||ehEventual(a)-ehEventual(t)||partesDe(t).length-partesDe(a).length),e[0]||null}function contratoPorLuc(a){if(!S.anal)return"";const t=lucNorm(a);if(!t)return"";let e="",s="";for(const[a,o]of Object.entries(S.anal.contratos))lucNorm(o.luc)===t&&o.ultima>s&&(e=a,s=o.ultima);return e}function espacosDoPiso(a,t){const e=window.MAPA_PLANTA||{},s=(S.data&&S.data.mapaExtra||[]).filter(t=>t.piso===a),o=new Set(s.filter(a=>a.oculto).map(a=>a.id)),n=s.filter(a=>!1!==a.extra&&/-9\d\d$/.test(a.id)).map(a=>{const t=a.w||a.lado,e=a.h||a.lado;return{id:a.id,extra:!0,contrato:"",cx:a.x,cy:a.y,w:t,h:e,r:Math.min(t,e)/2,d:`M${a.x-t/2} ${a.y-e/2}h${t}v${e}h${-t}z`,retirado:o.has(a.id)}});return((e[a]||{}).espacos||[]).map(a=>o.has(a.id)?Object.assign({},a,{retirado:!0}):a).concat(n).filter(a=>t||!a.retirado)}function mapaLinhas(){const a={};return(S.data&&S.data.mapa||[]).forEach(t=>{(a[t.Espaco]=a[t.Espaco]||[]).push(t)}),Object.values(a).forEach(a=>a.sort((a,t)=>String(a.Desde||"").localeCompare(String(t.Desde||"")))),a}function linhaNoMes(a,t){let e=null;return(a||[]).forEach(a=>{(!a.Desde||a.Desde<=t)&&(e=a)}),e}function resolverEspaco(a,t,e){const s=e||today().slice(0,7);let o=linhaNoMes((t||mapaLinhas())[a.id],s);if(o&&"Sugestao"===o.Rotulo&&(o=null),o){if(o.IdLoja){const a=lojaById(o.IdLoja);if(a)return{loja:a,contrato:baseContrato(a.Contrato),nome:a.NomeFantasia,escolhido:!0}}return o.Contrato?{loja:lojaDoContrato(o.Contrato),contrato:o.Contrato,nome:nomeContrato(o.Contrato),escolhido:!0}:{vazio:!0,nome:o.Rotulo||"Disponível",escolhido:!0}}const n=a.contrato;if(!n)return{vazio:!0,nome:"Disponível"};const i=lojaDoContrato(n);return i?{loja:i,contrato:n,nome:i.NomeFantasia}:S.anal&&S.anal.contratos[n]?{contrato:n,nome:nomeContrato(n)}:{nome:"Contrato "+n,semLoja:!0,contrato:n}}const MET={vendas:{nome:"Vendas",ks:["mapa_vendas_verm","mapa_vendas_verde"],fmt:a=>kShort(a).replace("mi","M").replace("k","K"),unid:a=>moneyShort(a)},m2:{nome:"R$ por m²",ks:["mapa_m2_verm","mapa_m2_verde"],fmt:a=>int(a),unid:a=>money(a)+"/m²"},cresc:{nome:"Cresc. a/a",ks:["mapa_cresc_verm","mapa_cresc_verde"],fmt:a=>pctTxt(a,0),unid:a=>pctTxt(a)},div:{nome:"Divergência",ks:["mapa_div_verm","mapa_div_verde"],fmt:a=>pctTxt(a,0).replace("+",""),unid:a=>pctTxt(a).replace("+",""),inverso:!0}};function faixa(a,t){if(null==t||!isFinite(t))return"na";const[e,s]=MET[a].ks,o=+cfg(e),n=+cfg(s);return MET[a].inverso?t<=n?"ok":t>o?"bad":"mid":t<o?"bad":t>=n?"ok":"mid"}function legendaFaixas(a){const[t,e]=MET[a].ks,s=+cfg(t),o=+cfg(e),n="vendas"===a?moneyShort:"m2"===a?a=>money(a):a=>String(a).replace(".",",")+"%";return(MET[a].inverso?[["ok","até "+n(o)],["mid",n(o)+" a "+n(s)],["bad","acima de "+n(s)]]:[["bad","abaixo de "+n(s)],["mid",n(s)+" a "+n(o)],["ok",n(o)+" ou mais"]]).concat([["na","sem dados / disponível"]]).map(([a,t])=>`<span><i class="hm-${a}"></i>${esc(t)}</span>`).join("")}function temVendaNoMes(a,t){const e=a.contrato;if(S.anal&&e&&(((S.anal.mensal||{})[t]||{})[e]||[])[0]>0)return!0;const s=e?(lojasPorContrato().get(e)||[]).map(a=>a.IdLoja):a.loja?[a.loja.IdLoja]:[],o=S.data&&S.data.mensal[t]||{};return s.some(a=>o[a]&&o[a][0]>0)}function vagoSeSaiu(a,t){if(a.vazio)return a;return(!a.loja||"Inativo"===a.loja["Situação"])&&!temVendaNoMes(a,t)?{vazio:!0,nome:"Vago (era "+a.nome+")",era:a,escolhido:a.escolhido}:a}function valoresEspaco(a,t,e){const s={vendas:null,m2:null,cresc:null,div:null};if(!a||a.vazio||!a.contrato&&!a.loja)return s;const o=a.contrato,n=o?ablContrato(o):ablNum(a.loja);if("aud"===e){const e=o?(lojasPorContrato().get(o)||[]).map(a=>a.IdLoja):[a.loja.IdLoja],n=a=>{const t=S.data&&S.data.mensal[a]||{};let s=null;return e.forEach(a=>{t[a]&&(s=(s||0)+t[a][0])}),s};s.vendas=n(t);const i=t<today().slice(0,7),r=n(addMonth(t,-12));null!=s.vendas&&i&&r&&(s.cresc=variacao(s.vendas,r))}else if(S.anal&&o){const a=com21Mes(t);s.vendas=o in a.cur?a.cur[o]:null,null!=s.vendas&&a.ly[o]&&(s.cresc=variacao(s.vendas,a.ly[o]))}if(null!=s.vendas&&n>0&&(s.m2=s.vendas/n),S.anal&&o){const a=((S.anal.cruz||{})[t]||{})[o];a&&a[1]&&(s.div=Math.abs(a[0]-a[1])/a[1]*100)}return s}function filtrarEscolhas(){const a=norm(S.ui.espBusca||"");$$("#espOpts [data-busca]").forEach(t=>{t.hidden=!!a&&!t.dataset.busca.includes(a)&&""!==t.dataset.val})}async function escolherEspaco(a,t){if(!DEMO&&!navigator.onLine)return void($("#espErr").innerHTML='<div class="alert bad">Alterar o mapa precisa de internet.</div>');const e=""===t?{Rotulo:"Sugestao"}:t.startsWith("L:")?{IdLoja:t.slice(2)}:t.startsWith("C:")?{Contrato:t.slice(2)}:{Rotulo:t.slice(2)};e.Piso=a.slice(0,2),e.Desde=$("#espDesde")?$("#espDesde").value:today().slice(0,7),$$("#espOpts button").forEach(a=>{a.disabled=!0});try{const t=await api("salvarMapa",{mudancas:{[a]:e}});S.ui.espDesde=null,S.data&&(S.data.mapa=t.mapa),S.ver++,await persist(),S.ui.espBusca="",toast("Mapa atualizado."),back()}catch(a){$("#espErr").innerHTML=`<div class="alert bad">${esc(a.message)}</div>`,$$("#espOpts button").forEach(a=>{a.disabled=!1})}}async function saveFaixas(){if(!DEMO&&!navigator.onLine)return void($("#fxErr").innerHTML='<div class="alert bad">Precisa de internet.</div>');const a={};let t="";$$("[data-fx]").forEach(e=>{const s=e.value.trim().replace(/\./g,"").replace(",",".");/^-?\d+(\.\d+)?$/.test(s)||(t="Use apenas números."),a[e.dataset.fx]=+s});const e=(e,s,o)=>{!t&&a[e]>a[s]&&(t=o)};if(e("mapa_vendas_verm","mapa_vendas_verde","Vendas: o limite do vermelho deve ser menor que o do verde."),e("mapa_m2_verm","mapa_m2_verde","Venda por m²: o limite do vermelho deve ser menor que o do verde."),e("mapa_cresc_verm","mapa_cresc_verde","Crescimento: o limite do vermelho deve ser menor que o do verde."),e("mapa_div_verde","mapa_div_verm","Divergência: o limite do verde deve ser menor que o do vermelho."),t)return void($("#fxErr").innerHTML=`<div class="alert bad">${esc(t)}</div>`);const s=$('[data-act="saveFaixas"]');s.disabled=!0;try{const t=await api("salvarConfig",{valores:a});S.data&&(S.data.config=t.config),S.anal&&(S.anal.limite=t.config.div_limite),S.ver++,await persist(),toast("Faixas salvas."),back(),S.anal&&void 0!==a.div_limite&&loadAnal(!0)}catch(a){$("#fxErr").innerHTML=`<div class="alert bad">${esc(a.message)}</div>`,s.disabled=!1}}VIEWS.mapa=()=>{const a=window.MAPA_PLANTA;S.anal||S.analBusy||S.analErr||loadAnal();const t=a?Object.keys(a):[],e=t.includes(S.ui.mapaPiso)?S.ui.mapaPiso:t[0],s=S.ui.mapaMet||"vendas";let o=S.ui.mapaFonte||(S.anal&&S.anal.ultima?"com21":"aud");"div"===s&&(o="com21");const n="com21"===o?mesesCom21():Object.keys(S.data&&S.data.mensal||{}).sort();let i=S.ui.anMes||("com21"===o&&S.anal&&S.anal.ultima?S.anal.ultima.slice(0,7):today().slice(0,7));n.length&&!n.includes(i)&&(i=n[n.length-1]);const r=S.ui.mapaEdit&&isMaster(),l=`${topbar({title:"Painel",sub:"Mapa de calor por piso"})}\n  <main><div class="wrap"><div class="gutter" style="padding-top:14px">${painelAbas()}</div>`;if(!a)return{html:l+'<div class="empty">Planta não encontrada no app.</div></div></main>'+navbar("painel")};const d=a[e],c=mapaLinhas(),p=espacosDoPiso(e).map(a=>{const t=vagoSeSaiu(resolverEspaco(a,c,i),i),e=valoresEspaco(t,i,o);return{e:a,r:t,vals:e,v:e[s]}}),u=a=>a.r.loja?"L"+a.r.loja.IdLoja:a.r.contrato?"C"+a.r.contrato:"E"+a.e.id,m={};p.forEach(a=>{const t=u(a);(!m[t]||a.e.r>m[t].e.r)&&(m[t]=a)});const v=S.ui.mapaZoom||1,g=S.ui.mapaSel?p.find(a=>a.e.id===S.ui.mapaSel):null;let h=`<svg viewBox="${d.vb.join(" ")}" class="planta${r&&S.ui.mapaTool?" planta-ed":""}" data-piso="${esc(e)}" style="width:${100*v}%" role="img" aria-label="Planta do piso ${esc(e)}">`;d.corredor.forEach(a=>{h+=`<path d="${a}" class="hm-corr"/>`}),p.forEach(a=>{const{e:t}=a,e=r?a.r.vazio||a.r.semLoja?"na":"edit":a.r.vazio?"na":faixa(s,a.v);h+=`<g data-esp="${t.id}" ${t.extra?'data-extra="1"':""} style="cursor:${r&&"move"===S.ui.mapaTool&&t.extra?"move":"pointer"}"><path d="${t.d}" class="hm-${e}${g&&g.e.id===t.id?" hm-sel":""}${r&&"move"===S.ui.mapaTool&&t.extra?" hm-movel":""}"/></g>`}),r&&"move"===S.ui.mapaTool&&p.forEach(({e:a})=>{a.extra&&(h+=`<circle class="hm-alca" data-alca="${a.id}" cx="${a.cx+a.w/2}" cy="${a.cy+a.h/2}" r="${Math.max(9,.012*Math.min(d.vb[2],d.vb[3]))}"/>`)}),p.forEach(a=>{const{e:t}=a,e=r?a.r.vazio?"Vago":a.r.nome:null==a.v||m[u(a)]!==a?"":MET[s].fmt(a.v);if(!e)return;const o=2*t.r,n=r?e.slice(0,Math.max(3,Math.floor(o/11))):e,i=Math.min(r?22:30,o/(.62*n.length+.3),1.3*t.r);i>=(r?8:14)?h+=`<text x="${t.cx}" y="${t.cy+.36*i}" font-size="${i.toFixed(1)}" class="hm-txt">${esc(n)}</text>`:r||(h+=`<g class="hm-tag"><rect x="${t.cx-4.2*n.length-5}" y="${t.cy-9}" width="${8.4*n.length+10}" height="18" rx="3"/><text x="${t.cx}" y="${t.cy+4.5}" font-size="13" class="hm-txt">${esc(n)}</text></g>`)}),h+="</svg>";const f=isMaster()?alertasMapa():"",$=p.filter(a=>!a.r.vazio&&m[u(a)]===a).sort((a,t)=>(null==t.v?-1/0:t.v)-(null==a.v?-1/0:a.v)),b=p.filter(a=>a.r.vazio).length,y=g?(()=>{const a=g.r,t=g.vals;return`<div class="card" style="padding:14px;display:grid;gap:8px;border-left:6px solid var(--hm-${a.vazio?"na":faixa(s,g.v)})">\n      <div style="display:flex;justify-content:space-between;gap:8px"><div><b style="font-size:16px">${esc(a.nome)}</b><div class="muted" style="font-size:12.5px">Espaço ${esc(g.e.id)}${a.loja?" · LUC "+esc(a.loja.Luc):""}${a.contrato?" · contrato "+esc(a.contrato):""}${a.escolhido?" · escolhido pelo master":""}</div>${historicoEspaco(g.e,c)}</div><button class="icon-btn" data-act="mapaFechar" aria-label="Fechar">${ICON.x}</button></div>\n      ${a.vazio?'<span class="muted">Espaço sem loja.</span>':`<div class="kpis" style="grid-template-columns:1fr 1fr">${Object.keys(MET).map(a=>`<div class="kpi" style="padding:10px"><span class="l">${MET[a].nome}</span><span class="v num" style="font-size:17px">${null==t[a]?"—":MET[a].unid(t[a])}</span></div>`).join("")}</div>`}\n      <div style="display:grid;grid-template-columns:${a.loja&&isMaster()?"1fr 1fr":"1fr"};gap:8px">\n        ${a.loja?`<button class="btn" data-loja="${esc(a.loja.IdLoja)}" data-lojames="${i}">${ICON.store}Abrir loja</button>`:""}\n        ${isMaster()?`<button class="btn" data-act="mapaTrocar" data-id="${esc(g.e.id)}">${ICON.edit}Trocar loja</button>`:""}\n      </div></div>`})():"";return{html:l+`\n    <div class="gutter section" style="display:grid;gap:10px">\n      <div class="seg">${t.map(a=>`<button data-mpiso="${a}" aria-pressed="${a===e}">${a}</button>`).join("")}</div>\n      <div class="seg" style="font-size:12.5px">${Object.keys(MET).map(a=>`<button data-mmet="${a}" aria-pressed="${s===a}">${MET[a].nome}</button>`).join("")}</div>\n      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">\n        ${"div"===s?'<span class="muted" style="font-size:12.5px">Divergência compara auditoria × lojista</span>':`<div class="seg" style="flex:1;min-width:220px;font-size:12.5px">${[["com21","Lojista (Com21)"],["aud","Auditoria"]].map(([a,t])=>`<button data-mfonte="${a}" aria-pressed="${o===a}">${t}</button>`).join("")}</div>`}\n      </div>\n      <div class="month-nav">\n        <button class="cal-nav" data-act="anMes" data-mes="${addMonth(i,-1)}" ${n.length&&i<=n[0]?"disabled":""} aria-label="Mês anterior">${ICON.left}</button>\n        <strong>${esc(mesNome(i))}${"com21"===o&&S.anal&&S.anal.comp&&S.anal.comp.mes===i&&S.anal.comp.ate<daysIn(i)?` <span class="muted" style="font-weight:600;font-size:13px">até dia ${S.anal.comp.ate}</span>`:""}</strong>\n        <button class="cal-nav" data-act="anMes" data-mes="${addMonth(i,1)}" ${n.length&&i>=n[n.length-1]?"disabled":""} aria-label="Próximo mês">${ICON.right}</button>\n      </div>\n      ${"com21"!==o||S.anal?"":`<div class="alert warn"><div>${S.analBusy?"Carregando os dados do Com21…":"Sem dados do Com21 neste aparelho ainda."}</div></div>`}\n      ${f}\n      ${r?`<div class="alert warn"><div><b>Modo edição.</b> ${{draw:"Arraste o dedo na planta para desenhar o espaço. Um toque só cria um quiosque quadrado.",move:"Arraste um espaço desenhado para mudar de lugar. Puxe a bolinha do canto para mudar o tamanho."}[S.ui.mapaTool]||"Toque num espaço para escolher a loja que fica nele ou para tirá-lo do mapa."}</div></div>`:""}\n    </div>\n    <div class="planta-wrap gutter"><div class="planta-scroll">${h}</div>\n      <div class="planta-zoom"><span class="muted" style="font-size:12px;align-self:center;margin-right:auto">Toque numa loja para ver os números</span>${[[1,"1×"],[1.7,"2×"],[2.6,"3×"]].map(([a,t])=>`<button data-act="mapaZoom" data-z="${a}" aria-pressed="${v===a}" aria-label="Zoom ${t}">${t}</button>`).join("")}</div></div>\n    <div class="gutter" style="display:grid;gap:10px;padding-top:10px">\n      ${r?"":`<div class="legend hm-legend">${legendaFaixas(s)}</div>`}\n      ${y}\n      ${isMaster()?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn ${r?"primary":""}" data-act="mapaEdit">${ICON.edit}${r?"Concluir edição":"Escolher lojas"}</button><button class="btn" data-act="faixas">${ICON.chart}Faixas de cor</button></div>\n        ${r?ferramentasPlanta(e):""}`:""}\n    </div>\n    <div class="section">\n      <h3 class="h2 gutter">Lojas do ${esc(e)} <span>${$.length}${b?" · "+b+" espaço"+(b>1?"s":"")+" vago"+(b>1?"s":""):""}</span></h3>\n      <div class="list">${$.map(a=>`<button class="row" style="grid-template-columns:auto 1fr auto;gap:12px" data-esp="${a.e.id}"><span class="hm-dot hm-${faixa(s,a.v)}"></span><div><div class="t">${esc(a.r.nome)}</div><div class="s">${a.r.loja?"LUC "+esc(a.r.loja.Luc):a.r.contrato?"Contrato "+esc(a.r.contrato):"sem loja ligada"}</div></div><div class="v num">${null==a.v?"—":esc(MET[s].unid(a.v))}</div></button>`).join("")}</div>\n    </div>\n  </div></main>\n  ${navbar("painel")}`,mount(){r&&S.ui.mapaTool&&ligarEditorPlanta()}}},VIEWS.mapaEspaco=a=>{const t=window.MAPA_PLANTA||{};let e=null;if(Object.keys(t).forEach(t=>espacosDoPiso(t).forEach(t=>{t.id===a.id&&(e=t)})),!e||!isMaster())return{html:topbar({title:"Espaço",backBtn:!0})+'<div class="empty">Espaço não encontrado.</div>'};const s=today().slice(0,7),o=resolverEspaco(e),n=resolverEspaco(e,{}),i=a.id.slice(0,2),r=linhasEspaco(e.id).slice().reverse(),l=null==S.ui.espDesde?s:S.ui.espDesde,d=[s];for(let a=1;a<=24;a++)d.push(addMonth(s,-a));const c=lojasAll().slice().sort((a,t)=>("Inativo"===a["Situação"])-("Inativo"===t["Situação"])||(a.Piso===i?0:1)-(t.Piso===i?0:1)||String(a.Luc).localeCompare(String(t.Luc),"pt-BR",{numeric:!0})),p=S.anal?Object.keys(S.anal.contratos).filter(a=>!lojaDoContrato(a)).sort((a,t)=>(S.anal.contratos[t].ultima||"").localeCompare(S.anal.contratos[a].ultima||"")):[],u=(a,t,e,s)=>`<button class="row" style="grid-template-columns:1fr auto" data-act="escolher" data-val="${esc(a)}" data-busca="${esc(norm(t+" "+e))}"><div><div class="t">${esc(t)}</div><div class="s">${esc(e)}</div></div><div class="v">${s?'<span class="status st-ok">Atual</span>':""}</div></button>`;return{html:`${topbar({title:"Espaço "+a.id,sub:"Qual loja fica aqui?",backBtn:!0})}\n  <main><div class="wrap">\n    <div class="gutter section" style="display:grid;gap:8px">\n      <div class="card" style="padding:12px 14px"><b>Agora:</b> ${esc(o.nome)}${o.escolhido?"":' <span class="muted">(sugestão pelo contrato da planta)</span>'}<div class="muted" style="font-size:12.5px">${e.extra?"Quiosque desenhado pelo master":e.contrato?"Contrato na planta: "+esc(e.contrato):"Espaço sem contrato na planta"}</div>\n        <div style="display:grid;grid-template-columns:${e.extra?"1fr 1fr":"1fr"};gap:8px;margin-top:8px">\n          <button class="btn" data-act="mapaOcultar" data-id="${esc(e.id)}">${ICON.x}${S.ui.ocultarConf===e.id?"Toque de novo: tirar":"Tirar do mapa"}</button>\n          ${e.extra?`<button class="btn" data-act="mapaExtraDel" data-id="${esc(e.id)}" style="color:var(--bad)">${S.ui.apagarConf===e.id?"Toque de novo: apagar":"Apagar de vez"}</button>`:""}</div>\n        <div class="muted" style="font-size:12px;margin-top:6px">"Tirar do mapa" esconde o espaço e guarda a loja dele: dá para devolver depois em "Espaços retirados".${e.extra?' "Apagar de vez" some com o espaço e com o histórico de lojas dele.':""}</div></div>\n      <div class="field" style="margin:0"><label for="espDesde">A troca vale a partir de</label>\n        <select class="input" id="espDesde"><option value="" ${""===l?"selected":""}>Sempre (corrige o histórico todo)</option>${d.map(a=>`<option value="${a}" ${a===l?"selected":""}>${esc(mesNome(a))}</option>`).join("")}</select>\n        <div class="hint">Os meses anteriores continuam mostrando quem estava no espaço.</div></div>\n      ${r.length?`<div class="card" style="padding:10px 14px;display:grid;gap:6px"><b style="font-size:13.5px">Trocas registradas</b>${r.map(a=>`<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px"><span>${a.Desde?"Desde "+esc(mesNome(a.Desde)):"Desde sempre"}: <b>${esc(a.IdLoja?(lojaById(a.IdLoja)||{}).NomeFantasia||a.IdLoja:a.Contrato?nomeContrato(a.Contrato):"Sugestao"===a.Rotulo?"sugestão da planta":a.Rotulo||"Disponível")}</b></span><button class="btn" style="min-height:32px;padding:4px 10px;font-size:12.5px" data-act="mapaRemover" data-id="${esc(e.id)}" data-desde="${esc(a.Desde||"")}">Remover</button></div>`).join("")}</div>`:""}\n      <div class="search" style="padding:0"><input id="espBusca" type="search" placeholder="Buscar loja, LUC ou contrato…" value="${esc(S.ui.espBusca||"")}" autocomplete="off"></div>\n      <div id="espErr"></div>\n    </div>\n    <div class="list" id="espOpts">\n      ${u("","Usar a sugestão da planta",n.nome,!o.escolhido)}\n      ${u("V:Disponível","Disponível (espaço vago)","fica cinza no mapa",o.escolhido&&o.vazio&&"Disponível"===o.nome)}\n      ${u("V:Expansão","Expansão / obra","fica cinza no mapa",o.escolhido&&o.vazio&&"Expansão"===o.nome)}\n      ${c.map(a=>u("L:"+a.IdLoja,a.NomeFantasia,`LUC ${a.Luc} · ${a.Piso||"—"}${a.Contrato?" · contrato "+a.Contrato:""}${"Inativo"===a["Situação"]?" · inativa":""}`,o.escolhido&&o.loja&&o.loja.IdLoja===a.IdLoja)).join("")}\n      ${p.length?'<div class="group-h"><span>Só no Com21 (sem cadastro no app)</span></div>'+p.map(a=>{const t=S.anal.contratos[a];return u("C:"+a,tituloCase(t.nome),`Contrato ${a} · LUC ${t.luc} · último dado ${dBR(t.ultima)}`,o.escolhido&&!o.loja&&o.contrato===a)}).join(""):""}\n    </div>\n  </div></main>`,mount(){filtrarEscolhas()}}},VIEWS.faixas=()=>{if(!isMaster())return VIEWS.painel();const a=(a,t,e)=>`<div class="field"><label for="cf_${a}">${t}</label><input class="input num" id="cf_${a}" data-fx="${a}" inputmode="decimal" value="${esc(String(cfg(a)).replace(".",","))}">${e?`<div class="hint">${e}</div>`:""}</div>`,t=(a,t,e,s,o)=>`<div class="card" style="padding:14px;display:grid;gap:10px"><b>${t}</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${e}${s}</div><div class="hm-legend legend" style="margin:0">${legendaFaixas(a)}</div>${o?`<div class="hint muted" style="font-size:12.5px">${o}</div>`:""}</div>`;return{html:`${topbar({title:"Faixas de cor e limites",backBtn:!0})}\n  <main class="form-main"><div class="wrap gutter" style="display:grid;gap:14px;padding-top:14px">\n    <div class="muted" style="font-size:13.5px">Defina a partir de quando cada loja fica <b style="color:var(--hm-bad)">vermelha</b>, <b style="color:#b8860b">amarela</b> ou <b style="color:var(--hm-ok)">verde</b> no mapa. Vale para todas as lojas e para todos que veem o mapa.</div>\n    ${t("vendas","Vendas do mês (R$)",a("mapa_vendas_verm","Vermelho abaixo de"),a("mapa_vendas_verde","Verde a partir de"))}\n    ${t("m2","Venda por m² no mês (R$/m²)",a("mapa_m2_verm","Vermelho abaixo de"),a("mapa_m2_verde","Verde a partir de"))}\n    ${t("cresc","Crescimento sobre o mesmo mês do ano anterior (%)",a("mapa_cresc_verm","Vermelho abaixo de"),a("mapa_cresc_verde","Verde a partir de"),"Use número negativo para queda (ex.: -5).")}\n    ${t("div","Divergência auditoria × lojista (%)",a("mapa_div_verde","Verde até"),a("mapa_div_verm","Vermelho acima de"),"Aqui quanto menor, melhor.")}\n    <div class="card" style="padding:14px;display:grid;gap:10px"><b>Análises</b>${a("div_limite","Diferença aceitável por dia entre auditoria e lojista (%)",'Dias acima disso aparecem como "com diferença" nas análises e na comparação dia a dia.')}\n      ${a("abl_total","ABL total do shopping (m²)","Usada na taxa de ocupação do Resumo: ABL das lojas fixas ativas ÷ ABL total.")}\n      ${a("cto_limite","Custo de ocupação: vermelho acima de (% das vendas)","Boleto inteiro da loja (aluguel mínimo, percentual, condomínio, fundo de promoção e outras cobranças) ÷ vendas.")}\n      ${a("aviso_dias","Avisar quando um relatório ficar sem importar por mais de (dias)","Vale para Com21, fluxo e faturamento. O aviso aparece para o master no Resumo.")}</div>\n    <div id="fxErr"></div>\n  </div></main>\n  <div class="formbar"><button class="btn" data-act="back">Cancelar</button><button class="btn primary" data-act="saveFaixas">${ICON.check}Salvar</button></div>`,form:!0}};const nrmCab=a=>norm(a).replace(/[^a-z0-9]/g,""),CAB_COM21=["datadavenda","numerodocontrato","loja","nomefantasia","tipodeloja","ramodeatividade","vendas1","vendas2","vendas3","vendastotais"];function numBR(a){if("number"==typeof a)return a;let t=String(null==a?"":a).replace(/[^\d,.-]/g,"");if(!t)return 0;t.includes(",")&&(t=t.replace(/\./g,"").replace(",","."));const e=parseFloat(t);return isNaN(e)?0:e}function ymdCom21(a){if("number"==typeof a&&a>2e4&&a<8e4){const t=new Date(Math.round(864e5*(a-25569)));return t.getUTCFullYear()+"-"+pad(t.getUTCMonth()+1)+"-"+pad(t.getUTCDate())}const t=String(null==a?"":a).trim();let e=t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);return e?e[3]+"-"+pad(e[2])+"-"+pad(e[1]):(e=t.match(/^(\d{4})-(\d{2})-(\d{2})/),e?e[0]:"")}async function lerArquivoCom21(a){if(a){S.imp={lendo:!0,nome:a.name},render();try{await carregarXLSX();const t=await a.arrayBuffer(),e=window.XLSX.read(t,{type:"array",raw:/\.csv$/i.test(a.name)});let s=null,o=null;for(const a of e.SheetNames){const t=window.XLSX.utils.sheet_to_json(e.Sheets[a],{header:1,raw:!0,defval:""});for(let a=0;a<Math.min(15,t.length);a++){const e=t[a].map(nrmCab);if(e.includes("datadavenda")&&e.includes("vendastotais")){o=CAB_COM21.map(a=>e.indexOf(a)),s=t.slice(a+1);break}}if(s)break}if(!s)throw new Error('Não encontrei as colunas "Data da Venda" e "Vendas Totais". Use o relatório de vendas totais do Com21.');const n=[];let i=0;if(s.forEach(a=>{const t=t=>o[t]<0?"":a[o[t]],e=ymdCom21(t(0)),s=String(null==t(1)?"":t(1)).trim();if(!e||!s)return void(a.some(a=>""!==a&&null!=a)&&i++);const r=numBR(t(6)),l=numBR(t(7)),d=numBR(t(8)),c=o[9]<0||""===t(9)?r+l+d:numBR(t(9));n.push([e,s,String(t(2)).trim(),String(t(3)).trim(),String(t(4)).trim(),String(t(5)).trim(),r,l,d,Math.round(100*c)/100])}),!n.length)throw new Error("O arquivo não tem linhas de venda.");const r=n.map(a=>a[0]).sort(),l=Array.from(new Set(n.map(a=>a[1])));S.imp={nome:a.name,linhas:n,ign:i,de:r[0],ate:r[r.length-1],contratos:l,total:n.reduce((a,t)=>a+t[9],0)}}catch(a){S.imp={erro:a.message}}render()}}async function enviarImportacao(){const a=S.imp;if(!a||!a.linhas||a.enviando)return;if(!DEMO&&!navigator.onLine)return toast("Importar precisa de internet.");a.enviando=!0,a.feito=0,render();const t=8e3;try{for(let e=0;e<a.linhas.length;e+=t){await api("importarLojista",{linhas:a.linhas.slice(e,e+t),inicio:0===e,ultima:e+t>=a.linhas.length,de:a.de,ate:a.ate,contratos:a.contratos,totalLinhas:a.linhas.length}),a.feito=Math.min(a.linhas.length,e+t);const s=$("#impProg");s&&(s.style.width=(a.feito/a.linhas.length*100).toFixed(0)+"%",$("#impProgTxt").textContent=int(a.feito)+" de "+int(a.linhas.length)+" linhas enviadas")}S.imp={ok:`${int(a.linhas.length)} linhas importadas (${dBR(a.de)} a ${dBR(a.ate)}).`},toast("Vendas do Com21 importadas."),loadAnal(!0)}catch(t){a.enviando=!1,a.erroEnvio=t.message+(a.feito?` (${int(a.feito)} linhas já tinham sido enviadas; importe o arquivo de novo para completar)`:"")}render()}async function importarColado(){if(!DEMO&&!navigator.onLine)return toast("Precisa de internet.");const a=$('[data-act="impColado"]');a&&(a.disabled=!0,a.lastChild.textContent="Processando…");try{const a=await api("importarColado");S.imp={ok:`${int(a.linhas)} linhas importadas da aba Com21_Colar (${dBR(a.de)} a ${dBR(a.ate)}).`},loadAnal(!0)}catch(a){S.imp={erro:a.message}}render()}function cinemaSeparado(){return lojasAll().filter(a=>/^20102-/.test(String(a.Contrato).trim())&&"Inativo"!==a["Situação"])}async function unificarCinema(){if(!DEMO&&!navigator.onLine)return void($("#cineErr").innerHTML='<div class="alert bad">Precisa de internet.</div>');if(S.queue.some(a=>"venda"===a.type&&cinemaSeparado().some(t=>t.IdLoja===a.venda.Loja)))return void($("#cineErr").innerHTML='<div class="alert bad">Há lançamentos do cinema na fila deste aparelho. Sincronize antes.</div>');const a=$('[data-act="cinemaGo"]');a.disabled=!0,a.lastChild.textContent="Juntando… (pode levar até 1 minuto)";try{const a=await api("unificarCinema");S.lojaFetched=new Set,S.mesFetched=new Set,toast(a.jaFeito?"O cinema já estava unificado.":`Pronto: ${int(a.lancamentos)} lançamentos viraram ${int(a.dias)} dias em ${a.loja.NomeFantasia}.`),await sync({full:!0,quiet:!1}),back()}catch(t){$("#cineErr").innerHTML=`<div class="alert bad">${esc(t.message)}</div>`,a.disabled=!1,a.lastChild.textContent="Juntar agora"}}VIEWS.importar=()=>{if(!isMaster())return VIEWS.painel();const a=S.imp||{};return{html:`${topbar({title:"Importar dados",backBtn:!0})}\n  <main><div class="wrap gutter" style="display:grid;gap:14px;padding-top:14px">\n    ${a.ok?`<div class="alert ok"><div>${esc(a.ok)}</div></div>`:""}\n    ${a.erro?`<div class="alert bad"><div>${esc(a.erro)}</div></div>`:""}\n    <div class="card" style="padding:16px;display:grid;gap:12px">\n      <b>Vendas do Com21</b>\n      <div class="muted" style="font-size:13.5px">Escolha o relatório de vendas totais (.xlsx) exportado do Com21, com as colunas Data da Venda, Numero Do Contrato, Loja, Nome Fantasia, Vendas1, Vendas2, Vendas3 e Vendas Totais. Pode ser de um mês ou de vários.</div>\n      <label class="btn primary" style="position:relative">${ICON.plus}Escolher arquivo<input type="file" id="impArq" accept=".xlsx,.xls,.csv" style="position:absolute;inset:0;opacity:0"></label>\n      ${a.lendo?`<div class="loading">Lendo ${esc(a.nome)}…</div>`:""}\n      ${a.linhas?`<div class="kpis">\n        <div class="kpi wide"><span class="l">${esc(a.nome)}</span><span class="v num">${dBR(a.de)} a ${dBR(a.ate)}</span></div>\n        <div class="kpi"><span class="l">Linhas</span><span class="v num">${int(a.linhas.length)}</span>${a.ign?`<span class="d muted">${a.ign} ignoradas</span>`:""}</div>\n        <div class="kpi"><span class="l">Contratos</span><span class="v num">${int(a.contratos.length)}</span></div>\n        <div class="kpi wide"><span class="l">Vendas totais no arquivo</span><span class="v num">${money(a.total)}</span></div></div>\n        <div class="alert warn"><div>As vendas desses contratos entre ${dBR(a.de)} e ${dBR(a.ate)} que já estiverem na planilha serão <b>substituídas</b> pelas do arquivo. O resto fica como está.</div></div>\n        ${a.erroEnvio?`<div class="alert bad"><div>${esc(a.erroEnvio)}</div></div>`:""}\n        ${a.enviando?`<div class="bar"><i id="impProg" style="width:${a.feito?(a.feito/a.linhas.length*100).toFixed(0):2}%"></i></div><div class="muted num" id="impProgTxt" style="font-size:13px">Enviando…</div>`:`<button class="btn primary" data-act="impEnviar">${ICON.check}Enviar para a planilha</button>`}`:""}\n    </div>\n    <div class="card" style="padding:16px;display:grid;gap:10px">\n      <b>Vendas do Com21, colando na planilha</b>\n      <div class="muted" style="font-size:13.5px">Abra a planilha, vá na aba <b>Com21_Colar</b>, cole o relatório a partir da célula A1 (com ou sem o cabeçalho) e toque no botão abaixo. A aba é limpa depois de processar.</div>\n      <button class="btn" data-act="impColado">${ICON.sync}Processar a aba Com21_Colar</button>\n    </div>\n    <div class="card" style="padding:16px;display:grid;gap:10px">\n      <b>Fluxo de visitantes</b>\n      <div class="muted" style="font-size:13.5px">Relatório "Fluxo por dia" (.xls ou .xlsx). Os dias do arquivo substituem os que já estavam na planilha.</div>\n      <label class="btn primary" style="position:relative">${ICON.plus}Escolher arquivo de fluxo<input type="file" id="impFluxo" accept=".xlsx,.xls,.csv" style="position:absolute;inset:0;opacity:0"></label>\n      <button class="btn" data-act="impColadoTipo" data-tipo="fluxo">${ICON.sync}Processar a aba Fluxo_Colar</button>\n    </div>\n    <div class="card" style="padding:16px;display:grid;gap:10px">\n      <b>Faturamento</b>\n      <div class="muted" style="font-size:13.5px">Relatório de faturamento RMD (.xls ou .xlsx). Só entram cobranças <b>emitidas ou baixadas</b>; as canceladas ficam de fora. Os meses de referência do arquivo substituem os que já estavam na planilha.</div>\n      <label class="btn primary" style="position:relative">${ICON.plus}Escolher arquivo de faturamento<input type="file" id="impFat" accept=".xlsx,.xls,.csv" style="position:absolute;inset:0;opacity:0"></label>\n      <button class="btn" data-act="impColadoTipo" data-tipo="faturamento">${ICON.sync}Processar a aba Faturamento_Colar</button>\n    </div>\n    ${a.enviando&&a.tipo?`<div class="loading">Enviando ${esc(a.nome)}…</div>`:""}\n    <div class="muted" style="font-size:12.5px">Os dados ficam nas abas <b>Vendas_Lojista</b>, <b>Fluxo</b> e <b>Faturamento</b>. O cinema, a Littera e a Fini entram pelo total; no cinema o app guarda também bilheteria (Vendas1), bomboniere (Vendas2) e publicidade (Vendas3).</div>\n  </div></main>`}},VIEWS.cinema=()=>{const a=cinemaSeparado(),t=merged().list.filter(t=>a.some(a=>a.IdLoja===t.loja)).length;return{html:`${topbar({title:"Cinema numa loja só",backBtn:!0})}\n  <main><div class="wrap gutter" style="display:grid;gap:14px;padding-top:14px">\n    ${a.length?`<div class="card" style="padding:16px;display:grid;gap:10px">\n      <div>Hoje o cinema está em <b>${a.length} lojas</b>: ${a.map(a=>esc(a.NomeFantasia)).join(", ")}.</div>\n      <div>O app vai:</div>\n      <ul style="margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px">\n        <li>criar a loja <b>Cine Show</b> (LUC 201, contrato 20102), com os campos Bilheteria, Bomboniere e Publicidade no lançamento;</li>\n        <li>somar os lançamentos antigos por dia (cada parte no seu campo) na loja nova${t?` (${int(t)} lançamentos carregados neste aparelho; os demais são somados na planilha)`:""};</li>\n        <li>guardar os lançamentos originais na aba <b>Dados_Arquivo</b>;</li>\n        <li>deixar as ${a.length} lojas antigas inativas.</li>\n      </ul>\n      <div class="alert warn"><div>Faça quando ninguém estiver lançando o cinema. Não dá para desfazer pelo app (os originais ficam guardados na aba Dados_Arquivo).</div></div>\n      <div id="cineErr"></div>\n      <button class="btn primary" data-act="cinemaGo">${ICON.check}Juntar agora</button></div>`:'<div class="alert ok"><div>O cinema já está numa loja só.</div></div>'}\n  </div></main>`}};const MES_CURTO=a=>MESES[+a.slice(5)-1].slice(0,3)+"/"+a.slice(2,4),sinal=a=>`<span class="sem ${null==a?"na":a?"ok":"bad"}" aria-label="${null==a?"sem comparação":a?"bom":"atenção"}"></span>`,fmtPP=a=>null!=a&&isFinite(a)?a.toLocaleString("pt-BR",{maximumFractionDigits:1})+"%":"—";function attrContrato(a){const t=S.anal&&S.anal.contratos[a]||{},e=lojaDoContrato(a);return{tipo:tituloCase(t.tipo||e&&e.Tipo||"Sem tipo"),seg:tituloCase(t.ramo||e&&e.Segmento||"Sem segmento"),nome:nomeContrato(a)}}function filtroAtivo(){return!!(S.ui.rTipo||S.ui.rSeg||S.ui.rLoja)}function passaFiltro(a){if(S.ui.rLoja)return a===S.ui.rLoja;const t=attrContrato(a);return!(S.ui.rTipo&&t.tipo!==S.ui.rTipo||S.ui.rSeg&&t.seg!==S.ui.rSeg)}const somaFiltro=(a,t)=>{let e=0;for(const s in a||{})passaFiltro(s)&&(e+=null==t?+a[s]||0:+a[s][t]||0);return e};function ipca12(a){const t=S.anal&&S.anal.ind||{};let e=a;for(let a=0;a<3&&(!t[e]||null==t[e].IPCA);a++)e=addMonth(e,-1);if(!t[e]||null==t[e].IPCA)return null;let s=1,o=0;for(let a=0;a<12;a++){const n=t[addMonth(e,-a)];n&&null!=n.IPCA&&(s*=1+n.IPCA/100,o++)}return 12===o?{v:100*(s-1),mes:e,mesV:t[e].IPCA}:null}function abrasce(a,t){const e=S.anal&&S.anal.ind||{},s=Object.keys(e).filter(s=>s<=a&&null!=e[s][t]).sort(),o=s[s.length-1];return o?{v:e[o][t],mes:o}:null}function resumoMes(a){const t=S.anal,e={},s=com21Mes(a);e.parcial=s.parcial,e.ate=s.ate,e.vendas=somaFiltro(s.cur),e.vendasLy=somaFiltro(s.ly),e.temVendas=Object.keys(s.cur).length>0;const o=t.fluxo||{};let n=0;for(let t=1;t<=daysIn(a);t++)null!=o[a+"-"+pad(t)]&&(n=t);const i=(a,t)=>{let e=0,s=0;for(let n=1;n<=Math.min(t,daysIn(a));n++){const t=o[a+"-"+pad(n)];null!=t&&(e+=t,s++)}return s?e:null};e.fluxo=n?i(a,n):null,e.fluxoLy=n?i(addMonth(a,-12),n):null,e.ateF=n,e.fluxoParcial=n&&n<daysIn(a);let r=0,l=0,d=0;for(let t=1;t<=n;t++){const e=a+"-"+pad(t),s=o[e],n=o[addDays(e,-364)];null!=s&&null!=n&&(r+=s,l+=n,d++)}e.fluxoSemana=l&&d>=.8*n?variacao(r,l):null;const c=(t.fat||{})[a]||{},p=(t.fat||{})[addMonth(a,-12)]||{};e.temFat=Object.keys(c).length>0,e.fat=somaFiltro(c,0),e.receb=somaFiltro(c,1),e.fatLy=somaFiltro(p,0);const u=(t.inad||{})[a]||{};e.inadTipo=[0,1,2].map(a=>{let t=0,e=0;for(const s in u)passaFiltro(s)&&(t+=u[s][2*a],e+=u[s][2*a+1]);return{venc:t,aberto:e,pct:t?e/t*100:null}});let m=0;for(const a in u)passaFiltro(a)&&(m+=u[a][6]);e.aVencer=m;const v=e.inadTipo.reduce((a,t)=>a+t.venc,0),g=e.inadTipo.reduce((a,t)=>a+t.aberto,0);e.inad=v?g/v*100:null,e.inadAberto=g;let h=0,f=0,$=0;const b=(t.sss||{})[a]||{};for(const a in b)passaFiltro(a)&&(h+=b[a][0],f+=b[a][1],$++);e.sss=f?variacao(h,f):null,e.sssN=$,e.aluguelParcial=!!(t.fatAte&&addMonth(a,2)>t.fatAte);const y=e.aluguelParcial?6:5;let j=0,x=0,L=0;for(const a in c)passaFiltro(a)&&c[a][y]>0&&p[a]&&p[a][y]>0&&(j+=c[a][y],x+=p[a][y],L++);e.ssr=x?variacao(j,x):null,e.ssrN=L;const C=(t.sar||{})[a]||{},w=(t.sar||{})[addMonth(a,-12)]||{},M=filtroAtivo()?new Set(Object.keys(t.contratos).filter(passaFiltro).map(a=>String(t.contratos[a].luc||"").toUpperCase().replace(/^0+(?=\w)/,""))):null;let E=0,k=0,A=0;const I=e.aluguelParcial?1:0;for(const a in C)(!M||M.has(a))&&C[a][I]>0&&w[a]&&w[a][I]>0&&(E+=C[a][I],k+=w[a][I],A++);e.sar=k?variacao(E,k):null,e.sarN=A;let O=0,P=0;for(const a in c){if(!passaFiltro(a))continue;const t=s.cur[a];t>0&&c[a][0]>0&&(O+=c[a][0],P+=t)}if(e.cto=P&&!e.parcial?O/P*100:null,e.pago=[6,7,3,4].map(a=>somaFiltro(c,a)),e.ocup=null,!filtroAtivo()&&t.ablTotal>0){const a=lojasAll().filter(a=>"Inativo"!==a["Situação"]&&!ehEventual(a)).reduce((a,t)=>a+ablNum(t),0);e.ocup=Math.min(100,a/t.ablTotal*100)}let N=0,T=0;for(const a in s.cur){if(!passaFiltro(a))continue;const t=ablContrato(a);t>0&&s.cur[a]>0&&(N+=s.cur[a],T+=t)}if(e.m2=T?N/T:null,e.porVisit=null,e.temVendas&&n&&!filtroAtivo()){const s=Math.min(n,e.parcial?e.ate:daysIn(a));let i=0,r=0;for(let e=1;e<=s;e++){const s=a+"-"+pad(e);i+=(t.diario||{})[s]||0,r+=o[s]||0}e.porVisit=r?i/r:null}e.ipca=ipca12(a),e.cresc=e.temVendas&&e.vendasLy?variacao(e.vendas,e.vendasLy):null;const D=a=>null!=a&&e.ipca?100*((1+a/100)/(1+e.ipca.v/100)-1):null;return e.real=D(e.cresc),e.sssReal=D(e.sss),e.ssrReal=D(e.ssr),e.sarReal=D(e.sar),e.fluxoCresc=e.fluxo&&e.fluxoLy?variacao(e.fluxo,e.fluxoLy):null,e.fatCresc=e.fatLy?variacao(e.fat,e.fatLy):null,e.ab={vendas:abrasce(a,"AbrasceVendas"),vm2:abrasce(a,"AbrasceVendasM2"),fluxo:abrasce(a,"AbrasceFluxo"),ocup:abrasce(a,"AbrasceOcupacao"),inad:abrasce(a,"AbrasceInadimplencia")},e}function mesesResumo(){const a=S.anal;if(!a)return[];const t=new Set(Object.keys(a.mensal||{}).concat(Object.keys(a.fat||{})));return Object.keys(a.fluxo||{}).forEach(a=>t.add(a.slice(0,7))),Array.from(t).filter(a=>a<=today().slice(0,7)).sort()}async function atualizarResumo(){if(!DEMO&&!navigator.onLine)return toast("Sem internet.");S.resumoMsg="Atualizando…",refresh();let a="";try{const t=await api("atualizarIndicadores");"erro"===t.ipca&&(a=t.erro)}catch(t){a=t.message}await loadAnal(!0),sync({full:!0}),S.resumoMsg="",toast(a?"Dados atualizados. IPCA: "+a:"Dados atualizados."),refresh()}async function saveAbrasce(){if(!DEMO&&!navigator.onLine)return void($("#abErr").innerHTML='<div class="alert bad">Precisa de internet.</div>');const a={mes:$("#abMes").value,fonte:$("#abFonte").value.trim()};let t="";if($$("[data-ab]").forEach(e=>{const s=e.value.trim().replace(",",".");s&&!/^-?\d+(\.\d+)?$/.test(s)&&(t="Use apenas números (ex.: 2,6)."),a[e.dataset.ab]=s}),t)return void($("#abErr").innerHTML=`<div class="alert bad">${esc(t)}</div>`);const e=$('[data-act="saveAbrasce"]');e.disabled=!0;try{const t=await api("salvarAbrasce",{abrasce:a});S.anal&&(S.anal.ind=t.indicadores),toast("Indicadores salvos."),back()}catch(a){$("#abErr").innerHTML=`<div class="alert bad">${esc(a.message)}</div>`,e.disabled=!1}}async function lerArquivoGeral(a,t){if(a){S.imp={lendo:!0,nome:a.name},render();try{await carregarXLSX();const e=window.XLSX.read(await a.arrayBuffer(),{type:"array"}),s=window.XLSX.utils.sheet_to_json(e.Sheets[e.SheetNames[0]],{header:1,raw:!0,defval:""});S.imp={nome:a.name,enviando:!0,tipo:t},render();const o=await api("fluxo"===t?"importarFluxo":"importarFaturamento",{linhas:s});S.imp={ok:"fluxo"===t?`Fluxo importado: ${int(o.linhas)} dias (${dBR(o.de)} a ${dBR(o.ate)}).`:`Faturamento importado: ${int(o.linhas)} cobranças emitidas ou baixadas (${MES_CURTO(o.de)} a ${MES_CURTO(o.ate)}). ${int(o.ignoradas)} canceladas ficaram de fora.`},loadAnal(!0)}catch(a){S.imp={erro:a.message}}render()}}async function importarColadoTipo(a){if(!DEMO&&!navigator.onLine)return toast("Precisa de internet.");try{const t=await api("importarColado",{tipo:a});S.imp={ok:"fluxo"===a?`Fluxo importado da aba Fluxo_Colar: ${int(t.linhas)} dias.`:`Faturamento importado da aba Faturamento_Colar: ${int(t.linhas)} cobranças.`},loadAnal(!0)}catch(a){S.imp={erro:a.message}}render()}function linhasEspaco(a,t){return(t||mapaLinhas())[a]||[]}function espacosDaLoja(a,t){const e=window.MAPA_PLANTA||{},s=[],o=mapaLinhas();return Object.keys(e).forEach(e=>espacosDoPiso(e).forEach(e=>{const n=resolverEspaco(e,o,t);n.loja&&n.loja.IdLoja===a.IdLoja&&s.push(e)})),s}function cardMapaLoja(a){if(!isMaster()||!window.MAPA_PLANTA)return"";const t=today().slice(0,7),e=espacosDaLoja(a,t),s="Inativo"===a["Situação"];return s&&!e.length?"":`<div class="card" style="margin-top:10px;padding:12px 14px;display:grid;gap:8px">\n    <b>No mapa</b>\n    ${e.length?`<span class="muted" style="font-size:13px">Espaço ${e.map(a=>a.id).join(", ")}</span>`:'<span class="muted" style="font-size:13px">Esta loja ainda não está no mapa.</span>'}\n    ${s&&e.length?`<div class="alert warn"><div>A loja está inativa, mas ainda ocupa ${e.length>1?"os espaços":"o espaço"} ${e.map(a=>a.id).join(", ")}.</div></div>\n      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${e.map(a=>`<button class="btn" data-act="liberarEspaco" data-id="${a.id}">Deixar ${a.id} vago a partir de ${MES_CURTO(t)}</button><button class="btn" data-act="mapaTrocar" data-id="${a.id}">Colocar outra loja</button>`).join("")}</div>`:""}\n    ${s?"":`<button class="btn" data-act="mapaPick" data-id="${esc(a.IdLoja)}">${ICON.store}${e.length?"Mudar de espaço":"Colocar no mapa"}</button>`}\n  </div>`}async function salvarEspaco(a,t,e){if(!DEMO&&!navigator.onLine)return toast("Alterar o mapa precisa de internet."),!1;try{const s=await api("salvarMapa",{mudancas:{[a]:Object.assign({Piso:a.slice(0,2),Desde:e},t)}});return S.data&&(S.data.mapa=s.mapa),S.ver++,await persist(),!0}catch(a){return toast(a.message),!1}}function historicoEspaco(a,t){const e=linhasEspaco(a.id,t);return e.length?`<div class="muted" style="font-size:12px;margin-top:2px">Histórico: ${e.map(a=>(a.Desde?MES_CURTO(a.Desde):"início")+" "+(a.IdLoja?(lojaById(a.IdLoja)||{}).NomeFantasia||"":a.Contrato?nomeContrato(a.Contrato):"Sugestao"===a.Rotulo?"sugestão":a.Rotulo||"vago")).map(esc).join(" → ")}</div>`:""}function alertasMapa(){const a=window.MAPA_PLANTA;if(!a)return"";const t=today().slice(0,7),e=mapaLinhas(),s=[],o=new Set,n=new Set;Object.keys(a).forEach(a=>espacosDoPiso(a).forEach(a=>{const i=resolverEspaco(a,e,t),r=vagoSeSaiu(i,t);i.loja&&o.add(i.loja.IdLoja),i.contrato&&n.add(i.contrato),r.era&&r.era.loja&&s.push([a.id,r.era.nome])}));const i=lojasAll().filter(a=>"Inativo"!==a["Situação"]&&!ehEventual(a)&&!o.has(a.IdLoja)&&!n.has(baseContrato(a.Contrato)));if(!s.length&&!i.length)return"";const r=S.ui.mapaAvisos;return`<div class="alert warn" style="display:grid;gap:6px"><div><b>${s.length?s.length+" espaço"+(s.length>1?"s":"")+" com loja inativa":""}${s.length&&i.length?" · ":""}${i.length?i.length+" loja"+(i.length>1?"s":"")+" ativa"+(i.length>1?"s":"")+" fora do mapa":""}</b>\n    <button class="linkbtn" data-act="mapaAvisos" style="margin-left:6px">${r?"esconder":"ver"}</button></div>\n    ${r?`${s.map(([a,t])=>`<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px"><span>${esc(a)}: ${esc(t)} (inativa)</span><button class="btn" style="min-height:32px;padding:4px 10px;font-size:12.5px" data-act="mapaTrocar" data-id="${esc(a)}">Trocar</button></div>`).join("")}\n    ${i.map(a=>`<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px"><span>${esc(a.NomeFantasia)} (LUC ${esc(a.Luc)})</span><button class="btn" style="min-height:32px;padding:4px 10px;font-size:12.5px" data-act="mapaPick" data-id="${esc(a.IdLoja)}">Colocar</button></div>`).join("")}`:""}</div>`}function premissaPadrao(){const a=ipca12(today().slice(0,7));return a?Math.round(10*a.v)/10:4}function crescimentoDe(a){const t=S.anal&&S.anal.proj||{},e=attrContrato(a);for(const s of["c:"+a,"seg:"+e.seg,"tipo:"+e.tipo,"geral"])if(null!=t[s])return{g:t[s],origem:s};return{g:premissaPadrao(),origem:"padrao"}}function projecao(a,t){const e=S.anal,s=a-1,o=e.comp&&e.comp.ate<daysIn(e.comp.mes)?addMonth(e.comp.mes,-1):(e.ultima||"").slice(0,7),n=[o,addMonth(o,-1)],i=new Set;n.forEach(a=>Object.entries((e.mensal||{})[a]||{}).forEach(([a,t])=>{t[0]>0&&i.add(a)}));const r=[],l=[];for(let a=1;a<=12;a++){let t=0;const o=(e.mensal||{})[s-1+"-"+pad(a)]||{};for(const a in o)t+=o[a][0]||0;l.push(t)}return i.forEach(a=>{if(t?a!==t:!passaFiltro(a))return;let n=0,i=0;const d=[];for(let t=1;t<=12;t++){const r=s+"-"+pad(t);if(r>o)break;const l=(((e.mensal||{})[r]||{})[a]||[0])[0],c=(((e.mensal||{})[s-1+"-"+pad(t)]||{})[a]||[0])[0];l>0&&d.push(l),l>0&&c>0&&(n+=l,i+=c)}const c=i?Math.max(-.5,Math.min(1,n/i-1)):0,p=d.length?d.reduce((a,t)=>a+t,0)/d.length:0,u=[];for(let t=1;t<=12;t++){const n=s+"-"+pad(t);n<=o&&(((e.mensal||{})[n]||{})[a]||[0])[0]>0&&u.push(t)}const m=u.length?u.reduce((a,t)=>a+l[t-1],0)/u.length:0,v=[],g=[];for(let t=1;t<=12;t++){const n=s+"-"+pad(t),i=(((e.mensal||{})[n]||{})[a]||[null])[0];if(n<=o&&null!=i){v.push(i),g.push(!1);continue}const r=(((e.mensal||{})[s-1+"-"+pad(t)]||{})[a]||[0])[0];v.push(r>0?r*(1+c):m>0&&l[t-1]>0?p*l[t-1]/m:p),g.push(!0)}const h=crescimentoDe(a),f=v.map(a=>a*(1+h.g/100));r.push({c:a,nome:nomeContrato(a),loja:lojaDoContrato(a),base:v,estimado:g,proj:f,g:h.g,origem:h.origem,tb:v.reduce((a,t)=>a+t,0),tp:f.reduce((a,t)=>a+t,0)})}),r.sort((a,t)=>t.tp-a.tp),{lojas:r,ultimoCompleto:o,y0:s}}function anoProjecao(){return S.ui.projAno||+today().slice(0,4)+(+today().slice(5,7)>=7?1:0)}function cardProjLoja(a){const t=S.anal;if(!t||!a||!Object.keys(t.mensal||{}).length)return"";const e=anoProjecao(),s=projecao(e,a),o=s.lojas[0];if(!o)return`<div class="gutter section"><div class="card" style="padding:12px 14px;display:grid;gap:4px"><b>Vendas projetadas ${e}</b><span class="muted" style="font-size:13px">Sem vendas no Com21 nos últimos 2 meses: a loja fica fora da projeção.</span></div></div>`;const n=o.proj.map((a,t)=>({key:String(t+1),label:MESES[t].slice(0,3),a:a,b:o.base[t]})),i=o.estimado.map((a,t)=>a?MESES[t].slice(0,3):"").filter(Boolean),r="padrao"===o.origem?"inflação (padrão)":"geral"===o.origem?"premissa geral":o.origem.startsWith("seg:")?"premissa do segmento":o.origem.startsWith("tipo:")?"premissa do tipo de loja":"definido para a loja";return`<div class="gutter section"><div class="card" style="padding:14px;display:grid;gap:8px">\n    <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>Vendas projetadas ${e}</b><span class="muted" style="font-size:12px">crescimento ${fmtPP(o.g)} · ${esc(r)}</span></div>\n    <div><div class="num" style="font-size:22px;font-weight:800">${money(o.tp)}</div><div style="font-size:13px">${deltaTag(variacao(o.tp,o.tb),"sobre "+s.y0)}</div></div>\n    <div class="muted" style="font-size:12.5px">${s.y0}: ${money(o.tb)}${i.length?" (realizado até "+esc(mesNome(s.ultimoCompleto).toLowerCase())+"; "+i.join(", ")+" estimados)":""} · média de ${moneyShort(o.tp/12)} por mês em ${e}</div>\n    <div class="chart" style="padding:0">${pairChart(n)}</div>\n    <div class="muted" style="font-size:12px"><span style="display:inline-block;width:10px;height:10px;background:var(--brand);border-radius:2px"></span> ${e} projetado &nbsp; <span style="display:inline-block;width:10px;height:10px;background:var(--line);border-radius:2px"></span> ${s.y0}</div>\n    ${isMaster()?`<button class="btn" data-act="premissaLoja" data-c="${esc(a)}">${ICON.edit}Alterar o crescimento da loja</button>`:""}\n  </div></div>`}async function savePremissas(){if(!DEMO&&!navigator.onLine)return void($("#pmErr").innerHTML='<div class="alert bad">Precisa de internet.</div>');const a=S.anal&&S.anal.proj||{},t={};let e="";if($$("[data-pm]").forEach(s=>{const o=s.value.trim().replace(",","."),n=s.dataset.pm;o&&!/^-?\d+(\.\d+)?$/.test(o)&&(e="Use apenas números (ex.: 5 ou -2,5).");const i=""===o?null:+o;(null==a[n]?null:a[n])!==i&&(t[n]=i)}),e)return void($("#pmErr").innerHTML=`<div class="alert bad">${esc(e)}</div>`);if(!Object.keys(t).length)return back();const s=$('[data-act="savePremissas"]');s.disabled=!0;try{const a=await api("salvarProjecao",{premissas:t});S.anal.proj=a.proj,KV.set("anal",{r:S.anal,at:S.analAt}),toast("Premissas salvas."),back()}catch(a){$("#pmErr").innerHTML=`<div class="alert bad">${esc(a.message)}</div>`,s.disabled=!1}}async function projExcel(a){try{await carregarXLSX();const t=window.XLSX,e=projecao(a),s=["Loja","Contrato","Tipo","Segmento","Crescimento %","Origem","Total "+e.y0,"Total "+a].concat(MESES.map(t=>t.slice(0,3)+"/"+a)),o=e.lojas.map(a=>{const t=attrContrato(a.c);return[a.nome,a.c,t.tipo,t.seg,a.g,a.origem,Math.round(100*a.tb)/100,Math.round(100*a.tp)/100].concat(a.proj.map(a=>Math.round(100*a)/100))}),n=t.utils.aoa_to_sheet([s].concat(o)),i=t.utils.book_new();t.utils.book_append_sheet(i,n,"Projeção "+a),t.writeFile(i,`Vendas projetadas ${a}.xlsx`)}catch(a){toast(a.message)}}VIEWS.resumo=()=>{S.anal||S.analBusy||S.analErr||loadAnal();const a=S.anal,t=`${topbar({title:"Painel",sub:"Resumo do shopping"})}\n  <main><div class="wrap"><div class="gutter" style="padding-top:14px">${painelAbas()}</div>`,e=mesesResumo();if(!a||!e.length)return{html:t+semCom21Html(a?"Ainda não há dados de vendas, fluxo ou faturamento. Importe os relatórios.":"Carregando…")+`</div></main>${navbar("painel")}`};let s=S.ui.rMes||(a.ultima?a.ultima.slice(0,7):e[e.length-1]);e.includes(s)||(s=e[e.length-1]);const o=new Set(Object.keys((a.mensal||{})[s]||{}).concat(Object.keys((a.fat||{})[s]||{}))),n=new Set,i=new Set,r=[];o.forEach(a=>{const t=attrContrato(a);n.add(t.tipo),i.add(t.seg),r.push([a,t.nome])}),r.sort((a,t)=>a[1].localeCompare(t[1],"pt-BR"));const l=(a,t,e,s)=>`<label class="field" style="gap:4px;margin:0;min-width:0"><span style="font-size:12px;font-weight:700;color:var(--muted)">${t}</span><select class="input" id="${a}" style="min-height:42px;font-size:14px;padding:6px 10px"><option value="">Todos</option>${s.map(([a,t])=>`<option value="${esc(a)}" ${a===e?"selected":""}>${esc(t)}</option>`).join("")}</select></label>`,d=resumoMes(s),c=filtroAtivo(),p=d.parcial?` (1 a ${d.ate})`:"",u=MES_CURTO(addMonth(s,-12)),m=(a,t,e,s,o)=>`<div class="kpi${o?" wide":""}"><span class="l">${sinal(s)}${a}</span><span class="v num">${t}</span>${e}</div>`,v=d.ab,g=null==d.real?null==d.cresc?null:d.cresc>=0:v.vendas?d.real>=v.vendas.v:d.real>=0,h=null==d.fluxoCresc?null:v.fluxo?d.fluxoCresc>=v.fluxo.v:d.fluxoCresc>=0,f=null==d.fatCresc?null:d.ipca?d.fatCresc>=d.ipca.v:d.fatCresc>=0,$=null==d.inad?null:v.inad?d.inad<=v.inad.v:d.inad<=5,b=null==d.ocup?null:v.ocup?d.ocup>=v.ocup.v:d.ocup>=95,y=null==d.cto?null:d.cto<=(a.ctoLimite||12),j=`<div class="kpis">\n    ${m("Vendas"+p,d.temVendas?moneyShort(d.vendas):"—",`${deltaTag(d.cresc,"vs. "+u)}${null!=d.real?`<span class="d ${d.real>=0?"up":"down"}">${pctTxt(d.real)} acima da inflação</span>`:""}`,g)}\n    ${m("Visitantes"+(d.fluxoParcial?` (1 a ${d.ateF})`:""),null==d.fluxo?"—":int(d.fluxo),`${deltaTag(d.fluxoCresc,"vs. "+u)}${null!=d.fluxoSemana?`<span class="d muted">${pctTxt(d.fluxoSemana)} nos mesmos dias da semana</span>`:""}${c?'<span class="d muted">shopping todo</span>':""}`,h)}\n    ${m("Aluguel e encargos",d.temFat?moneyShort(d.fat):"—",`${deltaTag(d.fatCresc,"vs. "+u)}<span class="d muted">faturado no mês</span>`,f)}\n    ${m("Inadimplência",fmtPP(d.inad),`<span class="d muted">${v.inad?"Abrasce "+fmtPP(v.inad.v):"das cobranças vencidas"}</span>`,$)}\n    ${m("Ocupação",null==d.ocup?"—":fmtPP(d.ocup),`<span class="d muted">${c?"shopping todo":a.ablTotal?v.ocup?"Abrasce "+fmtPP(v.ocup.v):"da ABL total":isMaster()?"defina a ABL total em Limites":"ABL total não definida"}</span>`,b)}\n    ${m("Custo de ocupação",fmtPP(d.cto),`<span class="d muted">${d.parcial?"aparece com o mês de vendas fechado":"boleto ÷ vendas · limite "+fmtPP(a.ctoLimite||12)}</span>`,y)}\n  </div>`,x=(a,t,e,s,o)=>{if(null==t&&null==e)return"";const n=Math.max(Math.abs(t||0),Math.abs(e?e.v:0),1),i=null!=t&&e?o?t<=e.v:t>=e.v:null,r=a=>(Math.abs(a)/n*100).toFixed(0)+"%",l=a=>"pp"===s?fmtPP(a):pctTxt(a);return`<div class="cmp"><div class="cmp-t">${a}</div>\n      <div class="cmp-r"><span>${c?"Seleção":"Shopping"}</span><span class="cmp-b"><i class="${null==i?"":i?"ok":"bad"}" style="width:${null==t?0:r(t)}"></i></span><b class="num">${null==t?"—":l(t)}</b></div>\n      <div class="cmp-r"><span>Abrasce</span><span class="cmp-b"><i class="ref" style="width:${e?r(e.v):0}"></i></span><b class="num">${e?l(e.v):"—"}</b></div>\n      ${e?`<div class="muted" style="font-size:11.5px">Abrasce de ${MES_CURTO(e.mes)}</div>`:""}</div>`},L=[x("Vendas, crescimento real sobre o ano anterior",d.real,v.vendas),c?"":x("Visitantes, crescimento sobre o ano anterior",d.fluxoCresc,v.fluxo),c?"":x("Ocupação",d.ocup,v.ocup,"pp"),x("Inadimplência",d.inad,v.inad,"pp",!0)].join(""),C=[];c||null==d.fluxo||C.push(["Visitantes",int(d.fluxo),d.fluxoParcial?`dias 1 a ${d.ateF}`:"no mês",100]),d.temVendas&&C.push(["Vendas das lojas",moneyShort(d.vendas),d.porVisit?money(d.porVisit)+" por visitante":d.m2?money(d.m2)+" por m²":"",86]),d.temFat&&C.push(["Faturado pelo shopping",moneyShort(d.fat),d.temVendas&&!d.parcial&&!c&&d.vendas?fmtPP(d.fat/d.vendas*100)+" das vendas (tudo que foi cobrado)":"",72]),d.temFat&&C.push(["Recebido até hoje",moneyShort(d.receb),d.fat?fmtPP(d.receb/d.fat*100)+" do faturado":"",58]);const w=C.map(([a,t,e,s])=>`<div class="fun" style="width:${s}%"><span>${a}</span><b class="num">${t}</b><small>${esc(e)}</small></div>`).join(""),M=com21Mes(s),E=Object.keys(M.cur).filter(a=>passaFiltro(a)&&M.cur[a]>0).map(a=>({c:a,nome:nomeContrato(a),v:M.cur[a],cr:(M.ly[a]||0)>=5e3?variacao(M.cur[a],M.ly[a]):null,loja:lojaDoContrato(a)})),k=E.slice().sort((a,t)=>t.v-a.v).slice(0,5),A=E.filter(a=>null!=a.cr).sort((a,t)=>t.cr-a.cr),I=(a.fat||{})[s]||{},O=Object.keys(I).filter(a=>passaFiltro(a)&&I[a][0]-I[a][1]>1).map(a=>({c:a,nome:nomeContrato(a),v:I[a][0]-I[a][1],loja:lojaDoContrato(a)})).sort((a,t)=>t.v-a.v).slice(0,5),P=(a,t,e)=>t.length?`<div class="section"><h3 class="h2 gutter">${a}</h3><div class="list">${t.map(a=>`<button class="row" style="grid-template-columns:1fr auto" ${(a=>a.loja?`data-loja="${esc(a.loja.IdLoja)}" data-lojames="${s}"`:"")(a)}><div><div class="t">${esc(a.nome)}</div></div><div class="v num">${e(a)}</div></button>`).join("")}</div></div>`:"",N=d.ipca;return{html:t+`\n    <div class="gutter section" style="display:grid;gap:12px">\n      <div class="month-nav">\n        <button class="cal-nav" data-act="rMes" data-mes="${addMonth(s,-1)}" ${s<=e[0]?"disabled":""} aria-label="Mês anterior">${ICON.left}</button>\n        <strong>${esc(mesNome(s))}</strong>\n        <button class="cal-nav" data-act="rMes" data-mes="${addMonth(s,1)}" ${s>=e[e.length-1]?"disabled":""} aria-label="Próximo mês">${ICON.right}</button>\n      </div>\n      <div class="filtros3">${l("rTipo","Tipo de loja",S.ui.rTipo||"",Array.from(n).sort().map(a=>[a,a]))}${l("rSeg","Segmento",S.ui.rSeg||"",Array.from(i).sort().map(a=>[a,a]))}${l("rLoja","Loja",S.ui.rLoja||"",r)}</div>\n      ${c?`<button class="btn" data-act="rLimpar" style="justify-self:start;min-height:36px;padding:6px 12px;font-size:13px">${ICON.x}Limpar filtros</button>`:""}\n      ${j}\n      <div class="muted" style="font-size:12px">${N?`IPCA de ${MES_CURTO(N.mes)}: ${fmtPP(N.mesV)} · 12 meses: ${fmtPP(N.v)}. `:"IPCA ainda não carregado: toque em Atualizar. "}${d.parcial?"Vendas do mês até o dia "+d.ate+", comparadas com os mesmos dias do ano anterior. ":""}Bolinha verde: melhor que a Abrasce (ou que a inflação, no faturamento). Faturamento considera só cobranças emitidas ou baixadas.${S.analAt?" Atualizado em "+new Date(S.analAt).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})+".":""}</div>\n      ${fontesHtml()}\n      <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:10px" class="no-print"><button class="btn" data-act="resumoAtualizar" ${S.resumoMsg||S.analBusy?"disabled":""}>${ICON.sync}${S.resumoMsg||(S.analBusy?"Atualizando…":"Atualizar informações")}</button><button class="btn" data-act="imprimir">${ICON.hist}Salvar em PDF</button></div>\n    </div>\n    <div class="gutter section"><h3 class="h2">Crescimento sobre ${esc(mesNome(addMonth(s,-12)).toLowerCase())}</h3>\n      <div class="kpis">\n        ${[["Ano -1","vendas totais, todas as lojas",d.cresc,d.real,""],["SSS","vendas, mesmas lojas e mesmos dias",d.sss,d.sssReal,d.sssN+" lojas"],["SSR",(d.aluguelParcial?"só aluguel mínimo (percentual ainda não faturado)":"aluguel mínimo + percentual")+", mesmas lojas",d.ssr,d.ssrReal,d.ssrN+" lojas"],["SAR",(d.aluguelParcial?"só aluguel mínimo":"aluguel mínimo + percentual")+", mesma área (LUC)",d.sar,d.sarReal,d.sarN+" espaços"]].map(([a,t,e,s,o])=>`<div class="kpi"><span class="l">${sinal(null==e?null:(null==s?e:s)>=0)}${a}</span><span class="v num">${pctTxt(e)}</span><span class="d ${null==s?"muted":s>=0?"up":"down"}">${null==e?"sem dados no mês":null==s?"real: sem IPCA":"real "+pctTxt(s)}</span><span class="d muted">${t}${o?" · "+o:""}</span></div>`).join("")}\n      </div>\n      <div class="muted" style="font-size:12px;margin-top:6px">Real = descontada a inflação (IPCA 12 meses). SSS compara só os dias em que a loja operava nos dois anos: quem abriu ou fechou no meio do mês entra com os mesmos dias.</div></div>\n    ${d.temFat?`<div class="gutter section"><h3 class="h2">Inadimplência por tipo</h3><div class="list" style="border-radius:12px">\n      ${[["Empreendedores","aluguel e afins"],["Condomínio","encargos, água, energia"],["Fundo de promoção",""]].map(([a,t],e)=>{const s=d.inadTipo[e];return`<div class="row" style="grid-template-columns:1fr auto"><div><div class="t">${a}</div><div class="s">${s.venc?moneyShort(s.aberto)+" em aberto de "+moneyShort(s.venc)+" vencidos":"nada vencido ainda"}${t?" · "+t:""}</div></div><div class="v num"><span class="status ${null==s.pct?"":s.pct>(v.inad&&v.inad.v||5)?"st-no":"st-ok"}">${fmtPP(s.pct)}</span></div></div>`}).join("")}\n      </div><div class="muted" style="font-size:12px;margin-top:6px">Só cobranças emitidas ou baixadas e já vencidas na data do relatório importado.${d.aVencer?" A vencer: "+moneyShort(d.aVencer)+".":""}</div></div>`:""}\n    ${L?`<div class="gutter section"><h3 class="h2">Shopping × mercado</h3><div class="card" style="padding:14px;display:grid;gap:14px">${L}</div>\n      ${Object.values(a.ind||{}).some(a=>null!=a.AbrasceVendas||null!=a.AbrasceOcupacao)?"":`<div class="muted" style="font-size:12.5px;margin-top:6px">Sem números da Abrasce ainda.${isMaster()?" Cadastre em Conta > Indicadores da Abrasce.":""}</div>`}</div>`:""}\n    ${w?`<div class="gutter section"><h3 class="h2">Do visitante ao caixa</h3><div class="card" style="padding:14px;display:grid;gap:8px;justify-items:center">${w}</div></div>`:""}\n    ${P("Maiores vendas",k,a=>moneyShort(a.v))}\n    ${P("Maiores altas e quedas",A.slice(0,3).concat(A.slice(-3).reverse().filter(a=>a.cr<0&&!A.slice(0,3).includes(a))),a=>`<span class="${a.cr>=0?"up":"down"}">${pctTxt(a.cr)}</span>`)}\n    ${P("Maiores valores em aberto no mês",O,a=>moneyShort(a.v))}\n  </div></main>\n  ${navbar("painel")}`}},VIEWS.abrasce=()=>{if(!isMaster())return VIEWS.painel();S.anal||S.analBusy||loadAnal();const a=S.anal&&S.anal.ind||{},t=S.ui.abMes||addMonth(today().slice(0,7),-1),e=a[t]||{},s=[["AbrasceVendas","Vendas: crescimento sobre o ano anterior (%)"],["AbrasceVendasM2","Vendas por m²: crescimento (%)"],["AbrasceFluxo","Visitantes: crescimento (%)"],["AbrasceOcupacao","Taxa de ocupação (%)"],["AbrasceInadimplencia","Inadimplência (%)"]],o=[];for(let a=0;a<18;a++){const t=addMonth(today().slice(0,7),-a);o.push(t)}const n=Object.keys(a).filter(t=>s.some(([e])=>null!=a[t][e])).sort().reverse();return{html:`${topbar({title:"Indicadores da Abrasce",backBtn:!0})}\n  <main class="form-main"><div class="wrap gutter" style="display:grid;gap:14px;padding-top:14px">\n    <div class="muted" style="font-size:13.5px">Digite os números divulgados pela Abrasce para comparar com o shopping no Resumo. Deixe em branco o que não foi divulgado. Os números valem até você cadastrar um mês mais novo. O IPCA vem sozinho do Banco Central.</div>\n    <div class="field"><label for="abMes">Mês</label><select class="input" id="abMes">${o.map(a=>`<option value="${a}" ${a===t?"selected":""}>${esc(mesNome(a))}</option>`).join("")}</select></div>\n    ${s.map(([a,t])=>`<div class="field"><label for="ab_${a}">${t}</label><input class="input num" id="ab_${a}" data-ab="${a}" inputmode="decimal" placeholder="ex.: 2,6" value="${null==e[a]?"":String(e[a]).replace(".",",")}"></div>`).join("")}\n    <div class="field"><label for="abFonte">Fonte (opcional)</label><input class="input" id="abFonte" placeholder="Abrasce, relatório do 3º trimestre" value="${esc(e.fonte||"")}"></div>\n    <div id="abErr"></div>\n    ${n.length?`<div class="section"><h3 class="h2">Já cadastrados</h3><div class="list" style="border-radius:12px">${n.map(t=>`<div class="row" style="grid-template-columns:1fr"><div><div class="t">${esc(mesNome(t))}</div><div class="s">${s.filter(([e])=>null!=a[t][e]).map(([e,s])=>s.split(":")[0].replace(" (%)","")+" "+fmtPP(a[t][e])).join(" · ")}</div></div></div>`).join("")}</div></div>`:""}\n  </div></main>\n  <div class="formbar"><button class="btn" data-act="back">Cancelar</button><button class="btn primary" data-act="saveAbrasce">${ICON.check}Salvar</button></div>`,form:!0}},VIEWS.mapaPick=a=>{const t=lojaById(a.id),e=window.MAPA_PLANTA||{};if(!t||!isMaster())return{html:topbar({title:"Mapa",backBtn:!0})+'<div class="empty">Loja não encontrada.</div>'};const s=today().slice(0,7),o=mapaLinhas(),n=String(t.Piso||"").toUpperCase(),i=Object.keys(e).sort((a,t)=>a===n?-1:t===n?1:a.localeCompare(t));return{html:`${topbar({title:"Colocar no mapa",sub:t.NomeFantasia,backBtn:!0})}\n  <main><div class="wrap">\n    <div class="gutter section muted" style="font-size:13.5px">Escolha o espaço. A loja passa a aparecer nele a partir de ${esc(mesNome(s))}; os meses anteriores continuam com quem estava lá.</div>\n    ${i.map(a=>`<div class="group-h"><span>${a}</span></div><div class="list">${espacosDoPiso(a).map(a=>{const t=resolverEspaco(a,o,s),e=t.vazio||t.semLoja||t.loja&&"Inativo"===t.loja["Situação"];return`<button class="row" style="grid-template-columns:1fr auto" data-act="pickEspaco" data-id="${a.id}"><div><div class="t">${esc(a.id)} · ${esc(e?"Vago"+(t.loja||t.contrato?" (era "+t.nome+")":""):t.nome)}</div></div><div class="v">${e?'<span class="status st-ok">Livre</span>':""}</div></button>`}).join("")}</div>`).join("")}\n  </div></main>`}},VIEWS.projecao=()=>{S.anal||S.analBusy||S.analErr||loadAnal();const a=S.anal,t=anoProjecao(),e=`${topbar({title:"Painel",sub:"Vendas projetadas "+t})}\n  <main><div class="wrap"><div class="gutter" style="padding-top:14px">${painelAbas()}</div>`;if(!a||!Object.keys(a.mensal||{}).length)return{html:e+semCom21Html("Sem vendas do Com21 para projetar.")+`</div></main>${navbar("painel")}`};const s=projecao(t),o=s.lojas.reduce((a,t)=>a+t.tb,0),n=s.lojas.reduce((a,t)=>a+t.tp,0),i=[];for(let a=1;a<=12;a++)s.y0+"-"+pad(a)>s.ultimoCompleto&&i.push(MESES[a-1].slice(0,3));const r=[];for(let a=1;a<=12;a++)r.push({key:String(a),label:MESES[a-1].slice(0,3),a:s.lojas.reduce((t,e)=>t+e.proj[a-1],0),b:s.lojas.reduce((t,e)=>t+e.base[a-1],0)});const l=a.proj||{},d=new Set,c=new Set,p=[];Object.keys(a.contratos).forEach(a=>{const t=attrContrato(a);d.add(t.tipo),c.add(t.seg)}),s.lojas.forEach(a=>p.push([a.c,a.nome]));const u=(a,t,e,s)=>`<label class="field" style="gap:4px;margin:0;min-width:0"><span style="font-size:12px;font-weight:700;color:var(--muted)">${t}</span><select class="input" id="${a}" style="min-height:42px;font-size:14px;padding:6px 10px"><option value="">Todos</option>${s.map(([a,t])=>`<option value="${esc(a)}" ${a===e?"selected":""}>${esc(t)}</option>`).join("")}</select></label>`,m=S.ui.anMais||{};return{html:e+`\n    <div class="gutter section" style="display:grid;gap:12px">\n      <div class="month-nav"><button class="cal-nav" data-act="projAno" data-ano="${t-1}" aria-label="Ano anterior">${ICON.left}</button><strong>Projeção ${t}</strong><button class="cal-nav" data-act="projAno" data-ano="${t+1}" ${t>=+today().slice(0,4)+1?"disabled":""} aria-label="Próximo ano">${ICON.right}</button></div>\n      <div class="filtros3">${u("rTipo","Tipo de loja",S.ui.rTipo||"",Array.from(d).sort().map(a=>[a,a]))}${u("rSeg","Segmento",S.ui.rSeg||"",Array.from(c).sort().map(a=>[a,a]))}${u("rLoja","Loja",S.ui.rLoja||"",p.sort((a,t)=>a[1].localeCompare(t[1],"pt-BR")))}</div>\n      <div class="kpis">\n        <div class="kpi wide"><span class="l">Vendas projetadas ${t}</span><span class="v num">${money(n)}</span>${deltaTag(variacao(n,o),"sobre "+s.y0)}</div>\n        <div class="kpi"><span class="l">Base ${s.y0}</span><span class="v num">${moneyShort(o)}</span><span class="d muted">${i.length?i.join(", ")+" estimados":"realizado"}</span></div>\n        <div class="kpi"><span class="l">Lojas na projeção</span><span class="v num">${s.lojas.length}</span><span class="d muted">com venda nos últimos 2 meses</span></div>\n      </div>\n      <div class="muted" style="font-size:12.5px">Como é calculado: para cada loja, as vendas de ${s.y0} no Com21 (realizado até ${esc(mesNome(s.ultimoCompleto).toLowerCase())}); os meses que faltam usam o mesmo mês de ${s.y0-1} corrigido pelo crescimento da loja em ${s.y0}. Sobre essa base entra o crescimento previsto: o da loja, se o master definiu; senão o do segmento, o do tipo de loja ou o geral (${null!=l.geral?fmtPP(l.geral):"padrão: IPCA de 12 meses, "+fmtPP(premissaPadrao())}).</div>\n      ${isMaster()?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn" data-act="premissas">${ICON.edit}Premissas</button><button class="btn" data-act="projExcel" data-ano="${t}">${ICON.sync}Baixar Excel</button></div>`:""}\n    </div>\n    <div class="gutter section"><h3 class="h2">Por mês</h3>\n      <div class="card chart"><div class="tip num" id="tipPar"><span style="display:inline-block;width:10px;height:10px;background:var(--brand);border-radius:2px"></span> ${t} projetado &nbsp; <span style="display:inline-block;width:10px;height:10px;background:var(--line);border-radius:2px"></span> ${s.y0}. Toque num mês.</div>${pairChart(r)}</div></div>\n    <div class="section"><h3 class="h2 gutter">Por loja <span>${s.lojas.length}</span></h3>\n      <div class="list">${s.lojas.slice(0,m.proj?999:15).map(a=>{return`<${isMaster()?`button data-act="premissaLoja" data-c="${esc(a.c)}"`:"div"} class="row" style="grid-template-columns:1fr auto"><div><div class="t">${esc(a.nome)}</div><div class="s">${s.y0}: ${moneyShort(a.tb)} · ${fmtPP(a.g).replace(/^(?!-)/,"+")} (${t=a.origem,"padrao"===t?"inflação (padrão)":"geral"===t?"premissa geral":t.startsWith("seg:")?"segmento":t.startsWith("tipo:")?"tipo de loja":"definido para a loja"})</div></div><div class="v num">${moneyShort(a.tp)}</div></${isMaster()?"button":"div"}>`;var t}).join("")}\n      ${s.lojas.length>15?`<button class="more" data-act="anMais" data-k="proj">${m.proj?"Mostrar menos":"Ver todas as "+s.lojas.length+" lojas"}</button>`:""}</div></div>\n  </div></main>\n  ${navbar("painel")}`,mount(){$$('[data-bar="par"]').forEach(a=>a.addEventListener("click",()=>{$$('[data-bar="par"]').forEach(t=>t.setAttribute("opacity",t===a?"1":".55")),$("#tipPar").textContent=`${MESES[+a.dataset.key-1]}: ${money(+a.dataset.value)} em ${t} · ${money(+a.dataset.extra)} em ${s.y0} (${pctTxt(variacao(+a.dataset.value,+a.dataset.extra))})`}))}}},VIEWS.premissas=a=>{if(!isMaster())return VIEWS.painel();const t=S.anal&&S.anal.proj||{},e=new Set,s=new Set;Object.keys(S.anal&&S.anal.contratos||{}).forEach(a=>{const t=attrContrato(a);e.add(t.seg),s.add(t.tipo)});const o=(a,e,s)=>`<div class="field" style="margin:0"><label for="pm_${esc(a)}" style="font-size:13.5px">${esc(e)}</label><input class="input num" id="pm_${esc(a)}" data-pm="${esc(a)}" inputmode="decimal" placeholder="${esc(s)}" value="${null==t[a]?"":String(t[a]).replace(".",",")}"></div>`,n=Object.keys(t).filter(a=>a.startsWith("c:")),i=a&&a.c?"c:"+a.c:"";return{html:`${topbar({title:i?"Crescimento da loja":"Premissas da projeção",backBtn:!0})}\n  <main class="form-main"><div class="wrap gutter" style="display:grid;gap:14px;padding-top:14px">\n    <div class="muted" style="font-size:13.5px">Crescimento previsto das vendas sobre o ano anterior, em %. Vale o mais específico: loja, depois segmento, depois tipo de loja, depois o geral. Em branco = usa o próximo nível.</div>\n    ${i?o(i,nomeContrato(a.c),"em branco: usa "+(crescimentoDe(a.c).origem===i?"o padrão":fmtPP(crescimentoDe(a.c).g))):`\n    ${o("geral","Geral (todas as lojas)","padrão: IPCA 12 meses, "+fmtPP(premissaPadrao()))}\n    <h3 class="h2" style="margin:6px 0 0">Por tipo de loja</h3>${Array.from(s).sort().map(a=>o("tipo:"+a,a,"usa o geral")).join("")}\n    <h3 class="h2" style="margin:6px 0 0">Por segmento</h3>${Array.from(e).sort().map(a=>o("seg:"+a,a,"usa o tipo ou o geral")).join("")}\n    ${n.length?`<h3 class="h2" style="margin:6px 0 0">Definidos por loja</h3>${n.map(a=>o(a,nomeContrato(a.slice(2)),"")).join("")}`:""}\n    <div class="muted" style="font-size:12.5px">Para uma loja específica, toque nela na lista da projeção.</div>`}\n    <div id="pmErr"></div>\n  </div></main>\n  <div class="formbar"><button class="btn" data-act="back">Cancelar</button><button class="btn primary" data-act="savePremissas">${ICON.check}Salvar</button></div>`,form:!0}};const addDays=(a,t)=>{const e=new Date(+a.slice(0,4),+a.slice(5,7)-1,+a.slice(8,10)+t);return ymdOf(e)},diasDesde=a=>a?Math.round((new Date(today()+"T12:00:00")-new Date(a.slice(0,10)+"T12:00:00"))/864e5):null;function fontesHtml(){const a=S.anal&&S.anal.fontes||{},t=S.anal&&S.anal.avisoDias||10,e=[["Vendas (Com21)",a.com21],["Fluxo",a.fluxo],["Faturamento importado",a.fatImport]],s=e.map(([a,t])=>`${a}${a.startsWith("Fat")?" em ":" até "}<b>${t?dBR(String(t).slice(0,10)):"sem dados"}</b>`).join(" · "),o=e.filter(([,a])=>a&&diasDesde(String(a))>t).map(([a,t])=>`${a.replace(" importado","")} (${diasDesde(String(t))} dias)`);return`<div class="muted" style="font-size:12px">Dados: ${s}.</div>${isMaster()&&o.length?`<div class="alert warn no-print" style="font-size:13px">Sem importação há mais de ${t} dias: ${esc(o.join(", "))}. Importe os relatórios para os sócios verem números atuais.</div>`:""}`}function sugerePerc(a){const t=S.anal,e=[];if(Object.keys(t.fat||{}).forEach(s=>{const o=t.fat[s][a],n=(((t.mensal||{})[s]||{})[a]||[0])[0];o&&o[7]>0&&o[6]>0&&n>0&&!(t.comp&&t.comp.mes===s&&t.comp.ate<daysIn(s))&&e.push((o[6]+o[7])/n*100)}),!e.length)return null;e.sort((a,t)=>a-t);const s=e[Math.floor(e.length/2)],o=Math.round(2*s)/2;return o>=1&&o<=30?o:null}function alugueisMes(a){const t=S.anal,e=com21Mes(a),s=(t.fat||{})[a]||{},o=t.perc||{},n=[];return Object.keys(s).forEach(i=>{if(!passaFiltro(i))return;const r=s[i],l=r[6]||0,d=r[7]||0,c=r[3]||0,p=r[4]||0,u=r[0]||0,m=Math.max(0,Math.round(100*(u-l-d-c-p))/100);if(!(u>0))return;const v=e.cur[i]>0?e.cur[i]:null,g=o[i]>0?+o[i]:null,h=g&&l>0?l/(g/100):null,f={},$=((t.enc||{})[a]||{})[i]||{};Object.keys($).forEach(a=>{const e=(t.encargos||[])[a];e&&(f[e.nome]=$[a])}),n.push({c:i,nome:nomeContrato(i),loja:lojaDoContrato(i),v:v,min:l,perc:d,cond:c,fpp:p,outros:m,boleto:u,pct:g,pe:h,enc:f,cto:v&&!e.parcial?u/v*100:null,ating:h&&v&&!e.parcial?v/h*100:null})}),{linhas:n,parcial:e.parcial,ate:e.ate}}function encargosDoMes(a){const t=S.anal||{},e={};return Object.values((t.enc||{})[a]||{}).forEach(a=>Object.keys(a).forEach(t=>{e[t]=(e[t]||0)+a[t]})),Object.keys(e).map(a=>Object.assign({total:e[a]},(t.encargos||[])[a])).filter(a=>a.nome).sort((a,t)=>t.total-a.total)}const encSel=()=>S.ui.encSel||[],somaEnc=a=>encSel().reduce((t,e)=>t+((a.enc||{})[e]||0),0);async function alugExcel(a){try{await carregarXLSX();const t=window.XLSX,e=alugueisMes(a),s=a=>null==a?"":Math.round(100*a)/100,o=["Loja","Contrato","Tipo","Segmento","Vendas (Com21)","Aluguel mínimo","Aluguel percentual","Condomínio","Fundo de promoção","Outras cobranças","Boleto inteiro","CTO % (boleto ÷ vendas)","% do contrato","Ponto de equilíbrio","% do ponto atingido","Situação","Diferença para o ponto (R$)","Diferença para o ponto (%)"],n=e.linhas.sort((a,t)=>a.nome.localeCompare(t.nome,"pt-BR")).map(a=>{const t=attrContrato(a.c);return[a.nome,a.c,t.tipo,t.seg,s(a.v),s(a.min),s(a.perc),s(a.cond),s(a.fpp),s(a.outros),s(a.boleto),s(a.cto),null==a.pct?"":a.pct,s(a.pe),s(a.ating),null==a.ating?"":a.ating>=100?"Passou o ponto":"Faltou para o ponto",null==a.ating?"":s(a.v-a.pe),null==a.ating?"":s(a.ating-100)]}),i=t.utils.book_new();t.utils.book_append_sheet(i,t.utils.aoa_to_sheet([o].concat(n)),mesNome(a));const r=encargosDoMes(a).map(a=>a.nome);r.length&&t.utils.book_append_sheet(i,t.utils.aoa_to_sheet([["Loja","Contrato"].concat(r,["Boleto inteiro"])].concat(e.linhas.map(a=>[a.nome,a.c].concat(r.map(t=>s((a.enc||{})[t]||0)),[s(a.boleto)])))),"Por encargo"),t.writeFile(i,`Alugueis ${mesNome(a).replace("ç","c")}.xlsx`)}catch(a){toast(a.message)}}async function savePercentuais(){if(!DEMO&&!navigator.onLine)return void($("#pcErr").innerHTML='<div class="alert bad">Precisa de internet.</div>');const a=S.anal&&S.anal.perc||{},t={};let e="";if($$("[data-pc]").forEach(s=>{const o=s.value.trim().replace("%","").replace(",","."),n=s.dataset.pc;!o||/^\d+(\.\d+)?$/.test(o)&&+o>0&&!(+o>50)||(e="O % deve ser um número entre 0 e 50 (ex.: 6 ou 7,5).");const i=""===o?null:+o;(null==a[n]?null:+a[n])!==i&&(t[n]=i)}),e)return void($("#pcErr").innerHTML=`<div class="alert bad">${esc(e)}</div>`);if(!Object.keys(t).length)return back();const s=$('[data-act="savePerc"]');s.disabled=!0;try{const a=await api("salvarPercentuais",{valores:t});S.anal.perc=a.perc,KV.set("anal",{r:S.anal,at:S.analAt}),toast("Percentuais salvos."),back()}catch(a){$("#pcErr").innerHTML=`<div class="alert bad">${esc(a.message)}</div>`,s.disabled=!1}}function ferramentasPlanta(a){const t=S.ui.mapaTool||"",e=espacosDoPiso(a,!0).filter(a=>a.retirado);return`<div class="seg" style="font-size:13px">${[["","Escolher loja"],["draw","Desenhar"],["move","Mover / tamanho"]].map(([a,e])=>`<button data-act="mapaTool" data-t="${a}" aria-pressed="${t===a}">${e}</button>`).join("")}</div>\n    ${e.length?`<details class="card" style="padding:10px 14px"><summary style="font-weight:700;cursor:pointer">Espaços retirados do ${esc(a)} (${e.length})</summary>\n      <div style="display:grid;gap:6px;margin-top:8px">${e.map(a=>{const t=resolverEspaco(a);return`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px"><span>${esc(a.id)} · ${esc(t.nome)}${a.extra?' <span class="muted">(desenhado)</span>':""}</span><button class="btn" style="min-height:34px;padding:4px 12px" data-act="mapaDevolver" data-id="${esc(a.id)}">Devolver</button></div>`}).join("")}</div></details>`:""}`}function pontoSvg(a,t){const e=a.createSVGPoint();return e.x=t.clientX,e.y=t.clientY,e.matrixTransform(a.getScreenCTM().inverse())}function ladoQuiosque(a){const t=(window.MAPA_PLANTA||{})[a];return Math.round(Math.max(18,.035*Math.min(t.vb[2],t.vb[3])))}function ligarEditorPlanta(){const a=$("svg.planta");if(!a)return;const t=a.dataset.piso,e=S.ui.mapaTool;let s=null;a.addEventListener("pointerdown",t=>{if(t.button>0)return;const o=pontoSvg(a,t);if("draw"===e){const t=document.createElementNS("http://www.w3.org/2000/svg","rect");t.setAttribute("class","hm-rasc"),a.appendChild(t),s={p0:o,r:t}}else{if("move"!==e)return;{const e=t.target.closest("[data-alca]"),n=t.target.closest("[data-esp][data-extra]"),i=e?e.dataset.alca:n?n.dataset.esp:null;if(!i)return;const r=(S.data&&S.data.mapaExtra||[]).find(a=>a.id===i);if(!r)return;s={p0:o,id:i,modo:e?"tam":"mover",orig:{x:r.x,y:r.y,w:r.w||r.lado,h:r.h||r.lado},path:a.querySelector(`[data-esp="${i}"] path`),alca:a.querySelector(`[data-alca="${i}"]`)}}}a.setPointerCapture(t.pointerId),t.preventDefault()}),a.addEventListener("pointermove",t=>{if(!s)return;const o=pontoSvg(a,t);if("draw"===e){const a=Math.min(s.p0.x,o.x),t=Math.min(s.p0.y,o.y);s.r.setAttribute("x",a),s.r.setAttribute("y",t),s.r.setAttribute("width",Math.abs(o.x-s.p0.x)),s.r.setAttribute("height",Math.abs(o.y-s.p0.y)),s.fim=o}else{const a=s.orig,t=o.x-s.p0.x,e=o.y-s.p0.y,n="mover"===s.modo?{x:a.x+t,y:a.y+e,w:a.w,h:a.h}:(()=>{const s=Math.max(10,a.w+t),o=Math.max(10,a.h+e);return{x:a.x-a.w/2+s/2,y:a.y-a.h/2+o/2,w:s,h:o}})();s.novo=n,s.moveu=s.moveu||Math.abs(t)+Math.abs(e)>2,s.path&&s.path.setAttribute("d",`M${n.x-n.w/2} ${n.y-n.h/2}h${n.w}v${n.h}h${-n.w}z`),s.alca&&(s.alca.setAttribute("cx",n.x+n.w/2),s.alca.setAttribute("cy",n.y+n.h/2))}});a.addEventListener("pointerup",async a=>{if(!s)return;const o=s;if(s=null,"draw"===e){o.r.remove();const a=o.fim||o.p0,e=Math.abs(a.x-o.p0.x),s=Math.abs(a.y-o.p0.y);if(e<8&&s<8){const a=ladoQuiosque(t);return criarEspaco(t,o.p0.x,o.p0.y,a,a)}return e<10||s<10?toast("Espaço muito fino: arraste um pouco mais."):criarEspaco(t,Math.min(o.p0.x,a.x)+e/2,Math.min(o.p0.y,a.y)+s/2,e,s)}if(!o.moveu||!o.novo)return;const n=o.novo;try{const a=await api("moverEspacoExtra",{espaco:{id:o.id,x:Math.round(n.x),y:Math.round(n.y),w:Math.round(n.w),h:Math.round(n.h)}});S.data.mapaExtra=a.mapaExtra,S.ver++,persist()}catch(a){toast(a.message)}refresh()}),a.addEventListener("pointercancel",()=>{s&&s.r&&s.r.remove(),s=null,refresh()})}async function criarEspaco(a,t,e,s,o){if(!DEMO&&!navigator.onLine)return toast("Desenhar na planta precisa de internet.");try{const n=ladoQuiosque(a),i=await api("salvarEspacoExtra",{espaco:{piso:a,x:Math.round(t),y:Math.round(e),lado:n,w:Math.round(s),h:Math.round(o)}});S.data.mapaExtra=i.mapaExtra,S.ver++,await persist(),toast("Espaço criado. Escolha a loja."),go("mapaEspaco",{id:i.id})}catch(a){toast(a.message),refresh()}}async function ocultarEspaco(a,t){if(!DEMO&&!navigator.onLine)return toast("Precisa de internet.");try{const e=await api("ocultarEspaco",{id:a,oculto:t});S.data.mapaExtra=e.mapaExtra,S.ver++,await persist(),toast(t?"Espaço tirado do mapa.":"Espaço devolvido ao mapa."),t?(S.ui.mapaSel="",back()):refresh()}catch(a){toast(a.message)}}async function criarQuiosque(a,t){const e=t.createSVGPoint();e.x=a.clientX,e.y=a.clientY;const s=e.matrixTransform(t.getScreenCTM().inverse()),o=S.ui.mapaPiso||"L1",n=(window.MAPA_PLANTA||{})[o],i=Math.round(Math.max(18,.035*Math.min(n.vb[2],n.vb[3])));S.ui.mapaAdd=!1;try{const a=await api("salvarEspacoExtra",{espaco:{piso:o,x:Math.round(s.x),y:Math.round(s.y),lado:i}});S.data.mapaExtra=a.mapaExtra,S.ver++,await persist(),toast("Quiosque criado. Escolha a loja."),go("mapaEspaco",{id:a.id})}catch(a){toast(a.message),refresh()}}async function removerQuiosque(a){try{const t=await api("removerEspacoExtra",{id:a});S.data.mapaExtra=t.mapaExtra,t.mapa&&(S.data.mapa=t.mapa),S.ver++,await persist(),toast("Quiosque apagado."),back()}catch(a){toast(a.message)}}function minhaFoto(){const a=audInfo(S.user&&S.user.id);return a&&a.foto?a.foto:""}async function salvarMinhaFoto(a){if(DEMO||navigator.onLine){$$('#minhaFoto, [data-act="minhaFotoRemover"]').forEach(a=>{a.disabled=!0});try{const t=await api("minhaFoto",a?{foto:a}:{remover:!0});t.foto&&(S.fotos[t.foto]=a,KV.set("fotos",S.fotos)),[S.data&&S.data.auditores||[],S.loginTodos||[],S.auditoresLogin||[]].forEach(a=>a.forEach(a=>{a.id===S.user.id&&(a.foto=t.foto)})),S.data&&!S.data.auditores.some(a=>a.id===S.user.id)&&S.data.auditores.push({id:S.user.id,nome:S.user.nome,foto:t.foto,perfil:S.user.perfil}),S.loginTodos&&KV.set("loginTodos",S.loginTodos),await persist(),toast(a?"Foto atualizada.":"Foto removida.")}catch(a){toast(a.message)}refresh()}else toast("Trocar a foto precisa de internet.")}async function loadAuditores(){try{const a=await api("auditores",{},{auth:!1});if(JSON.stringify(a.auditores)===JSON.stringify(S.auditoresLogin))return;S.auditoresLogin=a.auditores,await KV.set("auditores",a.auditores)}catch(a){const t=await KV.get("auditores");if(!t){const t=$("#loginErr");return void(t&&(t.innerHTML=`<div class="alert bad">${esc(a.message)}</div>`))}S.auditoresLogin=t}if("login"===cur().v){const a=$("#senha")?$("#senha").value:"";render(),a&&$("#senha")&&($("#senha").value=a)}loadFotos()}async function carregarAuditores(){try{const a=await api("listarAuditores");S.audList=a.auditores,S.audErr="",loadFotos()}catch(a){S.audErr=a.message}"auditores"===cur().v&&render()}async function saveAud(a){if(!DEMO&&!navigator.onLine)return void($("#audErr").innerHTML='<div class="alert bad">Cadastrar auditores precisa de internet.</div>');const t=$("#audNome").value.trim(),e=$("#audSenha").value.trim(),s=a=>{const t=$(`[data-segname="${a}"] [aria-pressed="true"]`);return t?t.dataset.segval:""};if(!t)return fieldErr("fdAudNome","Informe o nome.");if(!a&&!e)return fieldErr("fdAudSenha","Defina uma senha.");if(e&&e.length<6)return fieldErr("fdAudSenha","A senha precisa ter pelo menos 6 caracteres.");const o=$('[data-act="saveAud"]');o.disabled=!0;try{const o=(await api("salvarAuditor",{auditor:{id:a||void 0,nome:t,senha:e,perfil:s("perfil"),situacao:s("situacao"),removerFoto:!(!S.audFotoRemover||S.audFoto)},foto:S.audFoto||void 0})).auditor;S.audFoto&&o.foto&&(S.fotos[o.foto]=S.audFoto,KV.set("fotos",S.fotos));const n=(S.audList||[]).findIndex(a=>a.id===o.id);if(n>=0?S.audList[n]=o:(S.audList=S.audList||[]).push(o),S.loginTodos){const a=S.loginTodos.findIndex(a=>a.id===o.id);a>=0&&(S.loginTodos[a].foto=o.foto,S.loginTodos[a].nome=o.nome,KV.set("loginTodos",S.loginTodos))}if(S.data){const a=S.data.auditores.findIndex(a=>a.id===o.id),t={id:o.id,nome:o.nome,foto:o.foto,perfil:o.perfil,ativo:"Inativo"!==o.situacao};a>=0?S.data.auditores[a]=t:S.data.auditores.push(t)}S.user&&o.id===S.user.id&&(S.user.nome=o.nome),await persist(),toast(a?"Auditor atualizado.":"Auditor cadastrado."),back(),sync({full:!0})}catch(a){$("#audErr").innerHTML=`<div class="alert bad">${esc(a.message)}</div>`,o.disabled=!1}}async function garantirChave(){if(!S.user||S.user.token||!S.user.senha)return;const a=await api("login",{auth:{id:S.user.id,nome:S.user.nome,senha:S.user.senha},aparelho:nomeAparelho()},{auth:!1});S.user={id:a.user.id,nome:a.user.nome,perfil:a.user.perfil||"Auditor",token:a.user.token},await persist()}function nomeAparelho(){const a=navigator.userAgent||"";return(/iPhone|iPad/.test(a)?"iPhone/iPad":/Android/.test(a)?"Android":/Windows/.test(a)?"Windows":/Mac/.test(a)?"Mac":"Outro")+" · "+(/CriOS|Chrome/.test(a)?"Chrome":/Safari/.test(a)?"Safari":/Firefox/.test(a)?"Firefox":"navegador")+(window.matchMedia&&matchMedia("(display-mode: standalone)").matches?" · app instalado":"")}async function desconectarAparelhos(a){if(!DEMO&&!navigator.onLine)return void($("#audErr").innerHTML='<div class="alert bad">Precisa de internet.</div>');const t=$('[data-act="desconectar"]');if(!S.confirmDesc)return S.confirmDesc=!0,t.lastChild.textContent="Toque de novo para confirmar",void setTimeout(()=>{S.confirmDesc=!1},5e3);S.confirmDesc=!1,t.disabled=!0;try{const e=await api("desconectarAparelhos",{id:a}),s=(S.audList||[]).find(t=>t.id===a);s&&(s.aparelhos=a===S.user.id?1:0),toast(e.desconectados?e.desconectados+" aparelho(s) desconectado(s).":"Nenhum aparelho estava conectado."),t.lastChild.textContent="Desconectado"+(a===S.user.id?"s os outros":"s");const o=t.parentElement.querySelector(".muted");o&&(o.textContent=a===S.user.id?"Só este aparelho":"Nenhum")}catch(a){$("#audErr").innerHTML=`<div class="alert bad">${esc(a.message)}</div>`,t.disabled=!1}}async function doLogin(){const a=!!S.ui.loginDigitar,t=a?(($("#loginNome")||{}).value||"").trim():S.ui.loginSel,e=($("#senha").value||"").trim(),s=$("#loginErr");if(!t)return void(s.innerHTML=`<div class="alert bad">${a?"Digite seu nome.":"Escolha seu nome."}</div>`);if(!e)return void(s.innerHTML='<div class="alert bad">Digite a senha.</div>');const o=$('[data-act="loginGo"]');o.disabled=!0,o.textContent="Entrando…";try{const a=await api("login",{auth:{nome:t,senha:e},aparelho:nomeAparelho()},{auth:!1});S.user={id:a.user.id,nome:a.user.nome,perfil:a.user.perfil||"Auditor",token:a.user.token},S.avisoTroca=!1,S.ui.loginDigitar=!1,S.ui.loginNomeTxt="",await persist(),S.stack=[{v:inicioPerfil(),p:{}}],render(),toast("Olá, "+S.user.nome.split(" ")[0]+"! Carregando lojas…"),await sync({full:!0,quiet:!1})}catch(t){s.innerHTML=`<div class="alert bad">${esc(t.bloq?t.message:t.auth&&/incorretos/.test(t.message)?(a?"Nome ou senha incorretos.":"Senha incorreta.")+(t.message.match(/\(.*\)/)?" "+t.message.match(/\(.*\)/)[0]:""):t.message)}</div>`,o.disabled=!1,o.textContent="Entrar"}}async function logout(a){if(!a&&S.queue.length&&!S.confirmLogout)return S.confirmLogout=!0,toast("Há "+S.queue.length+" item(ns) não enviados. Toque em Sair de novo para sair mesmo assim."),void setTimeout(()=>{S.confirmLogout=!1},5e3);if(!a)try{await api("logout")}catch(a){}S.user=null,S.confirmLogout=!1,S.anal=null,S.analAt=0,S.lojCache={};try{KV.set("anal",null)}catch(a){}await persist(),S.stack=[{v:"login",p:{}}],render(),loadAuditores()}async function trocouServidor(){S.data=null,S.user=null,S.lastSync=0,S.auditoresLogin=[],S.anal=null;try{await KV.set("anal",null)}catch(a){}S.vmap=new Map,S.lojaFetched=new Set,S.mesFetched=new Set,S.queue.forEach(a=>{a.error="Feito antes da troca de planilha. Envie para a planilha nova só se for um lançamento real; senão, descarte.",a.retry=!1}),S.avisoTroca=!0,S.ver++;try{await KV.set("auditores",null)}catch(a){}await persist()}VIEWS.alugueis=()=>{S.anal||S.analBusy||S.analErr||loadAnal();const a=S.anal,t=`${topbar({title:"Painel",sub:"Aluguéis e ponto de equilíbrio"})}\n  <main><div class="wrap"><div class="gutter" style="padding-top:14px">${painelAbas()}</div>`,e=a?Object.keys(a.fat||{}).sort():[];if(!a||!e.length)return{html:t+semCom21Html(a?"Ainda não há faturamento importado.":"Carregando…")+`</div></main>${navbar("painel")}`};let s=S.ui.rMes||(a.ultima?a.ultima.slice(0,7):e[e.length-1]);e.includes(s)||(s=e[e.length-1]);const o=new Set,n=new Set,i=[];Object.keys(a.fat[s]||{}).forEach(a=>{const t=attrContrato(a);o.add(t.tipo),n.add(t.seg),i.push([a,t.nome])}),i.sort((a,t)=>a[1].localeCompare(t[1],"pt-BR"));const r=(a,t,e,s)=>`<label class="field" style="gap:4px;margin:0;min-width:0"><span style="font-size:12px;font-weight:700;color:var(--muted)">${t}</span><select class="input" id="${a}" style="min-height:42px;font-size:14px;padding:6px 10px"><option value="">Todos</option>${s.map(([a,t])=>`<option value="${esc(a)}" ${a===e?"selected":""}>${esc(t)}</option>`).join("")}</select></label>`,l=alugueisMes(s);let d=l.linhas;const c=encargosDoMes(s),p=encSel().filter(a=>c.some(t=>t.nome===a));p.length&&(d=d.filter(a=>somaEnc(a)>0));const u=S.ui.alOrd||"cto",m={cto:a=>null==a.cto?-1:a.cto,pe:a=>null==a.ating?1e9:a.ating,vendas:a=>a.v||0,alug:a=>p.length?somaEnc(a):a.boleto};"nome"===u?d.sort((a,t)=>a.nome.localeCompare(t.nome,"pt-BR")):"pe"===u?d.sort((a,t)=>m.pe(a)-m.pe(t)):d.sort((a,t)=>m[u](t)-m[u](a));const v=a=>d.reduce((t,e)=>t+(e[a]||0),0),g=d.filter(a=>a.v&&a.boleto>0),h=!l.parcial&&g.length?g.reduce((a,t)=>a+t.boleto,0)/g.reduce((a,t)=>a+t.v,0)*100:null,f=d.filter(a=>null!=a.ating),$=f.filter(a=>a.ating>=100).length,b=d.filter(a=>a.min>0&&!a.pct).length,y=a.ctoLimite||12,j=S.ui.anMais||{},x=(a,t)=>`<div><span>${a}</span>${t?moneyShort(t):"—"}</div>`,L=c.length?`<details class="card no-print enc-box" ${S.ui.encAberto||p.length?"open":""}>\n      <summary data-act="encAbrir"><b>Filtrar por encargo</b> <span class="muted">${p.length?p.length+" escolhido"+(p.length>1?"s":"")+": "+esc(p.join(", ")):"todos"}</span></summary>\n      ${["Empreendedor","Condomínio","Fundo de promoção","Outros"].map(a=>{const t=c.filter(t=>t.grupo===a);return t.length?`<div class="enc-g"><span class="muted">${a}</span><div class="chips" style="padding:0">${t.map(a=>`<button class="chip" aria-pressed="${p.includes(a.nome)}" data-act="encTog" data-n="${esc(a.nome)}">${esc(a.nome)} <span class="muted num">${moneyShort(a.total)}</span></button>`).join("")}</div></div>`:""}).join("")}\n      ${p.length?`<button class="btn" data-act="encLimpar" style="min-height:36px;justify-self:start">${ICON.x}Ver todos os encargos</button>`:""}\n    </details>`:"";return{html:t+`\n    <div class="gutter section" style="display:grid;gap:12px">\n      <div class="month-nav">\n        <button class="cal-nav" data-act="rMes" data-mes="${addMonth(s,-1)}" ${s<=e[0]?"disabled":""} aria-label="Mês anterior">${ICON.left}</button>\n        <strong>${esc(mesNome(s))}</strong>\n        <button class="cal-nav" data-act="rMes" data-mes="${addMonth(s,1)}" ${s>=e[e.length-1]?"disabled":""} aria-label="Próximo mês">${ICON.right}</button>\n      </div>\n      <div class="filtros3">${r("rTipo","Tipo de loja",S.ui.rTipo||"",Array.from(o).sort().map(a=>[a,a]))}${r("rSeg","Segmento",S.ui.rSeg||"",Array.from(n).sort().map(a=>[a,a]))}${r("rLoja","Loja",S.ui.rLoja||"",i)}</div>\n      ${filtroAtivo()?`<button class="btn" data-act="rLimpar" style="justify-self:start;min-height:36px;padding:6px 12px;font-size:13px">${ICON.x}Limpar filtros</button>`:""}\n      ${L}\n      <div class="kpis">\n        ${p.length?`<div class="kpi" style="grid-column:1 / -1;border-color:var(--brand)"><span class="l">${esc(p.length>2?p.length+" encargos escolhidos":p.join(" + "))}</span><span class="v num">${money(d.reduce((a,t)=>a+somaEnc(t),0))}</span><span class="d muted">${d.length} loja${d.length>1?"s":""} pagaram em ${esc(mesNome(s).toLowerCase())}</span></div>`:""}\n        <div class="kpi"><span class="l">Aluguel mínimo</span><span class="v num">${moneyShort(v("min"))}</span></div>\n        <div class="kpi"><span class="l">Aluguel percentual</span><span class="v num">${moneyShort(v("perc"))}</span><span class="d muted">${d.filter(a=>a.perc>0).length} lojas pagaram</span></div>\n        <div class="kpi"><span class="l">Condomínio</span><span class="v num">${moneyShort(v("cond"))}</span></div>\n        <div class="kpi"><span class="l">Fundo de promoção</span><span class="v num">${moneyShort(v("fpp"))}</span>${v("outros")>0?`<span class="d muted">outras cobranças ${moneyShort(v("outros"))}</span>`:""}</div>\n        <div class="kpi"><span class="l">Custo de ocupação</span><span class="v num">${fmtPP(h)}</span><span class="d muted">${l.parcial?"aparece com o mês fechado":"boleto ÷ vendas · limite "+fmtPP(y)}</span></div>\n        <div class="kpi"><span class="l">Acima do ponto de equilíbrio</span><span class="v num">${f.length?$+" de "+f.length:"—"}</span><span class="d muted">${l.parcial?"aparece com o mês fechado":b?b+" loja"+(b>1?"s":"")+" sem % definido":"lojas com % definido"}</span></div>\n      </div>\n      <div class="muted" style="font-size:12.5px">Ponto de equilíbrio = aluguel mínimo ÷ % do contrato: é quanto a loja precisa vender para o aluguel percentual passar do mínimo. Custo de ocupação (CTO) = boleto inteiro da loja (aluguel mínimo, percentual, condomínio, fundo de promoção e outras cobranças) ÷ vendas declaradas no Com21. ${a.fatAte&&addMonth(s,2)>a.fatAte?"O aluguel percentual deste mês ainda pode não ter sido faturado. ":""}Valores do mês de referência, só cobranças emitidas ou baixadas.</div>\n      <div class="no-print" style="display:grid;grid-template-columns:${isMaster()?"1fr 1fr":"1fr"};gap:10px">${isMaster()?`<button class="btn" data-act="percTodos">${ICON.edit}% de cada loja</button>`:""}<button class="btn" data-act="alugExcel" data-mes="${s}">${ICON.sync}Baixar Excel</button></div>\n      <div class="chips no-print" style="padding-block:0">${[["cto","Maior custo"],["pe","Mais longe do ponto"],["vendas","Maior venda"],["alug",p.length?"Maior valor do encargo":"Maior boleto"],["nome","Nome"]].map(([a,t])=>`<button class="chip" aria-pressed="${u===a}" data-act="alOrd" data-k="${a}">${t}</button>`).join("")}</div>\n    </div>\n    <div class="section"><h3 class="h2 gutter">Por loja <span>${d.length}</span></h3>\n      <div class="list">${d.slice(0,j.alug?999:20).map(a=>{const t=isMaster()?`button data-act="percEditar" data-c="${esc(a.c)}"`:"div",e=a.pe?`Ponto de equilíbrio <b>${money(a.pe)}</b> (${fmtPP(a.pct)} das vendas)`:a.min>0?`<span class="muted">Sem % de aluguel definido${isMaster()?" · toque para informar":""}</span>`:'<span class="muted">Sem aluguel mínimo no mês</span>',s=null==a.ating?"":"<br>"+avisoPE(a.v,a.pe);return`<${t} class="alug"><div class="alug-h"><div class="t">${esc(a.nome)}</div><div class="num ${null!=a.cto&&a.cto>y?"bad":""}">${null==a.cto?"":"CTO "+fmtPP(a.cto)}</div></div>\n      <div class="alug-g num">${x("Aluguel mínimo",a.min)}${x("Aluguel percentual",a.perc)}${x("Condomínio",a.cond)}${x("Fundo de promoção",a.fpp)}</div>\n      <div class="alug-s">Boleto <b>${money(a.boleto)}</b>${a.outros>0?` <span class="muted">(inclui ${money(a.outros)} de outras cobranças)</span>`:""} · vendas ${a.v?"<b>"+money(a.v)+"</b>"+(l.parcial?" (até o dia "+l.ate+")":""):'<span class="muted">sem Com21</span>'}</div>\n      ${p.length?`<div class="alug-enc">${p.filter(t=>(a.enc||{})[t]).map(t=>`<span>${esc(t)} <b class="num">${money(a.enc[t])}</b></span>`).join("")}${p.length>1?`<span class="tot">Escolhidos <b class="num">${money(somaEnc(a))}</b></span>`:""}</div>`:""}\n      <div class="alug-s">${e} ${s}</div></${t.split(" ")[0]}>`}).join("")||'<div class="empty">Nenhuma loja com cobrança neste mês.</div>'}\n      ${d.length>20?`<button class="more no-print" data-act="anMais" data-k="alug">${j.alug?"Mostrar menos":"Ver todas as "+d.length+" lojas"}</button>`:""}</div></div>\n  </div></main>\n  ${navbar("painel")}`}},VIEWS.percentuais=a=>{if(!isMaster()||!S.anal)return VIEWS.painel();const t=S.anal,e=t.perc||{};let s;if(a&&a.c)s=[a.c];else{const a=Object.keys(t.fat||{}).sort().slice(-3),o=new Set(Object.keys(e));a.forEach(a=>Object.keys(t.fat[a]).forEach(e=>{t.fat[a][e][6]>0&&o.add(e)})),s=Array.from(o).sort((a,t)=>nomeContrato(a).localeCompare(nomeContrato(t),"pt-BR"))}const o=s.some(a=>null==e[a]&&sugerePerc(a));return{html:`${topbar({title:a&&a.c?"% de aluguel da loja":"% de aluguel de cada loja",backBtn:!0})}\n  <main class="form-main"><div class="wrap gutter" style="display:grid;gap:14px;padding-top:14px">\n    <div class="muted" style="font-size:13.5px">Informe o % sobre as vendas previsto no contrato (ex.: 6). Com ele o app calcula o ponto de equilíbrio: aluguel mínimo ÷ %. Em branco = a loja fica sem ponto de equilíbrio. A sugestão aparece quando a loja já pagou aluguel percentual: (mínimo + percentual) ÷ vendas daquele mês.</div>\n    ${o?`<button class="btn" data-act="percSug">${ICON.check}Preencher os vazios com a sugestão</button>`:""}\n    ${s.map(a=>{const t=null==e[a]?sugerePerc(a):null;return`<div class="field" style="margin:0"><label for="pc_${esc(a)}" style="font-size:13.5px">${esc(nomeContrato(a))} <span class="muted" style="font-weight:500">· contrato ${esc(a)}</span></label><input class="input num" id="pc_${esc(a)}" data-pc="${esc(a)}" ${t?`data-sug="${t}"`:""} inputmode="decimal" placeholder="${t?"sugestão: "+String(t).replace(".",",")+"%":"ex.: 6"}" value="${null==e[a]?"":String(e[a]).replace(".",",")}"></div>`}).join("")}\n    <div id="pcErr"></div>\n  </div></main>\n  <div class="formbar"><button class="btn" data-act="back">Cancelar</button><button class="btn primary" data-act="savePerc">${ICON.check}Salvar</button></div>`,form:!0}},VIEWS.mais=()=>{const a=S.queue.filter(a=>a.error);return{html:`\n  ${topbar({title:"Conta"})}\n  <main><div class="wrap">\n    <div class="gutter section">\n      <div class="card" style="padding:16px;display:flex;gap:14px;align-items:center">\n        <span id="minhaFotoPrev">${audAvatar(S.user.id,52)}</span>\n        <div style="min-width:0;flex:1"><div style="font-weight:800;font-size:17px">${esc(S.user.nome)}</div><div class="muted" style="font-size:13px">${isMaster()?"Master — pode alterar todas as informações":isConsulta()?"Consulta — vê painéis, análises e o mapa":"Auditor(a) — lança vendas e solicita alterações"}</div></div>\n        <button class="btn" data-act="logout">Sair</button>\n      </div>\n      <div style="display:grid;grid-template-columns:${minhaFoto()?"1fr 1fr":"1fr"};gap:10px;margin-top:10px">\n        <label class="btn" style="position:relative;overflow:hidden">${ICON.user}${minhaFoto()?"Trocar minha foto":"Adicionar minha foto"}<input type="file" id="minhaFoto" accept="image/*" style="position:absolute;inset:0;opacity:0"></label>\n        ${minhaFoto()?`<button class="btn" data-act="minhaFotoRemover">${ICON.x}Remover foto</button>`:""}\n      </div>\n      <div class="hint muted" style="font-size:12.5px;margin-top:6px">A foto aparece na tela de entrada e no topo do app. No celular dá para tirar na hora ou escolher da galeria.</div>\n    </div>\n    <div class="gutter section">\n      <h3 class="h2">Sincronização</h3>\n      <div class="card" style="padding:16px;display:grid;gap:12px">\n        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">\n          <div><div style="font-weight:700">${S.syncing?"Sincronizando…":S.queue.length?S.queue.length+" alteração(ões) aguardando envio":"Tudo enviado para a planilha"}</div>\n          <div class="muted" style="font-size:13px">${S.lastSync?"Última atualização: "+new Date(S.lastSync).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"Ainda não sincronizado"}${S.syncErr?" · "+esc(S.syncErr):""}</div></div>\n          <button class="btn primary" data-act="syncNow" ${S.syncing?"disabled":""}>${ICON.sync}Sincronizar</button>\n        </div>\n        ${S.queue.length?`<div class="list" style="border-radius:10px;border:1px solid var(--line)">${S.queue.map(a=>`<div class="row" style="grid-template-columns:1fr auto"><div><div class="t" style="white-space:normal;font-size:14px">${esc((a=>{if("venda"===a.type){const t=lojaById(a.venda.Loja);return`Venda · ${t?t.NomeFantasia:""} · ${dBR(a.venda.Data)} · ${money(a.venda.Vendas)}`}if("motivo"===a.type){const t=lojaById(a.motivo.loja);return`Motivo · ${t?t.NomeFantasia:""}`}if("loja"===a.type)return`Cadastro · ${a.loja.NomeFantasia}`;if("cnpj"===a.type){const t=lojaById(a.id);return`CNPJ · ${t?t.NomeFantasia:""} · ${cnpjFmt(a.cnpj)}`}return"solic"===a.type?"Solicitação de "+("Exclusão"===a.solic.Tipo?"exclusão":"alteração"):"Exclusão de lançamento"})(a))}</div>${a.error?`<div class="s" style="color:var(--bad);white-space:normal">${esc(a.error)}</div>`:'<div class="s">Na fila</div>'}</div>${a.error?`<div style="display:grid;gap:6px"><button class="quick" data-act="retry" data-qid="${a.qid}">Tentar</button><button class="quick" style="color:var(--bad)" data-act="descartar" data-qid="${a.qid}">Descartar</button></div>`:""}</div>`).join("")}</div>`:""}\n        ${a.length?'<div class="alert bad">Alguns itens foram recusados pela planilha. Corrija ou descarte.</div>':""}\n      </div>\n    </div>\n    ${isMaster()?`<div class="gutter section" style="display:grid;gap:10px">\n      <h3 class="h2" style="margin:0">Cadastros</h3>\n      <button class="btn" style="width:100%" data-act="auditores">${ICON.user}Auditores: nome, senha, foto e perfil</button>\n      <button class="btn" style="width:100%" data-act="novaLoja">${ICON.plus}Cadastrar nova loja</button>\n      <button class="btn" style="width:100%" data-act="mesclar">${ICON.store}Mesclar lojas repetidas</button>\n      <button class="btn" style="width:100%" data-act="numerar">${ICON.edit}Contrato sequencial das eventuais</button>\n      <button class="btn" style="width:100%" data-act="recarregarLogos">${ICON.sync}Recarregar logos das lojas</button>\n      <button class="btn" style="width:100%" data-act="rotaConfig">${ICON.route}Lojas da rota diária</button>\n      <button class="btn" style="width:100%" data-act="regras">${ICON.chart}Regras e pontuação da equipe</button>\n      <h3 class="h2" style="margin:8px 0 0">Lojista e mapa</h3>\n      <button class="btn" style="width:100%" data-act="importar">${ICON.sync}Importar Com21, fluxo e faturamento</button>\n      <button class="btn" style="width:100%" data-act="abrasce">${ICON.chart}Indicadores da Abrasce</button>\n      <button class="btn" style="width:100%" data-act="faixas">${ICON.chart}Faixas de cor do mapa e limites</button>\n      ${cinemaSeparado().length?`<button class="btn" style="width:100%" data-act="cinema">${ICON.store}Juntar as ${cinemaSeparado().length} lojas do cinema</button>`:""}\n    </div>`:""}\n    ${S.installEvt?'<div class="gutter section"><h3 class="h2">Aplicativo</h3><button class="btn primary" style="width:100%" data-act="install">Instalar na tela inicial</button></div>':""}\n    <div class="gutter section">\n      <h3 class="h2">Aparência</h3>\n      <div class="seg" role="group" aria-label="Tema">${[["auto","Automático"],["light","Claro"],["dark","Escuro"]].map(([a,t])=>`<button data-tema="${a}" aria-pressed="${temaAtual()===a}">${t}</button>`).join("")}</div>\n      <div class="hint muted" style="font-size:12.5px;margin-top:8px">Automático segue o tema do celular.</div>\n    </div>\n    ${isMaster()?`<div class="gutter section">\n      <h3 class="h2">Servidor</h3>\n      <div class="card" style="padding:16px;display:grid;gap:10px">\n        ${DEMO?'<div class="muted">Modo demonstração: os dados ficam só nesta página.</div>':`\n        <div class="field"><label for="cfgUrl">Endereço do App da Web (Apps Script)</label>\n        <input class="input" id="cfgUrl" value="${esc(S.apiUrl)}" style="font-size:13px" ${CFG.apiUrl?"readonly":""}></div>\n        ${CFG.apiUrl?'<div class="hint muted" style="font-size:12.5px">Definido no arquivo config.js.</div>':'<button class="btn" data-act="saveUrl">Salvar endereço</button>'}`}\n        <div class="muted" style="font-size:12.5px">Versão 1.8.7${S.data&&S.data.version?" · servidor "+esc(S.data.version):""}</div>\n      </div>\n    </div>`:'<div class="gutter muted" style="font-size:12.5px;padding-block:8px 20px">Versão 1.8.7</div>'}\n  </div></main>\n  ${navbar("mais")}`,mount(){const a=$("#minhaFoto");a&&a.addEventListener("change",async a=>{const t=a.target.files[0];if(t)try{salvarMinhaFoto(await resizeImage(t,320))}catch(a){toast("Não foi possível ler a imagem.")}})}}},VIEWS.setup=()=>({html:`<main><div class="login gutter">\n    <div class="brand-mark"><span class="logo">${SELO("#fff",4)}</span><h1>Auditoria de Vendas</h1><img class="shop-logo" src="${SHOP_LOGO}" alt="Teresópolis Shopping"><div class="muted">Primeiro acesso neste aparelho</div></div>\n    <div class="field"><label for="setUrl">Endereço do App da Web</label>\n      <input class="input" id="setUrl" placeholder="https://script.google.com/macros/s/…/exec" style="font-size:14px" value="${esc(S.apiUrl)}">\n      <div class="hint">Copie o endereço que o Apps Script mostrou ao publicar (termina em /exec).</div></div>\n    <div id="setErr"></div>\n    <button class="btn primary" data-act="setupGo" style="min-height:52px">Conectar</button>\n  </div></main>`}),VIEWS.login=()=>{const a=(S.loginTodos&&S.loginTodos.length?S.loginTodos:null)||S.auditoresLogin,t=!!S.ui.loginDigitar,e=S.ui.loginSel||"";return{html:`<main>${DEMO?'<div class="demo-banner gutter">Demonstração com dados de exemplo — senha de todos: 1234 · Renato é o master</div>':""}<div class="login gutter">\n      <div class="brand-mark"><span class="logo">${SELO("#fff",4)}</span><h1>Auditoria de Vendas</h1><img class="shop-logo" src="${SHOP_LOGO}" alt="${esc(CFG.nomeShopping||"Teresópolis Shopping")}"></div>\n      ${t?`<div class="field" id="fdNome"><label for="loginNome">Seu nome</label>\n        <input class="input" id="loginNome" autocomplete="username" autocapitalize="words" placeholder="Como está no cadastro" value="${esc(S.ui.loginNomeTxt||"")}"></div>`:`<div class="field"><span class="label">Quem está usando?</span>\n        <div class="who">${a.length?a.map(a=>`<button data-who="${esc(a.nome)}" aria-pressed="${e===a.nome}">${audAvatar(a.nome,42)}${esc(a.nome)}</button>`).join(""):'<div class="loading">Carregando auditores…</div>'}</div></div>`}\n      <div class="field" id="fdSenha"><label for="senha">Senha</label>\n        <input class="input" id="senha" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Sua senha"></div>\n      ${S.avisoTroca?'<div class="alert warn"><div>O app foi conectado a outra planilha. Entre de novo com a sua senha.</div></div>':""}\n      <div id="loginErr"></div>\n      <button class="btn primary" data-act="loginGo" style="min-height:52px">Entrar</button>\n      <button class="btn" data-act="loginDigitar" style="border:0;background:none;color:var(--brand);font-weight:700">${t?"Voltar para a lista de auditores":"Sou master ou sócio"}</button>\n      ${DEMO||CFG.apiUrl?"":'<button class="btn" data-act="resetUrl" style="border:0;background:none;color:var(--muted)">Trocar endereço do servidor</button>'}\n    </div></main>`,form:!0}},VIEWS.auditores=()=>{S.audList||S.audErr||carregarAuditores();const a=(S.audList||[]).slice().sort((a,t)=>("Inativo"===a.situacao)-("Inativo"===t.situacao)||a.nome.localeCompare(t.nome,"pt-BR"));return{html:`\n  ${topbar({title:"Auditores",backBtn:!0})}\n  <main><div class="wrap">\n    <div class="gutter section"><button class="btn primary" style="width:100%" data-act="novoAud">${ICON.plus}Cadastrar auditor</button></div>\n    ${S.audErr?`<div class="gutter"><div class="alert bad">${esc(S.audErr)}</div></div>`:""}\n    ${S.audList||S.audErr?"":'<div class="loading">Carregando…</div>'}\n    <div class="list">${a.map(a=>`<button class="row" style="grid-template-columns:auto 1fr auto" data-aud="${esc(a.id)}">\n      ${audAvatar(a.id,44)}\n      <div><div class="t">${esc(a.nome)}</div><div class="s">${a.perfil||"Auditor"} · ${a.aparelhos?a.aparelhos+" aparelho"+(a.aparelhos>1?"s":"")+" conectado"+(a.aparelhos>1?"s":""):"nenhum aparelho conectado"}${a.senhaCurta&&"Inativo"!==a.situacao?' · <b style="color:var(--warn)">senha curta</b>':""}</div></div>\n      <div class="v">${"Inativo"===a.situacao?'<span class="status st-no">Inativo</span>':'<span class="status st-ok">Ativo</span>'}</div></button>`).join("")}</div>\n  </div></main>`}},VIEWS.audForm=a=>{const t=a.id?(S.audList||[]).find(t=>t.id===a.id):{perfil:"Auditor",situacao:"Ativo"};if(!t)return{html:topbar({title:"Auditor",backBtn:!0})+'<div class="empty">Não encontrado.</div>'};const e=S.user&&t.id===S.user.id,s=(a,t,s)=>`<div class="seg" data-segname="${a}">${t.map(a=>`<button type="button" data-segval="${a}" aria-pressed="${s===a}" ${e?"disabled":""}>${a}</button>`).join("")}</div>`;return{html:`\n  ${topbar({title:a.id?"Editar auditor":"Novo auditor",backBtn:!0})}\n  <main class="form-main"><div class="wrap gutter">\n    <div class="fields">\n      <div class="field"><span class="label">Foto</span>\n        <div style="display:flex;gap:16px;align-items:center"><span id="audPrev">${a.id?audAvatar(t.id,72):`<span class="avatar" style="width:72px;height:72px;border-radius:50%;background:var(--soft);color:var(--muted)">${ICON.user.replace("<svg",'<svg width="34" height="34"')}</span>`}</span>\n        <div style="display:grid;gap:8px"><label class="btn" style="position:relative;overflow:hidden">${a.id&&t.foto?"Trocar foto":"Escolher foto"}<input type="file" id="audFoto" accept="image/*" style="position:absolute;inset:0;opacity:0"></label>\n        ${a.id&&t.foto?`<button type="button" class="btn" data-act="audFotoRemover">${ICON.x}Remover foto</button>`:""}</div></div>\n        <div class="hint">No celular dá para tirar a foto na hora ou escolher da galeria.</div></div>\n      <div class="field" id="fdAudNome"><label for="audNome">Nome<span class="req">*</span></label>\n        <input class="input" id="audNome" value="${esc(t.nome||"")}" autocapitalize="words" autocomplete="off">\n        ${a.id?'<div class="hint">Os lançamentos antigos continuam com o nome anterior.</div>':""}</div>\n      <div class="field" id="fdAudSenha"><label for="audSenha">${a.id?"Nova senha":"Senha"}${a.id?"":'<span class="req">*</span>'}</label>\n        <input class="input" id="audSenha" inputmode="numeric" autocomplete="new-password" placeholder="${a.id?"Deixe em branco para manter a atual":"Mínimo 6 caracteres"}">\n        <div class="hint">Mínimo 6 caracteres. A senha fica guardada embaralhada na planilha: ninguém consegue vê-la, nem o master. Se a pessoa esquecer, defina uma nova aqui. Trocar a senha desconecta os aparelhos dessa pessoa.</div>\n        ${a.id&&t.senhaCurta?'<div class="alert warn" style="margin-top:6px"><div>A senha atual tem menos de 6 caracteres. Defina uma nova.</div></div>':""}</div>\n      <div class="field"><span class="label">Perfil</span>${s("perfil",["Auditor","Consulta","Master"],t.perfil)}\n        <div class="hint">Master altera tudo e aprova correções. Auditor lança vendas e pede correções. Consulta só vê painéis, análises, mapa e os totais das lojas (sem assinaturas).</div></div>\n      <div class="field"><span class="label">Situação</span>${s("situacao",["Ativo","Inativo"],t.situacao)}\n        <div class="hint">${e?"Você não pode mudar o seu próprio perfil nem se desativar.":"Inativo não consegue entrar no app, mas o histórico dele é mantido."}</div></div>\n      ${a.id?`<div class="field"><span class="label">Aparelhos conectados</span>\n        <div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span class="muted">${t.aparelhos?t.aparelhos+" aparelho"+(t.aparelhos>1?"s":"")+" com acesso":"Nenhum"}</span>\n        ${t.aparelhos?`<button class="btn" data-act="desconectar" data-id="${esc(t.id)}">${ICON.x}Desconectar ${e?"os outros":"todos"}</button>`:""}</div>\n        <div class="hint">Use se um celular foi perdido ou se a pessoa saiu da equipe. Ela precisará digitar a senha de novo.${e?" Este aparelho continua conectado.":""}</div></div>`:""}\n      <div id="audErr"></div>\n    </div>\n  </div></main>\n  <div class="formbar"><button class="btn" data-act="back">Cancelar</button><button class="btn primary" data-act="saveAud" data-id="${esc(t.id||"")}">${ICON.check}Salvar</button></div>`,form:!0,mount(){S.audFoto="",S.audFotoRemover=!1,$("#audFoto").addEventListener("change",async a=>{const t=a.target.files[0];if(t)try{S.audFoto=await resizeImage(t,320),S.audFotoRemover=!1,$("#audPrev").innerHTML=`<span class="avatar" style="width:72px;height:72px;border-radius:50%"><img src="${S.audFoto}" alt="" style="object-fit:cover"></span>`}catch(a){toast("Não foi possível ler a imagem.")}})}}};let current=null;function render(){const a=cur(),t=VIEWS[a.v]||VIEWS.rota;current=t(a.p)||{};const e=$("#app"),s=document.activeElement&&document.activeElement.id,o=document.activeElement&&document.activeElement.selectionStart;if(e.innerHTML=current.html,s&&("busca"===s||"hBusca"===s)){const a=$("#"+s);if(a){a.focus();try{a.setSelectionRange(o,o)}catch(a){}}}current.mount&&current.mount()}function refresh(a){current&&current.form?updateChrome():(clearTimeout(refreshT),refreshT=setTimeout(()=>{if(current&&current.form)return updateChrome();const a=window.scrollY;render(),window.scrollTo(0,a)},a?250:0))}function updateChrome(a){if(a&&(!current||!current.form))return refresh(!0);const t=$("#syncBtn");if(!t)return;const e=!DEMO&&!navigator.onLine;t.classList.toggle("spin",S.syncing),t.innerHTML=(e?ICON.cloudOff:ICON.sync)+(S.queue.length?`<span class="sync-dot">${S.queue.length}</span>`:"")}document.addEventListener("click",a=>{if(S.ui.mapaEdit&&S.ui.mapaTool&&isMaster()&&a.target.closest("svg.planta"))return;const t=a.target.closest("[data-esp],[data-anrank],[data-mpiso],[data-mmet],[data-mfonte],[data-act],[data-hordem],[data-tema],[data-jog],[data-paba],[data-rotatoggle],[data-gmes],[data-aud],[data-segval],[data-solic],[data-ptipo],[data-tab],[data-loja],[data-registrar],[data-venda],[data-filtro],[data-htab],[data-rank],[data-resp],[data-mot],[data-step],[data-who],[data-sit]");if(!t||t.disabled)return;const e=t.dataset;if(e.tab)return tab(e.tab);if(e.esp){if(S.ui.mapaTool&&S.ui.mapaEdit)return;return S.ui.mapaEdit&&isMaster()?go("mapaEspaco",{id:e.esp}):(S.ui.mapaSel=S.ui.mapaSel===e.esp?"":e.esp,refresh())}if(e.anrank)return S.ui.anRank=e.anrank,refresh();if(e.mpiso)return S.ui.mapaPiso=e.mpiso,S.ui.mapaSel="",refresh();if(e.mmet)return S.ui.mapaMet=e.mmet,refresh();if(e.mfonte)return S.ui.mapaFonte=e.mfonte,refresh();if(e.hordem)return S.ui.histOrdem=e.hordem,S.ui.histLim=12,render();if(e.tema)return setTema(e.tema),void $$("[data-tema]").forEach(a=>a.setAttribute("aria-pressed",a===t));if(e.paba)return go("painel",{aba:e.paba}),window.scrollTo(0,0);if(e.gmes)return S.ui.gameMes=e.gmes,refresh();if(e.jog)return go("jogador",{nome:e.jog,mes:S.ui.gameMes||today().slice(0,7)});if(e.solic)return go("solic",{id:e.solic});if(e.aud)return go("audForm",{id:e.aud});if(e.segval)return void $$("[data-segval]",t.parentNode).forEach(a=>a.setAttribute("aria-pressed",a===t));if(e.ptipo)return $$("[data-ptipo]").forEach(a=>a.setAttribute("aria-pressed",a===t)),void($("#pCampos").hidden="Exclusão"===e.ptipo);if(void 0!==e.registrar){if(a.stopPropagation(),isConsulta())return;const t={loja:e.registrar,data:e.data||ontem(),modo:e.modo||"dia"};return"proxima"===cur().v?replace("registrar",t):go("registrar",t)}if(e.venda)return go("venda",{id:e.venda});if(e.loja)return go("loja",{id:e.loja,mes:e.lojames||""});if(e.filtro)return S.ui.filtro=e.filtro,persist(),render();if(e.htab)return S.ui.histTab=e.htab,render();if(e.rank)return S.ui.rankBy=e.rank,refresh();if(e.resp){const a=$("#vResp");return a.value=e.resp,a.dataset.auto="",$("#respHint").textContent="",void fieldErr("fdResp","")}if(e.mot){const a=$("#mTxt");return void(a.value=a.value?a.value+". "+e.mot:e.mot)}if(e.step){const a=$("#vTicket");return a.value=Math.max(0,(+a.value||0)+ +e.step),void a.dispatchEvent(new Event("input"))}if(e.who)return S.ui.loginSel=e.who,$$("[data-who]").forEach(a=>a.setAttribute("aria-pressed",a.dataset.who===e.who)),void $("#senha").focus();if(e.sit)return void $$("[data-sit]").forEach(a=>a.setAttribute("aria-pressed",a===t));const s=cur();switch(e.act){case"back":return back();case"sync":case"syncNow":return sync({full:!0,quiet:!1,forcar:!0});case"toggleBusca":S.ui.buscaAberta=!S.ui.buscaAberta,S.ui.buscaAberta||(S.ui.busca=""),render();{const a=$("#busca");a&&a.focus()}return;case"toggleInativas":return S.ui.inativas=!S.ui.inativas,persist(),render();case"lojaMes":return s.p.mes=e.mes,refresh();case"lojaMais":return s.p.lim=(s.p.lim||15)+30,refresh();case"histMes":return S.ui.histMes=e.mes,S.ui.histLim=12,render(),window.scrollTo(0,0);case"histMais":return S.ui.histLim=(S.ui.histLim||12)+12,refresh();case"painelMes":return S.ui.painelMes=e.mes,refresh();case"rankAll":return S.ui.rankAll=!S.ui.rankAll,refresh();case"motivo":return go("motivo",{loja:e.id});case"verSolic":return S.ui.histTab="solic",tab("historico");case"outlierOk":return S.outlierOk=!0,saveVenda();case"outlierFix":$("#outBox").innerHTML="";{const a=$("#vVendas");a.focus(),a.scrollIntoView({block:"center"})}return;case"doUpdate":return doUpdate();case"relatorio":return baixarRelatorio(e.mes);case"auditores":return S.audList=null,S.audErr="",go("auditores");case"novoAud":return go("audForm",{});case"saveAud":return saveAud(e.id);case"rotaConfig":return S.rotaEdit={},go("rotaConfig");case"verEventuais":return S.ui.filtro="eventuais",tab("lojas");case"naoAbriu":return naoAbriu();case"perAdd":return perEstado(lojaById(e.id)).rows.push(["",""]),render();case"perDel":{const a=perEstado(lojaById(e.id));return a.rows.splice(+e.i,1),a.rows.length||a.rows.push(["",""]),render()}case"perDia":{const a=perEstado(lojaById(e.id)),t=+e.d,s=a.dias.indexOf(t);return s>=0?a.dias.splice(s,1):a.dias.push(t),render()}case"perDesfazer":return S.ui.perEd=null,render();case"setOperacao":case"salvarPeriodo":{const a=lojaById(e.id);if(!a)return;const t=Object.assign({},a);if(delete t._pending,"setOperacao"===e.act){if((ehEventual(a)?"Eventual":"Fixa")===e.op)return;t.Operacao=e.op}else{const e=perEstado(a),s=e.rows.filter(a=>a[0]||a[1]);if(!s.length)return toast("Informe pelo menos o início de um período.");if(s.some(a=>!a[0]))return toast("Cada período precisa da data de início.");if(s.some(a=>a[1]&&a[1]<a[0]))return toast("Em algum período o fim está antes do início.");const o=s.slice().sort((a,t)=>a[0].localeCompare(t[0]));if(o.slice(0,-1).some(a=>!a[1]))return toast("Só o último período pode ficar sem data de fim.");t.Periodos=o.map(a=>a[0]+".."+a[1]).join(";"),t.DiasSemana=7===e.dias.length?"":e.dias.slice().sort().join(","),t.Inicio=o[0][0],t.Fim=o[o.length-1][1],S.ui.perEd=null}if(enqueue({type:"loja",loja:t,logo:""}),"salvarPeriodo"===e.act){const a=S.data.lojas.findIndex(a=>a.IdLoja===t.IdLoja);a>=0&&(S.data.lojas[a]=Object.assign({},S.data.lojas[a],{Periodos:t.Periodos,DiasSemana:t.DiasSemana,Inicio:t.Inicio,Fim:t.Fim})),S.ver++}return toast("setOperacao"===e.act?`Loja marcada como ${e.op.toLowerCase()}.`:"Datas salvas."),refresh()}case"recarregarLogos":return S.logos={},persistLogos(),toast("Buscando os logos de novo…"),loadLogos();case"saveRota":return saveRota();case"regras":return go("regras");case"saveRegras":return saveRegras();case"proxRota":return go("registrar",{loja:e.pl,data:e.pd,modo:"rota"});case"pedirAlteracao":return go("pedir",{id:e.id});case"enviarPedido":return enviarPedido(e.id);case"resolver":return resolver(e.id,"1"===e.ok);case"editLoja":return go("lojaForm",{id:e.id});case"novaLoja":return go("lojaForm",{});case"editVenda":return go("registrar",{edit:e.id});case"askDel":return $("#delBox").hidden=!1,$("#delBox").scrollIntoView({behavior:"smooth",block:"center"});case"cancelDel":return void($("#delBox").hidden=!0);case"delVenda":{const a=S.queue.find(a=>"venda"===a.type&&a.venda.VendaId===e.id),t=S.vmap.has(e.id);return a&&(S.queue=S.queue.filter(t=>t!==a)),t?enqueue({type:"excluirVenda",id:e.id}):(S.ver++,persist()),toast("Lançamento excluído."),back()}case"sigClear":return S.sigPad&&S.sigPad.clear();case"saveVenda":return saveVenda();case"saveMotivo":{const a=$("#mTxt").value.trim();return a?(enqueue({type:"motivo",motivo:{id:uid(),loja:$("#mLoja").value,motivo:a,data:nowStr()}}),toast("Motivo registrado."),back()):void fieldErr("fdMot","Descreva o motivo.")}case"saveLoja":{const a=a=>($("#l"+a).value||"").trim();if(!a("NomeFantasia"))return void fieldErr("fdNomeFantasia","Informe o nome fantasia.");const t=s.p.id?Object.assign({},lojaById(s.p.id)):{IdLoja:uid(),Logo:""};["NomeFantasia","Luc","Tipo","Categoria","Segmento","Piso","Contrato"].forEach(e=>{t[e]=a(e)});const e=a("ABL").replace(/\./g,"").replace(",",".");t.ABL=""===e?"":+e;{const a=$('[data-rotaval][aria-pressed="true"]');t.Rota=a?a.dataset.segval:"Sim"}{const a=$('[data-opform][aria-pressed="true"]');if(t.Operacao=a?a.dataset.segval:"Fixa",$("#lInicio")&&(t.Inicio=$("#lInicio").value,t.Fim=$("#lFim").value),t.Inicio&&t.Fim&&t.Fim<t.Inicio)return void toast("O fim não pode ser antes do início.")}t["Situação"]=($('[data-sit][aria-pressed="true"]')||{}).dataset?$('[data-sit][aria-pressed="true"]').dataset.sit:"Ativo",delete t._pending;const o={type:"loja",loja:t,logo:S.newLogo||""};return S.newLogo&&(S.logos[t.IdLoja]={path:"local",data:S.newLogo}),enqueue(o),toast("Loja salva."),back()}case"descartar":return S.queue=S.queue.filter(a=>a.qid!==e.qid),S.ver++,persist(),toast("Item descartado."),"venda"===cur().v?back():render();case"retry":{const a=S.queue.find(a=>a.qid===e.qid);return a&&(a.retry=!0,a.error=""),sync({full:!1,quiet:!1})}case"logout":return logout(!1);case"install":return void(S.installEvt&&(S.installEvt.prompt(),S.installEvt=null));case"saveUrl":{const a=$("#cfgUrl").value.trim();return a===S.apiUrl?toast("Endereço sem mudança."):(S.apiUrl=a,trocouServidor().then(()=>{S.stack=[{v:"login",p:{}}],render(),loadAuditores()}))}case"setupGo":{const a=$("#setUrl").value.trim();if(!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(a))return void($("#setErr").innerHTML='<div class="alert bad">O endereço deve começar com https://script.google.com/</div>');const t=S.apiUrl&&S.apiUrl!==a;return S.apiUrl=a,(t?trocouServidor():persist()).then(()=>{S.stack=[{v:"login",p:{}}],render(),loadAuditores()})}case"resetUrl":return S.stack=[{v:"setup",p:{}}],render();case"loginGo":return doLogin();case"cnpjConferir":return cnpjConferir(e.id);case"cnpjSalvar":return cnpjSalvar(e.id,e.cnpj);case"cnpjCorrigir":{S.ui.cnpjRes=null;const a=$("#cnpjRes");a&&(a.innerHTML="");const t=$("#cnpjIn");return void(t&&(t.disabled=!1,t.focus(),t.select()))}case"cnpjEditar":S.ui.cnpjEdit=e.id,S.ui.cnpjTxt=null,S.ui.cnpjRes=null,render();{const a=$("#cnpjIn");a&&a.focus()}return;case"cnpjCancelar":return S.ui.cnpjEdit="",S.ui.cnpjTxt=null,S.ui.cnpjRes=null,render();case"mesclar":return go("mesclar");case"mesclarPar":return S.mjPrev=null,S.mjConfirma="",S.ui.mjFica="",go("mesclarPar",{a:e.a,b:e.b});case"mesclarEscolha":{const a=$("#mjA").value,t=$("#mjB").value;return a&&t&&a!==t?(S.mjPrev=null,S.mjConfirma="",S.ui.mjFica="",go("mesclarPar",{a:a,b:t})):toast("Escolha duas lojas diferentes.")}case"mjFica":return S.ui.mjFica=e.id,S.mjConfirma="",render();case"mesclarGo":return mesclarGo(e.fica,e.sai);case"mesclarIgnorar":return S.mesclarIgnorar=(S.mesclarIgnorar||[]).concat([[e.a,e.b].sort().join("|")]),KV.set("mesclarIgnorar",S.mesclarIgnorar),toast("Tirado das sugestões."),back();case"numerar":return S.numPrev=null,S.numConfirma=!1,go("numerar");case"numerarGo":return numerarGo();case"loginDigitar":S.ui.loginDigitar=!S.ui.loginDigitar,S.ui.loginSel="";{const a=$("#senha")?$("#senha").value:"";render(),$("#senha")&&($("#senha").value=a)}return void($("#loginNome")&&$("#loginNome").focus());case"minhaFotoRemover":return salvarMinhaFoto(null);case"audFotoRemover":return S.audFoto="",S.audFotoRemover=!0,$("#audPrev").innerHTML=`<span class="avatar" style="width:72px;height:72px;border-radius:50%;background:var(--soft);color:var(--muted)">${ICON.user.replace("<svg",'<svg width="34" height="34"')}</span>`,void(t.hidden=!0);case"importar":return S.imp=null,go("importar");case"desconectar":return desconectarAparelhos(e.id);case"rMes":return S.ui.rMes=S.ui.anMes=S.ui.painelMes=e.mes,refresh();case"pAbre":return go("painel",{aba:e.aba}),window.scrollTo(0,0);case"projAno":return S.ui.projAno=+e.ano,refresh();case"premissas":return go("premissas",{});case"premissaLoja":return go("premissas",{c:e.c});case"savePremissas":return savePremissas();case"projExcel":return projExcel(+e.ano);case"rLimpar":return S.ui.rTipo=S.ui.rSeg=S.ui.rLoja="",refresh();case"resumoAtualizar":return atualizarResumo();case"abrasce":return go("abrasce");case"saveAbrasce":return saveAbrasce();case"impColadoTipo":return importarColadoTipo(e.tipo);case"mapaPick":return go("mapaPick",{id:e.id});case"pickEspaco":{const a=cur().p.id;return salvarEspaco(e.id,{IdLoja:a},today().slice(0,7)).then(a=>{a&&(toast("Loja colocada no espaço "+e.id+"."),back())})}case"liberarEspaco":return salvarEspaco(e.id,{Rotulo:"Disponível"},today().slice(0,7)).then(a=>{a&&(toast("Espaço "+e.id+" vago a partir deste mês."),refresh())});case"mapaRemover":return salvarEspaco(e.id,{remover:!0},e.desde).then(a=>{a&&(toast("Troca removida."),refresh())});case"faixas":return go("faixas");case"cinema":return go("cinema");case"cinemaGo":return unificarCinema();case"impEnviar":return enviarImportacao();case"impColado":return importarColado();case"analRecarregar":return loadAnal(!0);case"anMes":return S.ui.anMes=e.mes,refresh();case"mapaZoom":return S.ui.mapaZoom=+e.z,refresh();case"mapaEdit":return S.ui.mapaEdit=!S.ui.mapaEdit,S.ui.mapaSel="",S.ui.mapaTool="",refresh();case"mapaAdd":return S.ui.mapaTool="draw"===S.ui.mapaTool?"":"draw",refresh();case"mapaTool":return S.ui.mapaTool=e.t||"",S.ui.mapaSel="",refresh();case"mapaOcultar":return S.ui.ocultarConf!==e.id?(S.ui.ocultarConf=e.id,render(),void setTimeout(()=>{S.ui.ocultarConf===e.id&&(S.ui.ocultarConf="","mapaEspaco"===cur().v&&render())},5e3)):(S.ui.ocultarConf="",ocultarEspaco(e.id,!0));case"mapaDevolver":return ocultarEspaco(e.id,!1);case"mapaExtraDel":return S.ui.apagarConf!==e.id?(S.ui.apagarConf=e.id,render(),void setTimeout(()=>{S.ui.apagarConf===e.id&&(S.ui.apagarConf="","mapaEspaco"===cur().v&&render())},5e3)):(S.ui.apagarConf="",removerQuiosque(e.id));case"percEditar":return go("percentuais",{c:e.c});case"percTodos":return go("percentuais",{});case"savePerc":return savePercentuais();case"alOrd":return S.ui.alOrd=e.k,refresh();case"encTog":{const a=encSel().slice(),t=a.indexOf(e.n);return t>=0?a.splice(t,1):a.push(e.n),S.ui.encSel=a,S.ui.encAberto=!0,a.length&&!S.ui.alOrd&&(S.ui.alOrd="alug"),refresh()}case"encLimpar":return S.ui.encSel=[],refresh();case"encAbrir":return void(S.ui.encAberto=!a.target.closest("details").open);case"alugExcel":return alugExcel(e.mes);case"percSug":return void $$("[data-pc][data-sug]").forEach(a=>{a.value.trim()||(a.value=String(a.dataset.sug).replace(".",","))});case"imprimir":return window.print();case"mapaTrocar":return go("mapaEspaco",{id:e.id});case"mapaFechar":return S.ui.mapaSel="",refresh();case"mapaAvisos":return S.ui.mapaAvisos=!S.ui.mapaAvisos,refresh();case"escolher":return escolherEspaco(cur().p.id,e.val);case"saveFaixas":return saveFaixas();case"comparar":return go("comparar",{id:e.id,mes:e.mes});case"anMais":return S.ui.anMais=Object.assign({},S.ui.anMais,{[e.k]:!(S.ui.anMais||{})[e.k]}),refresh()}}),document.addEventListener("keydown",a=>{"Enter"===a.key&&"senha"===a.target.id&&doLogin(),("Enter"===a.key||" "===a.key)&&a.target.classList&&a.target.classList.contains("store")&&(a.preventDefault(),a.target.click())}),document.addEventListener("input",a=>{const t=a.target.id,e=a.target.closest&&a.target.closest(".field.invalid");if(e&&fieldErr(e.id,""),"vTicket"===t||"pTicket"===t){const t=a.target.value.replace(/\D/g,"").slice(0,6);t!==a.target.value&&(a.target.value=t)}if("vResp"===t&&(a.target.dataset.auto=""),a.target.dataset&&null!=a.target.dataset.per){const t=lojaById(a.target.dataset.id);if(t){perEstado(t).rows[+a.target.dataset.per][+a.target.dataset.k]=a.target.value;const e=$('[data-act="salvarPeriodo"]');e&&(e.disabled=!1,e.classList.add("primary"),e.innerHTML=ICON.check+"Salvar datas")}}if("cnpjIn"===t){const t=cnpjFmt(a.target.value);t!==a.target.value&&(a.target.value=t),S.ui.cnpjTxt={id:a.target.dataset.cnpj,v:cnpjLimpo(t)};const e=$("#cnpjRes");e&&e.innerHTML&&(e.innerHTML=""),S.ui.cnpjRes=null}"busca"===t&&(S.ui.busca=a.target.value,debounceRender()),"hBusca"===t&&(S.ui.histBusca=a.target.value,debounceRender()),"espBusca"===t&&(S.ui.espBusca=a.target.value,filtrarEscolhas())}),document.addEventListener("change",a=>{const t=a.target.id,e=a.target.closest&&a.target.closest(".field.invalid");if(e&&fieldErr(e.id,""),"refDate"===t&&(S.ui.ref=a.target.value&&a.target.value!==ontem()?a.target.value:"",render()),"fPiso"===t&&(S.ui.piso=a.target.value,persist(),render()),"fOrdem"===t&&(S.ui.ordem=a.target.value,persist(),render()),"fAtraso"===t&&(S.ui.atrasoDias=+a.target.value,render()),a.target.dataset&&a.target.dataset.lojaflag){const t=lojaById(a.target.dataset.id);if(!t)return;const e=a.target.dataset.lojaflag,s=Object.assign({},t);return delete s._pending,s[e]="Situação"===e?a.target.checked?"Ativo":"Inativo":a.target.checked?"Sim":"Não",enqueue({type:"loja",loja:s,logo:""}),toast("Situação"===e?a.target.checked?"Loja ativada.":"Loja desativada.":a.target.checked?"Loja voltou para a rota.":"Loja retirada da rota."),refresh()}if(a.target.dataset&&a.target.dataset.rotachk){S.rotaEdit[a.target.dataset.rotachk]=a.target.checked?"Sim":"Não";const t=$("#rotaCount");t&&(t.textContent=rotaConfigResumo())}"hAud"===t&&(S.ui.histAud=a.target.value,render()),"impArq"===t&&lerArquivoCom21(a.target.files[0]),"impFluxo"===t&&lerArquivoGeral(a.target.files[0],"fluxo"),"impFat"===t&&lerArquivoGeral(a.target.files[0],"faturamento"),"rTipo"!==t&&"rSeg"!==t&&"rLoja"!==t||(S.ui[t]=a.target.value,"rLoja"!==t&&(S.ui.rLoja=""),refresh()),"abMes"===t&&(S.ui.abMes=a.target.value,render()),"espDesde"===t&&(S.ui.espDesde=a.target.value)});let drT=null;function debounceRender(){clearTimeout(drT),drT=setTimeout(render,180)}window.addEventListener("online",()=>{updateChrome(),sync({full:!0})}),window.addEventListener("offline",updateChrome),window.addEventListener("beforeinstallprompt",a=>{a.preventDefault(),S.installEvt=a}),document.addEventListener("visibilitychange",()=>{"visible"===document.visibilityState&&(checkUpdate(),S.user&&S.queue.some(a=>!a.error)&&Date.now()-S.lastSync<=3e5&&sync({full:!1}),S.user&&Date.now()-S.lastSync>3e5&&sync({full:!0}))}),setInterval(()=>{S.user&&S.queue.some(a=>!a.error)&&"visible"===document.visibilityState&&sync({full:!1})},2e4),async function(){aplicarTema(temaAtual());try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>aplicarTema(temaAtual()))}catch(a){}if(setTimeout(()=>{const a=document.getElementById("splash");a&&(a.classList.add("out"),setTimeout(()=>a.remove(),450))},350),!DEMO&&"serviceWorker"in navigator&&"https:"===location.protocol)try{navigator.serviceWorker.register("sw.js")}catch(a){}let a=null;try{a=await KV.get("state")}catch(a){}try{S.logos=await KV.get("logos")||{}}catch(a){}try{S.fotos=await KV.get("fotos")||{}}catch(a){}try{S.loginTodos=await KV.get("loginTodos")||null}catch(a){}try{S.mesclarIgnorar=await KV.get("mesclarIgnorar")||[]}catch(a){}checkUpdate(),a&&(S.apiUrl=a.apiUrl||"",S.user=a.user||null,S.data=a.data||null,S.queue=a.queue||[],S.lastSync=a.lastSync||0,Object.assign(S.ui,a.ui||{}));const t=S.apiUrl;if(CFG.apiUrl&&(S.apiUrl=CFG.apiUrl),t&&S.apiUrl&&t!==S.apiUrl&&await trocouServidor(),rebuildFromData(),!DEMO&&!S.apiUrl)return S.stack=[{v:"setup",p:{}}],render();if(!S.user)return S.stack=[{v:"login",p:{}}],render(),loadAuditores();S.stack=[{v:inicioPerfil(),p:{}}];try{const a=await KV.get("anal");a&&a.r&&(S.anal=a.r,S.analAt=a.at||0)}catch(a){}render(),sync({full:!0})}();
+/* Auditoria de Vendas — app (PWA). Sem dependências externas. */
+'use strict';
+
+const CFG = window.APP_CONFIG || {};
+const DEMO = typeof window.DEMO_API === 'function';
+const APP_VERSION = '1.8.8';
+const MIN_SERVER = '1.8.6';
+
+/* ============================ Utilidades ============================ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const NUM = new Intl.NumberFormat('pt-BR');
+const money = v => BRL.format(+v || 0);
+const moneyShort = v => {
+  v = +v || 0;
+  if (Math.abs(v) >= 1e6) return 'R$ ' + (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' mi';
+  if (Math.abs(v) >= 1e4) return 'R$ ' + (v / 1e3).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil';
+  return BRL.format(v);
+};
+const kShort = v => { v = +v || 0; return v >= 1e6 ? (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + 'mi' : v >= 1e3 ? (v / 1e3).toLocaleString('pt-BR', { maximumFractionDigits: v >= 1e4 ? 0 : 1 }) + 'k' : String(Math.round(v)); };
+const int = v => NUM.format(Math.round(+v || 0));
+const pad = n => String(n).padStart(2, '0');
+const ymdOf = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const today = () => ymdOf(new Date());
+const ontem = () => { const d = new Date(); d.setDate(d.getDate() - 1); return ymdOf(d); };
+const isMaster = () => !!(S.user && S.user.perfil === 'Master');
+const isConsulta = () => !!(S.user && S.user.perfil === 'Consulta');
+const veAnalises = () => isMaster() || isConsulta();
+const inicioPerfil = () => isConsulta() ? 'painel' : 'rota';
+const verLt = (a, b) => { const x = String(a || '0').split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
+const nowStr = () => { const d = new Date(); return ymdOf(d) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); };
+const dBR = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '';
+const dShort = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '';
+const dtBR = s => s ? dBR(s.slice(0, 10)) + (s.length > 10 ? ' ' + s.slice(11, 16) : '') : '';
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const DOW = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+const mesNome = m => MESES[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4);
+const daysIn = m => new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate();
+const addMonth = (m, n) => { const d = new Date(+m.slice(0, 4), +m.slice(5, 7) - 1 + n, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); };
+const diaLongo = s => { const d = new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)); return DOW[d.getDay()] + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()]; };
+const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(4))).map(b => b.toString(16).padStart(2, '0')).join('');
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const initials = s => String(s || '?').replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
+const HUES = [160, 200, 25, 280, 340, 45, 120, 230, 0, 185];
+const hueOf = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return HUES[h % HUES.length]; };
+
+const ICON = {
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  sync: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',
+  cloudOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 2 20 20"/><path d="M5.8 5.8A6 6 0 0 0 6.5 17H17m3.6-1.2A4.5 4.5 0 0 0 17.5 9h-1A7 7 0 0 0 9.4 4.3"/></svg>',
+  store: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 4.5 4h15L21 9.5"/><path d="M3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8"/><path d="M10 20v-5h4v5"/></svg>',
+  hist: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>',
+  chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+  dollar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2v20M17 6.5C17 4.6 14.8 4 12 4S7 5 7 7.5s2.5 3 5 3.5 5.5 1 5.5 3.7S15 19.5 12 19.5s-5.5-.8-5.5-3"/></svg>',
+  edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+  note: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  left: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',
+  right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  route: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></svg>',
+  mall: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l1 13H5Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>'
+};
+
+/* ============================ Armazenamento local ============================ */
+const KV = (() => {
+  let dbp = null;
+  const mem = {};
+  function db() {
+    if (!dbp) {
+      dbp = new Promise((res, rej) => {
+        try {
+          const r = indexedDB.open('auditoria-vendas', 1);
+          r.onupgradeneeded = () => r.result.createObjectStore('kv');
+          r.onsuccess = () => res(r.result);
+          r.onerror = () => rej(r.error);
+        } catch (e) { rej(e); }
+      }).catch(() => null);
+    }
+    return dbp;
+  }
+  async function get(k) {
+    const d = await db();
+    if (!d) return mem[k];
+    return new Promise(res => {
+      try {
+        const q = d.transaction('kv').objectStore('kv').get(k);
+        q.onsuccess = () => res(q.result);
+        q.onerror = () => res(mem[k]);
+      } catch (e) { res(mem[k]); }
+    });
+  }
+  /* devolvem true só quando o aparelho confirmou a gravação */
+  async function gravar(fn) {
+    const d = await db();
+    if (!d) return false;
+    return new Promise(res => {
+      try {
+        const tx = d.transaction('kv', 'readwrite');
+        fn(tx.objectStore('kv'));
+        tx.oncomplete = () => res(true);
+        tx.onerror = tx.onabort = () => res(false);
+      } catch (e) { res(false); }
+    });
+  }
+  function set(k, v) { mem[k] = v; return gravar(st => st.put(v, k)); }
+  function del(k) { delete mem[k]; return gravar(st => st.delete(k)); }
+  /* todos os registros cuja chave começa com o prefixo (null = não deu para ler) */
+  async function todos(prefixo) {
+    const d = await db();
+    if (!d) return null;
+    return new Promise(res => {
+      try {
+        const q = d.transaction('kv').objectStore('kv').getAll(IDBKeyRange.bound(prefixo, prefixo + '\uffff'));
+        q.onsuccess = () => res(q.result);
+        q.onerror = () => res(null);
+      } catch (e) { res(null); }
+    });
+  }
+  return { get, set, del, todos };
+})();
+
+/* ============================ Estado ============================ */
+const COLMAP = {
+  VendaId: 'id', HoraRegistro: 'hora', Data: 'data', Auditor: 'auditor', Contrato: 'contrato', Loja: 'loja',
+  'Nome Fantasia': 'nome', ABL: 'abl', Piso: 'piso', Tipo: 'tipo', Categoria: 'categoria', Segmento: 'segmento',
+  Vendas: 'vendas', Ticket: 'ticket', Responsavel: 'resp', Assinatura: 'assin', Email: 'email',
+  Vendas1: 'v1', Vendas2: 'v2', Vendas3: 'v3'
+};
+
+const uiPadrao = () => ({ filtro: 'todas', piso: '', ordem: 'luc', busca: '', inativas: false, ref: '', histTab: 'vendas', histMes: '', histAud: '', histBusca: '', painelMes: '', rankBy: 'vendas', buscaAberta: false });
+const S = {
+  apiUrl: '',
+  user: null,          // {id, nome, senha}
+  data: null,          // resposta do bootstrap
+  vmap: new Map(),     // vendas conhecidas do servidor (id -> venda)
+  queue: [],           // alterações aguardando envio (só as de quem está usando o app)
+  filaOutros: [],      // o que outras pessoas deixaram neste aparelho sem enviar: espera a própria pessoa entrar
+  logos: {},
+  lojaFetched: new Set(),
+  mesFetched: new Set(),
+  lastSync: 0,
+  syncing: false,
+  syncErr: '',
+  ver: 0,              // muda sempre que os dados mudam
+  stack: [{ v: 'lojas', p: {} }],
+  ui: uiPadrao(),
+  installEvt: null,
+  fotos: {},
+  audList: null,
+  auditoresLogin: []
+};
+
+function rowsToVendas(cols, rows) {
+  const keys = cols.map(c => COLMAP[c] || c);
+  return rows.map(r => { const o = {}; keys.forEach((k, i) => { o[k] = r[i]; }); return o; });
+}
+
+async function persist() {
+  await KV.set('state', {
+    queue: (S.filaVelha || []).filter(q => !filaTirada.has(q.qid)),   // só se a fila antiga não coube nos registros
+    apiUrl: S.apiUrl, user: S.user, data: S.data, lastSync: S.lastSync, ui: { filtro: S.ui.filtro, ordem: S.ui.ordem, piso: S.ui.piso, inativas: S.ui.inativas }
+  });
+}
+async function persistLogos() { await KV.set('logos', S.logos); }
+
+/* ============================ Acesso ao servidor ============================ */
+/* Erro que veio do servidor. e.ocupado = a planilha não respondeu a tempo: não é recusa, tenta de novo depois */
+function erroServidor(texto) {
+  texto = String(texto || 'Erro no servidor');
+  const e = new Error(texto.replace(/^(AUTH|DUPLICADO|PERMISSAO|BLOQUEADO|OCUPADO):\s*/, ''));
+  e.server = true;
+  if (/^(AUTH|BLOQUEADO)/.test(texto)) e.auth = true;
+  if (/^BLOQUEADO/.test(texto)) e.bloq = true;
+  if (/^DUPLICADO/.test(texto)) e.dup = true;
+  if (/^PERMISSAO/.test(texto)) e.perm = true;
+  // o servidor até a 1.8.7 não manda "OCUPADO:"; reconhece pelo texto do próprio Google
+  if (/^OCUPADO/.test(texto) || /\block\b|bloqueio do processo|timed? ?out|tempo limite|Service (error|unavailable|invoked)|Serviço .*(falh|indispon)|server error|erro no servidor ocorreu|simultaneous|try again/i.test(texto)) e.ocupado = true;
+  return e;
+}
+/* importações e análises demoram mais que um lançamento */
+const limiteApi = action => /^(importar|analises|unificar|mesclar|numerar|atualizarInd)/.test(action) ? 360e3 : action === 'bootstrap' ? 180e3 : 90e3;
+async function api(action, payload = {}, opts = {}) {
+  const body = Object.assign({ action }, payload);
+  // o aparelho guarda só a chave de acesso recebida no login (a senha não fica no celular)
+  if (opts.auth !== false && S.user) body.auth = S.user.token ? { id: S.user.id, token: S.user.token } : { id: S.user.id, nome: S.user.nome, senha: S.user.senha };
+  let j;
+  if (DEMO) {
+    await new Promise(r => setTimeout(r, 120));
+    j = window.DEMO_API(JSON.stringify(body));
+  } else {
+    if (!S.apiUrl) throw Object.assign(new Error('Endereço do servidor não configurado'), { config: true });
+    // sinal ruim: depois do limite desiste, e a fila tenta de novo (antes ficava "Sincronizando…" sem fim)
+    const ctl = new AbortController();
+    const lim = setTimeout(() => ctl.abort(), limiteApi(action));
+    const semRede = msg => Object.assign(new Error(ctl.signal.aborted ? 'O servidor demorou demais para responder. O sinal pode estar ruim.' : msg), { network: true });
+    try {
+      let r;
+      try {
+        r = await fetch(S.apiUrl, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', signal: ctl.signal });
+      } catch (e) { throw semRede('Sem conexão com o servidor'); }
+      try { j = await r.json(); } catch (e) {
+        throw semRede('Resposta inválida do servidor. Confira se o App da Web foi publicado com acesso "Qualquer pessoa".');
+      }
+    } finally { clearTimeout(lim); }
+  }
+  if (!j.ok) throw erroServidor(j.error);
+  return j;
+}
+
+function applyBootstrap(b) {
+  const vendas = rowsToVendas(b.cols, b.vendas);
+  // substitui as vendas recentes; mantém as antigas carregadas sob demanda
+  for (const [id, v] of S.vmap) if (v.data >= b.corte) S.vmap.delete(id);
+  vendas.forEach(v => S.vmap.set(v.id, v));
+  S.data = Object.assign({}, b, { vendas, solicitacoes: b.solicitacoes || [] });
+  S.serverOld = verLt(b.version, MIN_SERVER);
+  if (b.me && S.user && b.me.perfil !== S.user.perfil) { S.user.perfil = b.me.perfil; }
+  S.ver++;
+}
+
+function rebuildFromData() {
+  S.vmap = new Map();
+  if (S.data && S.data.vendas) S.data.vendas.forEach(v => S.vmap.set(v.id, v));
+  S.ver++;
+}
+
+/* Vendas = servidor + fila local (ainda não enviada) */
+let mergedCache = { ver: -1, qlen: -1, list: [], byId: new Map() };
+function merged() {
+  const qsig = S.queue.length + ':' + S.queue.map(q => q.qid + (q.error || '')).join(',');
+  if (mergedCache.ver === S.ver && mergedCache.qlen === qsig) return mergedCache;
+  const byId = new Map(S.vmap);
+  for (const q of S.queue) {
+    if (q.type === 'venda') {
+      const base = byId.get(q.venda.VendaId) || {};
+      const loja = lojaById(q.venda.Loja) || {};
+      byId.set(q.venda.VendaId, Object.assign({}, base, {
+        id: q.venda.VendaId, data: q.venda.Data, loja: q.venda.Loja, vendas: +q.venda.Vendas, ticket: +q.venda.Ticket,
+        v1: q.venda.Vendas1 != null ? +q.venda.Vendas1 : base.v1, v2: q.venda.Vendas2 != null ? +q.venda.Vendas2 : base.v2, v3: q.venda.Vendas3 != null ? +q.venda.Vendas3 : base.v3,
+        resp: q.venda.Responsavel, hora: base.hora || q.hora, auditor: base.auditor || (S.user && S.user.nome),
+        nome: loja.NomeFantasia, contrato: loja.Contrato, abl: loja.ABL, piso: loja.Piso, tipo: loja.Tipo,
+        categoria: loja.Categoria, segmento: loja.Segmento, assin: base.assin || '', email: base.email || '',
+        _pending: true, _error: q.error || '', _sig: q.assinatura || base._sig
+      }));
+    } else if (q.type === 'excluirVenda') {
+      byId.delete(q.id);
+    }
+  }
+  const list = Array.from(byId.values());
+  // índices prontos (antes cada loja da lista percorria todos os lançamentos)
+  const byLojaData = new Map(), diasMes = new Map(), motDias = new Map();
+  for (const v of list) {
+    byLojaData.set(v.loja + '|' + v.data, v);
+    const k = v.loja + '|' + String(v.data).slice(0, 7);
+    if (!diasMes.has(k)) diasMes.set(k, new Set());
+    diasMes.get(k).add(v.data);
+  }
+  for (const m of motivosAll()) {
+    if (!motDias.has(m.loja)) motDias.set(m.loja, new Set());
+    diasDoMotivo(m).forEach(d => motDias.get(m.loja).add(d));
+  }
+  mergedCache = { ver: S.ver, qlen: qsig, list, byId, byLojaData, diasMes, motDias };
+  return mergedCache;
+}
+/* Dias de venda que um motivo justifica. Desde a 1.8.8 o motivo diz o dia (gravado às 12:00:00);
+   os antigos só têm a hora do registro e valem para aquele dia e para a véspera. */
+function diasDoMotivo(m) {
+  const d = String(m.data || '').slice(0, 10);
+  return String(m.data).slice(11) === '12:00:00' ? [d] : [d, addDias(d, -1)];
+}
+const temMotivo = (lojaId, dia) => { const s = merged().motDias.get(lojaId); return !!s && s.has(dia); };
+
+function motivosAll() {
+  const base = (S.data && S.data.motivos) || [];
+  const pend = S.queue.filter(q => q.type === 'motivo').map(q => Object.assign({}, q.motivo, { auditor: S.user && S.user.id, _pending: true, _error: q.error || '' }));
+  return base.concat(pend);
+}
+
+function solicAll() {
+  const base = (S.data && S.data.solicitacoes) || [];
+  const pend = S.queue.filter(q => q.type === 'solic').map(q => Object.assign({}, q.solic, { Solicitante: S.user && S.user.nome, Status: 'Pendente', _pending: true, _error: q.error || '' }));
+  return base.concat(pend);
+}
+function solicPendente(vendaId) { return solicAll().find(x => x.VendaId === vendaId && x.Status === 'Pendente'); }
+/* aprovação em andamento (o master já tocou em Aprovar/Recusar e o servidor ainda está gravando) */
+const resolvendo = id => (S.resolvendo || {})[id];
+const solicAberta = x => x.Status === 'Pendente' && !(resolvendo(x.id_solicitacao) && !resolvendo(x.id_solicitacao).erro);
+
+function lojas() { return (S.data && S.data.lojas) || []; }
+function lojaById(id) {
+  const q = S.queue.filter(x => x.type === 'loja' && x.loja.IdLoja === id).pop();
+  if (q) return q.loja;
+  return lojas().find(l => l.IdLoja === id);
+}
+function lojasAll() {
+  const list = lojas().slice();
+  for (const q of S.queue) {
+    if (q.type !== 'loja') continue;
+    const i = list.findIndex(l => l.IdLoja === q.loja.IdLoja);
+    if (i >= 0) list[i] = Object.assign({}, list[i], q.loja, { _pending: true });
+    else list.push(Object.assign({}, q.loja, { _pending: true }));
+  }
+  return list;
+}
+function audNome(x) {
+  if (!x) return '';
+  const a = ((S.data && S.data.auditores) || []).find(a => a.id === x);
+  return a ? a.nome : x;
+}
+
+/* ============================ Fila e sincronização ============================ */
+/* Cada item da fila é um registro próprio no aparelho ("q:" + código), com o nome de quem lançou.
+   Assim duas janelas do app não apagam a fila uma da outra. */
+const filaGuardada = new Set(), filaTirada = new Set();
+async function guardarItem(item) {
+  const ok = await KV.set('q:' + item.qid, item);
+  if (filaTirada.has(item.qid)) { KV.del('q:' + item.qid); return true; }   // saiu da fila enquanto gravava
+  if (ok) filaGuardada.add(item.qid);
+  const antes = S.semEspaco; S.semEspaco = !ok;
+  if (!ok || antes) refresh(true);
+  return ok;
+}
+function tirarDaFila(item) {
+  filaTirada.add(item.qid);
+  S.queue = S.queue.filter(q => q.qid !== item.qid);
+  S.filaOutros = S.filaOutros.filter(q => q.qid !== item.qid);
+  S.ver++;
+  return KV.del('q:' + item.qid);
+}
+/* separa o que é de quem está usando do que é de outra pessoa */
+function separarFila(todos) {
+  todos = todos.slice().sort((a, b) => (a.at || 0) - (b.at || 0));
+  const meu = q => !!(S.user && q.de && q.de.id === S.user.id);
+  S.queue = todos.filter(meu); S.filaOutros = todos.filter(q => !meu(q));
+  S.ver++;
+}
+/* confere o que outra janela do app gravou ou já enviou */
+async function recarregarFila() {
+  const g = await KV.todos('q:'); if (!g) return;
+  const noDisco = new Set(g.map(q => q.qid));
+  const atuais = S.queue.concat(S.filaOutros);
+  const fica = atuais.filter(q => noDisco.has(q.qid) || !filaGuardada.has(q.qid));
+  const novos = g.filter(q => !filaTirada.has(q.qid) && !atuais.some(x => x.qid === q.qid));
+  novos.forEach(q => filaGuardada.add(q.qid));
+  if (novos.length || fica.length !== atuais.length) separarFila(fica.concat(novos));
+}
+/* uma janela de cada vez envia a fila */
+const comTrava = fn => navigator.locks ? navigator.locks.request('auditoria-vendas-fila', { ifAvailable: true }, l => l ? fn() : null) : fn();
+
+function enqueue(item) {
+  item.qid = uid();
+  item.at = Date.now();
+  item.de = { id: S.user.id, nome: S.user.nome };
+  S.queue.push(item);
+  S.ver++;
+  const p = guardarItem(item);
+  sync({ full: false });
+  return p;
+}
+const contaVendas = l => { const v = l.filter(q => q.type === 'venda').length, o = l.length - v; return [v ? v + (v > 1 ? ' vendas' : ' venda') : '', o ? o + (v ? (o > 1 ? ' outros itens' : ' outro item') : (o > 1 ? ' itens' : ' item')) : ''].filter(Boolean).join(' e '); };
+/* aviso do que outras pessoas deixaram sem enviar neste aparelho */
+function avisoFilaOutros() {
+  const por = {};
+  S.filaOutros.forEach(q => { const n = q.de ? q.de.nome : ''; (por[n] = por[n] || []).push(q); });
+  return Object.keys(por).map(n => n
+    ? `<div class="alert warn"><div><b>Há ${contaVendas(por[n])} de ${esc(n)} para enviar.</b> ${esc(n)} precisa entrar neste aparelho, com internet, para enviar.</div></div>`
+    : `<div class="alert warn"><div><b>Há ${contaVendas(por[n])} sem dono neste aparelho</b>, de antes da versão 1.8.8.${S.user ? ' Se foi você que lançou, toque para enviar com o seu nome.' : ' Quem lançou precisa entrar para enviar.'}</div>${S.user && !isConsulta() ? '<button data-act="assumirFila">São meus: enviar</button>' : ''}</div>`).join('');
+}
+
+let syncTimer = null;
+async function sync({ full = true, quiet = true, forcar = false } = {}) {
+  if (!S.user) return;
+  if (S.syncing) { S.syncAgain = S.syncAgain || full; return; }
+  if (!DEMO && !navigator.onLine) { S.syncErr = 'Sem internet'; updateChrome(); return; }
+  S.syncing = true; updateChrome();
+  // se a pessoa sair (ou outra entrar) no meio, o que chegar depois não vale para quem está agora
+  const eu = S.user.id, saiu = () => !S.user || S.user.id !== eu;
+  try {
+    await garantirChave();
+    await comTrava(() => enviarFila(saiu));
+    if (saiu()) return;
+    await persist();
+    if (full) {
+      const b = await api('bootstrap', forcar || !S.data || !S.data.rev ? { forcar: true } : { rev: S.data.rev });
+      if (saiu()) return;
+      if (!b.semMudanca) applyBootstrap(b);
+      S.lastSync = Date.now();
+    }
+    S.syncErr = '';
+  } catch (e) {
+    if (saiu()) return;
+    S.syncErr = e.message;
+    if (e.auth) { toast(e.message || 'Seu acesso expirou. Entre novamente.'); return logout(true); }
+    if (!quiet) toast(e.message);
+  } finally {
+    S.syncing = false;
+    await persist();
+    refresh();
+    loadLogos();
+    loadFotos();
+    if (veAnalises()) loadAnal();
+    if (S.syncAgain !== undefined) { const f = S.syncAgain; S.syncAgain = undefined; sync({ full: f }); }
+  }
+}
+
+async function enviarFila(saiu) {
+  await recarregarFila();
+  const fila = S.queue.filter(it => !it.error);
+  const naFila = it => S.queue.includes(it);   // pode ter sido editado ou descartado enquanto os outros eram enviados
+  for (let k = 0; k < fila.length; k++) {
+    if (saiu()) return;
+    const item = fila[k];
+    if (!naFila(item)) continue;
+    // vendas seguidas vão juntas (até 10 por chamada): a planilha é lida uma vez para todas
+    if (item.type === 'venda' && !S.semLote) {
+      const lote = [item]; let j = k;
+      while (lote.length < 10 && fila[j + 1] && fila[j + 1].type === 'venda') { j++; if (naFila(fila[j])) lote.push(fila[j]); }
+      if (lote.length > 1 && await enviarLote(lote)) { k = j; continue; }   // servidor antigo, sem envio em lote: manda uma por uma
+    }
+    try {
+      item.tentado = true; await guardarItem(item);
+      await pushItem(item);
+      tirarDaFila(item); updateChrome();
+    } catch (e) {
+      if (e.auth || !e.server) throw e;
+      if (naFila(item)) naoAceito(item, e);
+      if (e.ocupado) throw e;
+    }
+  }
+}
+/* O servidor respondeu, mas não gravou o item */
+function naoAceito(item, e) {
+  if (e.ocupado) {
+    // planilha ocupada ou fora do ar: continua na fila; só vira erro se o mesmo item falhar muitas vezes
+    if (/ocupada|\block\b/i.test(e.message)) return;
+    item.falhas = (item.falhas || 0) + 1;
+    if (item.falhas < 10) { guardarItem(item); return; }
+  }
+  // exclusão pedida de uma venda que nem chegou à planilha: não há o que excluir
+  if (item.auto && /não encontrado/.test(e.message)) { tirarDaFila(item); return; }
+  // a venda já estava na planilha (a internet caiu antes da resposta) e foi corrigida depois: quem muda é o master
+  if (e.perm && item.type === 'venda' && item.tentado && S.user.perfil === 'Auditor') return virarSolicitacao(item);
+  item.error = e.message;
+  S.ver++; guardarItem(item);
+  toast('Não aceito pela planilha: ' + e.message);
+}
+function virarSolicitacao(item) {
+  const v = item.venda, l = lojaById(v.Loja) || {};
+  tirarDaFila(item);
+  enqueue({ type: 'solic', auto: true, solic: { id_solicitacao: uid(), VendaId: v.VendaId, Loja: v.Loja, Tipo: 'Alteração', DataPedido: new Date().toISOString(),
+    Motivo: 'Correção feita pelo auditor antes da confirmação do envio. Loja informada: ' + (l.NomeFantasia || v.Loja) + '.',
+    DataAtual: v.Data, VendasAtual: '', TicketAtual: '', ResponsavelAtual: '', NovaData: v.Data, NovasVendas: v.Vendas, NovoTicket: v.Ticket, NovoResponsavel: v.Responsavel } });
+  toast('A venda já estava na planilha. A correção foi pedida ao master.');
+}
+
+/* Envia várias vendas da fila numa chamada. Devolve false se o servidor ainda não tiver o envio em lote. */
+async function enviarLote(lote) {
+  let r;
+  lote.forEach(it => { it.tentado = true; });
+  await Promise.all(lote.map(guardarItem));
+  try {
+    r = await api('salvarVendas', { itens: lote.map(it => ({ qid: it.qid, venda: it.venda, assinatura: it.assinatura || undefined })) });
+  } catch (e) {
+    if (e.server && /desconhecida/i.test(e.message)) { S.semLote = true; return false; }
+    throw e;   // sem internet ou acesso expirado: tenta de novo depois, nada se perde
+  }
+  (r.itens || []).forEach(x => {
+    const item = lote.find(it => it.qid === x.qid); if (!item) return;
+    if (x.ok) {
+      if (x.row) { const v = rowsToVendas(r.cols, [x.row])[0]; S.vmap.set(v.id, v); if (S.data) upsertRecent(v); }
+      tirarDaFila(item);
+    } else if (S.queue.includes(item)) naoAceito(item, erroServidor(x.error));
+  });
+  S.ver++; updateChrome();
+  return true;
+}
+async function pushItem(item) {
+  if (item.type === 'venda') {
+    const r = await api('salvarVenda', { venda: item.venda, assinatura: item.assinatura || undefined });
+    if (r.row) { const v = rowsToVendas(r.cols, [r.row])[0]; S.vmap.set(v.id, v); if (S.data) upsertRecent(v); }
+  } else if (item.type === 'excluirVenda') {
+    await api('excluirVenda', { id: item.id });
+    S.vmap.delete(item.id);
+    if (S.data) S.data.vendas = S.data.vendas.filter(v => v.id !== item.id);
+  } else if (item.type === 'motivo') {
+    const r = await api('salvarMotivo', { motivo: item.motivo });
+    if (S.data) S.data.motivos = S.data.motivos.concat([r.motivo]);
+  } else if (item.type === 'solic') {
+    const r = await api('solicitar', { solic: item.solic });
+    if (S.data && r.solicitacao) S.data.solicitacoes = (S.data.solicitacoes || []).filter(x => x.id_solicitacao !== r.solicitacao.id_solicitacao).concat([r.solicitacao]);
+  } else if (item.type === 'cnpj') {
+    const r = await api('salvarCnpj', { id: item.id, cnpj: item.cnpj });
+    if (S.data && r.loja) { const i = S.data.lojas.findIndex(l => l.IdLoja === r.loja.IdLoja); if (i >= 0) S.data.lojas[i] = r.loja; }
+  } else if (item.type === 'loja') {
+    const r = await api('salvarLoja', { loja: item.loja, logo: item.logo || undefined });
+    if (S.data && r.loja) {
+      const i = S.data.lojas.findIndex(l => l.IdLoja === r.loja.IdLoja);
+      if (i >= 0) S.data.lojas[i] = r.loja; else S.data.lojas.push(r.loja);
+      if (item.logo) { S.logos[r.loja.IdLoja] = { path: r.loja.Logo, data: item.logo }; persistLogos(); }
+    }
+  }
+}
+function upsertRecent(v) {
+  const i = S.data.vendas.findIndex(x => x.id === v.id);
+  if (v.data >= S.data.corte) { if (i >= 0) S.data.vendas[i] = v; else S.data.vendas.push(v); }
+  const st = S.data.stats[v.loja] || (S.data.stats[v.loja] = { ultima: '', total: 0 });
+  if (i < 0) st.total++;
+  if (v.hora > st.ultima) st.ultima = v.hora;
+}
+
+let logosBusy = false;
+async function loadLogos() {
+  if (logosBusy || !S.user || (!DEMO && !navigator.onLine)) return;
+  // busca logos novos; os que não foram encontrados são tentados de novo a cada 30 min
+  const falta = lojasAll().filter(l => { const g = S.logos[l.IdLoja]; return l.Logo && (!g || g.path !== l.Logo || (!g.data && Date.now() - (g.at || 0) > 30 * 60e3)); }).map(l => l.IdLoja);
+  if (!falta.length) return;
+  logosBusy = true;
+  try {
+    for (let i = 0; i < falta.length; i += 10) {
+      const r = await api('logos', { ids: falta.slice(i, i + 10) });
+      Object.keys(r.logos).forEach(id => { S.logos[id] = Object.assign({}, r.logos[id], { at: Date.now() }); });
+      await persistLogos();
+      refresh(true);
+    }
+  } catch (e) { /* tenta de novo na próxima sincronização */ }
+  logosBusy = false;
+}
+
+/* Busca no servidor o histórico completo de uma loja / um mês antigo */
+async function ensureLoja(id) {
+  if (S.lojaFetched.has(id) || (!DEMO && !navigator.onLine)) return;
+  S.lojaFetched.add(id);
+  const eu = S.user.id;
+  try {
+    const r = await api('vendas', { loja: id });
+    if (!S.user || S.user.id !== eu) return;
+    rowsToVendas(r.cols, r.rows).forEach(v => S.vmap.set(v.id, v));
+    S.ver++; refresh();
+  } catch (e) { S.lojaFetched.delete(id); }
+}
+async function ensureMes(m) {
+  if (!S.data || m + '-01' >= S.data.corte || S.mesFetched.has(m) || (!DEMO && !navigator.onLine)) return;
+  S.mesFetched.add(m);
+  S.loadingMes = m; refresh();
+  const eu = S.user.id;
+  try {
+    const r = await api('vendas', { de: m + '-01', ate: m + '-' + pad(daysIn(m)) });
+    if (!S.user || S.user.id !== eu) return;
+    rowsToVendas(r.cols, r.rows).forEach(v => S.vmap.set(v.id, v));
+    S.ver++;
+  } catch (e) { S.mesFetched.delete(m); toast('Não foi possível carregar ' + mesNome(m)); }
+  S.loadingMes = ''; refresh();
+}
+
+/* ============================ Navegação ============================ */
+let refreshT = null;
+let histOk = true;
+function cur() { return S.stack[S.stack.length - 1]; }
+function go(v, p = {}) {
+  clearTimeout(refreshT);
+  S.stack.push({ v, p });
+  try { history.pushState({ d: S.stack.length }, ''); } catch (e) { histOk = false; }
+  render(); window.scrollTo(0, 0);
+}
+function replace(v, p = {}) { clearTimeout(refreshT); S.stack[S.stack.length - 1] = { v, p }; render(); window.scrollTo(0, 0); }
+function back() {
+  if (S.stack.length <= 1) return;
+  if (histOk) { try { history.back(); return; } catch (e) { /* segue */ } }
+  S.stack.pop(); render();
+}
+window.addEventListener('popstate', () => {
+  if (S.stack.length > 1) { S.stack.pop(); render(); }
+});
+function tab(v) {
+  const n = S.stack.length - 1;
+  S.stack = [{ v, p: {} }];
+  if (n > 0 && histOk) { try { history.go(-n); } catch (e) { /* ignora */ } }
+  render(); window.scrollTo(0, 0);
+}
+
+let toastT = null;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3200);
+}
+
+/* ============================ Marca, tema e configurações ============================ */
+const SELO = (c, s = 4) => `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="34" fill="none" stroke="${c}" stroke-width="${s}"/><path d="M32 55 Q39 47 46 46.5 Q50 46.3 51.5 43 Q54 37 55 29 Q56 23 58.5 23 Q61 23 61 29 Q61 45 63 54 Q63.7 57.2 64.3 59.1" fill="none" stroke="${c}" stroke-width="${s}" stroke-linecap="round" stroke-linejoin="round"/><path d="M29 67 Q47 56 71 60" fill="none" stroke="${c}" stroke-width="${s}" stroke-linecap="round"/></svg>`;
+const SHOP_LOGO = window.SHOP_LOGO || 'icons/shopping-logo.png';
+
+function temaAtual() { try { return localStorage.getItem('tema') || 'auto'; } catch (e) { return S.temaMem || 'auto'; } }
+function aplicarTema(t) {
+  const root = document.documentElement;
+  if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t); else root.removeAttribute('data-theme');
+  const escuro = t === 'dark' || (t !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', escuro ? '#11392f' : '#17705c');
+}
+function setTema(t) { S.temaMem = t; try { if (t === 'auto') localStorage.removeItem('tema'); else localStorage.setItem('tema', t); } catch (e) { /* só nesta sessão */ } aplicarTema(t); }
+
+const CFG_PADRAO = { rota_dias: 30, pts_prazo: 10, pts_atraso_curto: 5, pts_atraso_longo: 2, pts_motivo: 3, pts_correcao: -5, pts_exclusao: -10, pts_sequencia: 5, pts_conquista: 20, desafio_titulo: '', desafio_tipo: 'prazo', desafio_meta: 90, desafio_ate: '',
+  div_limite: 5, mapa_vendas_verm: 30000, mapa_vendas_verde: 80000, mapa_m2_verm: 600, mapa_m2_verde: 1500, mapa_cresc_verm: 0, mapa_cresc_verde: 10, mapa_div_verde: 2, mapa_div_verm: 5, abl_total: 0, cto_limite: 12, aviso_dias: 10 };
+const cfg = k => (S.data && S.data.config && k in S.data.config) ? S.data.config[k] : CFG_PADRAO[k];
+/* Quantos dias para trás contam como atraso (config do master), limitado aos dados guardados no aparelho */
+function janelaAtraso() {
+  let n = Math.max(1, Math.min(60, Math.round(+cfg('rota_dias') || 30)));
+  if (S.data && S.data.corte) n = Math.min(n, diasEntre(today(), S.data.corte));
+  return Math.max(1, n);
+}
+/* Lojas eventuais (Mercado Produtor, eventos…): só são esperadas dentro do período definido pelo master */
+const ehEventual = l => !!l && l.Operacao === 'Eventual';
+/* intervalos em que a eventual opera: [[início, fim ('' = sem fim)], …] */
+function periodosDe(l) {
+  if (l && l.Periodos) return String(l.Periodos).split(';').map(p => p.split('..')).filter(p => /^\d{4}-\d{2}-\d{2}$/.test(p[0])).map(p => [p[0], p[1] || '']);
+  return l && l.Inicio ? [[l.Inicio, l.Fim || '']] : [];
+}
+const diaSemanaDe = ymd => new Date(+ymd.slice(0, 4), +ymd.slice(5, 7) - 1, +ymd.slice(8, 10)).getDay();
+const diasSemanaDe = l => (l && l.DiasSemana ? String(l.DiasSemana).split(',').filter(x => /^[0-6]$/.test(x)).map(Number) : []);
+const noPeriodo = (l, dia) => periodosDe(l).some(([a, b]) => dia >= a && (!b || dia <= b));
+function lojaEsperada(l, dia) {
+  if (!l || l['Situação'] === 'Inativo') return false;
+  if (!ehEventual(l)) return true;
+  if (!noPeriodo(l, dia)) return false;
+  const ds = diasSemanaDe(l);
+  return !ds.length || ds.includes(diaSemanaDe(dia.slice(0, 10)));
+}
+const NOMES_DIA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+/* editor de períodos (tela da loja, só o master): estado em edição até salvar */
+function perEstado(l) {
+  if (!S.ui.perEd || S.ui.perEd.id !== l.IdLoja) { const ps = periodosDe(l); S.ui.perEd = { id: l.IdLoja, rows: ps.length ? ps.map(p => p.slice()) : [['', '']], dias: diasSemanaDe(l) }; }
+  return S.ui.perEd;
+}
+function editorPeriodos(l) {
+  const E = perEstado(l), id = esc(l.IdLoja);
+  const mud = JSON.stringify([E.rows.filter(r => r[0] || r[1]), E.dias.slice().sort()]) !== JSON.stringify([periodosDe(l), diasSemanaDe(l).slice().sort()]);
+  return `<span class="muted" style="font-size:12.5px">A eventual só conta como pendente nos dias em que opera: dentro dos períodos abaixo e, se marcar, só nos dias da semana escolhidos.</span>
+    <div style="display:grid;gap:6px">${E.rows.map((r, i) => `<div class="per-linha">
+      <label class="field" style="gap:2px;margin:0"><span style="font-size:12px;font-weight:700">${E.rows.length > 1 ? 'Período ' + (i + 1) + ': de' : 'De'}</span><input class="input" type="date" data-per="${i}" data-k="0" data-id="${id}" value="${esc(r[0])}" ></label>
+      <label class="field" style="gap:2px;margin:0"><span style="font-size:12px;font-weight:700">até</span><input class="input" type="date" data-per="${i}" data-k="1" data-id="${id}" value="${esc(r[1])}" ></label>
+      <button class="btn" data-act="perDel" data-id="${id}" data-i="${i}" aria-label="Tirar este período" style="min-height:42px;padding:6px 8px">${ICON.x}</button></div>`).join('')}
+      <button class="btn" data-act="perAdd" data-id="${id}" style="min-height:38px;justify-self:start">${ICON.plus}Outro período</button>
+      <span class="muted" style="font-size:12px">"até" em branco = continua operando (só no último período).</span></div>
+    <div style="display:grid;gap:6px"><b style="font-size:13px">Abre só nestes dias da semana</b>
+      <div class="dias-sem">${[1, 2, 3, 4, 5, 6, 0].map(k => `<button type="button" data-act="perDia" data-id="${id}" data-d="${k}" aria-pressed="${E.dias.includes(k)}">${NOMES_DIA[k]}</button>`).join('')}</div>
+      <span class="muted" style="font-size:12px">${E.dias.length ? diasSemanaTxt({ DiasSemana: E.dias.join(',') }) + ' dentro dos períodos' : 'Nenhum marcado = todos os dias dos períodos.'}</span></div>
+    <div style="display:grid;grid-template-columns:${mud ? 'minmax(0,1fr) minmax(0,1.4fr)' : 'minmax(0,1fr)'};gap:8px">${mud ? `<button class="btn" data-act="perDesfazer">Desfazer</button>` : ''}<button class="btn ${mud ? 'primary' : ''}" data-act="salvarPeriodo" data-id="${id}" ${mud ? '' : 'disabled'}>${ICON.check}${mud ? 'Salvar datas' : 'Datas salvas'}</button></div>`;
+}
+function diasSemanaTxt(l) {
+  const ds = diasSemanaDe(l); if (!ds.length) return '';
+  const o = [1, 2, 3, 4, 5, 6, 0].filter(d => ds.includes(d)).map(d => NOMES_DIA[d]);
+  return 'só ' + (o.length > 1 ? o.slice(0, -1).join(', ') + ' e ' + o[o.length - 1] : o[0]);
+}
+function periodoTxt(l, completo) {
+  if (!ehEventual(l)) return '';
+  const ps = periodosDe(l);
+  if (!ps.length) return 'sem período definido';
+  const um = ([a, b]) => b ? (a === b ? dShort(a) : `${dShort(a)} a ${dShort(b)}`) : `desde ${dShort(a)}`;
+  let t;
+  if (ps.length === 1) t = 'opera ' + (ps[0][1] ? 'de ' : '') + um(ps[0]);
+  else if (completo || ps.length <= 2) t = 'opera ' + ps.map(um).join(' e ');
+  else { const h = today(); const prox = ps.find(([a, b]) => !b || b >= h); t = `${ps.length} períodos` + (prox ? ` · ${prox[0] <= h ? 'agora' : 'próximo'}: ${um(prox)}` : ' · já terminaram'); }
+  const ds = diasSemanaTxt(l);
+  return t + (ds ? ' · ' + ds : '');
+}
+/* eventual entra na rota se o período cruza a janela de atrasos */
+const naRota = l => {
+  if (!l || l['Situação'] === 'Inativo' || l.Rota === 'Não') return false;
+  if (!ehEventual(l)) return true;
+  if (!l.Inicio || l.Inicio > ontem()) return false;
+  return !l.Fim || l.Fim >= addDias(ontem(), -janelaAtraso());
+};
+const lojasRota = () => lojasAll().filter(naRota);
+function diasEsperadosNoMes(l, mes) {
+  if (!l || l['Situação'] === 'Inativo') return 0;
+  const nd = daysIn(mes);
+  if (!ehEventual(l)) return nd;
+  let n = 0; for (let i = 1; i <= nd; i++) if (lojaEsperada(l, mes + '-' + pad(i))) n++;
+  return n;
+}
+const addDias = (ymd, n) => { const d = new Date(ymd.slice(0, 10) + 'T12:00:00'); d.setDate(d.getDate() + n); return ymdOf(d); };
+const diasEntre = (a, b) => Math.round((Date.parse(a.slice(0, 10) + 'T12:00:00Z') - Date.parse(b.slice(0, 10) + 'T12:00:00Z')) / 864e5);
+
+/* ============================ Fotos dos auditores ============================ */
+function audInfo(nomeOuId) {
+  const lists = [((S.data && S.data.auditores) || []), S.auditoresLogin || [], S.audList || []];
+  for (const l of lists) { const a = l.find(x => x.nome === nomeOuId || x.id === nomeOuId); if (a) return a; }
+  return null;
+}
+function audAvatar(nomeOuId, size = 38) {
+  const a = audInfo(nomeOuId);
+  const nome = a ? a.nome : (audNome(nomeOuId) || '?');
+  const src = a && a.foto && S.fotos[a.foto];
+  const st = `width:${size}px;height:${size}px;border-radius:50%;font-size:${Math.round(size * .36)}px;flex:none;`;
+  return src ? `<span class="avatar" style="${st}"><img src="${src}" alt="" style="object-fit:cover"></span>`
+    : `<span class="avatar" style="${st}background:hsl(${hueOf(nome)} 42% 38%)">${esc(initials(nome))}</span>`;
+}
+let fotosBusy = false;
+const fotosSem = new Set();   // não encontradas: tenta de novo só na próxima abertura do app
+async function loadFotos() {
+  if (fotosBusy || (!DEMO && !navigator.onLine)) return;
+  const paths = new Set();
+  [((S.data && S.data.auditores) || []), S.auditoresLogin || [], S.audList || []].forEach(l => l.forEach(a => { if (a.foto && !S.fotos[a.foto] && !fotosSem.has(a.foto)) paths.add(a.foto); }));
+  if (!paths.size) return;
+  fotosBusy = true;
+  try {
+    const todas = Array.from(paths);
+    for (let i = 0; i < todas.length; i += 20) {   // o servidor manda até 20 por vez
+      const parte = todas.slice(i, i + 20);
+      const r = await api('fotosAuditores', { paths: parte }, { auth: false });
+      parte.forEach(p => { if (r.fotos && r.fotos[p]) S.fotos[p] = r.fotos[p]; else fotosSem.add(p); });
+    }
+    await KV.set('fotos', S.fotos);
+    const senha = $('#senha') ? $('#senha').value : '';
+    refresh(true);
+    if (senha) setTimeout(() => { if ($('#senha')) $('#senha').value = senha; }, 300);
+  } catch (e) { /* tenta depois */ }
+  fotosBusy = false;
+}
+
+/* ============================ Nova versão do app ============================ */
+async function checkUpdate() {
+  if (DEMO || location.protocol !== 'https:') return;
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    const j = await r.json();
+    if (j.version && verLt(APP_VERSION, j.version)) { S.updateAvail = j.version; updateChrome(true); }
+  } catch (e) { /* sem internet */ }
+}
+/* A versão nova é baixada inteira antes de trocar: se a internet cair no meio, o app continua abrindo com a atual */
+async function doUpdate() {
+  toast('Atualizando o app…');
+  try {
+    const reg = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration();
+    if (reg) {
+      const trocou = new Promise(res => navigator.serviceWorker.addEventListener('controllerchange', () => res(true), { once: true }));
+      await reg.update();
+      const nova = reg.installing || reg.waiting;
+      if (nova) {
+        const falhou = new Promise(res => nova.addEventListener('statechange', () => { if (nova.state === 'redundant') res(false); }));
+        const ok = await Promise.race([trocou, falhou, new Promise(res => setTimeout(() => res(false), 60e3))]);
+        if (!ok) return toast('Não deu para baixar a versão nova agora. Tente com um sinal melhor.');
+      } else if (sessionStorage.getItem('upd') === S.updateAvail) {
+        // já tentou e continua na antiga: descarta a cópia guardada e baixa tudo de novo
+        const ks = await caches.keys(); await Promise.all(ks.filter(k => k.startsWith('auditoria-v')).map(k => caches.delete(k)));
+      }
+      sessionStorage.setItem('upd', S.updateAvail);
+    }
+  } catch (e) { return toast('Não deu para baixar a versão nova agora. Tente com um sinal melhor.'); }
+  location.reload();
+}
+
+/* ============================ Atrasos e rota de coleta ============================ */
+const PISO_ORD = p => { const m = String(p || '').match(/^L(\d+)$/i); return m ? +m[1] : 50; };
+function ordemRota(a, b) {
+  return PISO_ORD(a.Piso) - PISO_ORD(b.Piso) || String(a.Piso).localeCompare(String(b.Piso)) || String(a.Luc).localeCompare(String(b.Luc), 'pt-BR', { numeric: true });
+}
+function diasAtrasados(lojaId, n) {
+  const M = merged();
+  const mot = M.motDias.get(lojaId) || new Set();
+  const l = lojaById(lojaId);
+  const out = [];
+  const d = new Date();
+  for (let i = 1; i <= n; i++) {
+    d.setDate(d.getDate() - 1);
+    const k = ymdOf(d);
+    if (lojaEsperada(l, k) && !M.byLojaData.has(lojaId + '|' + k) && !mot.has(k)) out.push(k);
+  }
+  return out.sort();   // mais antigo primeiro
+}
+function lojasAtivas() { return lojasAll().filter(l => l['Situação'] !== 'Inativo'); }
+function proximaPendente(lojaId, data, modo) {
+  if (modo !== 'dia') {
+    // rota / atrasadas: termina os dias da mesma loja e segue para a próxima loja da rota
+    const n = modo === 'atrasadas' && S.ui.atrasoDias ? Math.min(S.ui.atrasoDias, janelaAtraso()) : janelaAtraso();
+    const mesma = naRota(lojaById(lojaId)) ? diasAtrasados(lojaId, n) : [];
+    const ord = lojasRota().sort(ordemRota);
+    const todas = ord.map(l => ({ l, d: diasAtrasados(l.IdLoja, n) })).filter(x => x.d.length);
+    const total = todas.reduce((s, x) => s + x.d.length, 0);
+    if (mesma.length) return { loja: lojaById(lojaId), data: mesma[0], resta: total, modo };
+    if (!todas.length) return { resta: 0, modo };
+    const idx = ord.findIndex(l => l.IdLoja === lojaId);
+    const prox = todas.find(x => ord.indexOf(x.l) > idx) || todas[0];
+    return { loja: prox.l, data: prox.d[0], resta: total, modo };
+  }
+  const M = merged();
+  const ord = lojasRota().sort(ordemRota);
+  const pend = ord.filter(l => lojaEsperada(l, data) && !M.byLojaData.has(l.IdLoja + '|' + data) && !temMotivo(l.IdLoja, data));
+  if (!pend.length) return { resta: 0, modo, data };
+  const idx = ord.findIndex(l => l.IdLoja === lojaId);
+  const depois = pend.find(l => ord.indexOf(l) > idx) || pend[0];
+  return { loja: depois, data, resta: pend.length, modo };
+}
+
+/* Alerta de valor fora do padrão: compara com a mediana da loja */
+function foraDoPadrao(lojaId, data, valor, ignorarId) {
+  if (valor === 0) return { msg: 'A venda está <b>zerada</b>. Confirme se a loja realmente não vendeu nada neste dia.' };
+  const dow = new Date(data + 'T12:00:00').getDay();
+  const hist = merged().list.filter(v => v.loja === lojaId && v.id !== ignorarId && v.data !== data && +v.vendas > 0).sort((a, b) => b.data.localeCompare(a.data));
+  let base = hist.filter(v => new Date(v.data + 'T12:00:00').getDay() === dow).slice(0, 8);
+  let ref;
+  if (dow === 0) ref = 'nos últimos domingos'; else if (dow === 6) ref = 'nos últimos sábados'; else ref = 'nas últimas ' + DOW[dow] + 's-feiras';
+  if (base.length < 3) { base = hist.slice(0, 20); ref = 'nos últimos lançamentos'; }
+  if (base.length < 3) return null;
+  const vals = base.map(v => +v.vendas).sort((a, b) => a - b);
+  const med = vals.length % 2 ? vals[(vals.length - 1) / 2] : (vals[vals.length / 2 - 1] + vals[vals.length / 2]) / 2;
+  if (valor > med * 5) return { msg: `<b>${money(valor)}</b> é ${Math.round(valor / med)} vezes maior que o normal desta loja (cerca de <b>${money(med)}</b> ${ref}). Confira se não sobrou um zero ou se a vírgula está certa.` };
+  if (valor < med * 0.2) return { msg: `<b>${money(valor)}</b> está muito abaixo do normal desta loja (cerca de <b>${money(med)}</b> ${ref}). Confira se não faltou um dígito.` };
+  return null;
+}
+
+/* ============================ Componentes ============================ */
+function avatar(loja, size) {
+  const lg = loja && S.logos[loja.IdLoja];
+  const st = size ? ` style="width:${size}px;height:${size}px"` : '';
+  if (lg && lg.data) return `<span class="avatar"${st}><img src="${lg.data}" alt=""></span>`;
+  const nome = loja ? loja.NomeFantasia : '?';
+  return `<span class="avatar"${st} style="${size ? `width:${size}px;height:${size}px;` : ''}background:hsl(${hueOf(nome)} 42% 38%)">${esc(initials(nome))}</span>`;
+}
+
+function topbar({ title, sub = '', backBtn = false, actions = '', search = '' }) {
+  const sc = cur(); if (sc && sc.v === 'painel' && sc.p && sc.p.aba && sc.p.aba !== 'home') backBtn = true;   // seção do Painel: volta para os cartões
+  const pend = S.queue.length;
+  const syncCls = S.syncing ? ' spin' : '';
+  const offline = !DEMO && !navigator.onLine;
+  const nErr = S.queue.filter(q => q.error).length;
+  return `<header class="top"><div class="wrap">
+    ${S.semEspaco ? '<div class="demo-banner gutter" style="background:var(--bad);color:#fff;font-weight:700">O celular não conseguiu guardar o último lançamento (memória cheia?). Não feche o app até aparecer como enviado.</div>' : ''}
+    ${nErr && sc.v !== 'mais' ? `<button class="demo-banner gutter" data-tab="mais" style="display:block;width:100%;border:0;background:var(--bad);color:#fff;font-weight:700">${nErr > 1 ? nErr + ' itens não foram aceitos' : '1 item não foi aceito'} pela planilha. Toque para ver.</button>` : ''}
+    ${DEMO ? '<div class="demo-banner gutter">Demonstração com dados de exemplo — senha de todos: 1234 · Renato é o master</div>' : ''}
+    ${S.updateAvail ? `<button class="demo-banner gutter" data-act="doUpdate" style="display:block;width:100%;border:0;background:var(--brand-strong);color:var(--surface);font-weight:700">Nova versão ${esc(S.updateAvail)} disponível. Toque aqui para atualizar.</button>` : ''}
+    ${S.serverOld ? '<div class="demo-banner gutter">O código da planilha (Code.gs) está desatualizado. Atualize o Apps Script para a versão ' + MIN_SERVER + '.</div>' : ''}
+    <div class="top-row gutter">
+      ${backBtn ? `<button class="icon-btn" data-act="back" aria-label="Voltar">${ICON.back}</button>` : ''}
+      ${backBtn ? '' : `<span class="hdr-logo">${SELO('currentColor', 5)}</span>`}
+      <h1>${esc(title)}${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</h1>
+      ${actions}
+      ${S.user && S.data ? `<button class="me-chip" data-tab="mais" aria-label="Conta de ${esc(S.user.nome)}" title="${esc(S.user.nome)}">${audAvatar(S.user.id, 28)}<span>${esc(S.user.nome.split(' ')[0])}</span></button>` : ''}
+      <button class="icon-btn${syncCls}" data-act="sync" id="syncBtn" aria-label="Sincronizar" title="${offline ? 'Sem internet' : 'Sincronizar'}">${offline ? ICON.cloudOff : ICON.sync}${pend ? `<span class="sync-dot">${pend}</span>` : ''}</button>
+    </div>${search}</div></header>`;
+}
+
+function navbar(active) {
+  const it = isConsulta() ? [['painel', 'Painel', ICON.chart], ['lojas', 'Lojas', ICON.store], ['mais', 'Conta', ICON.user]]
+    : [['rota', 'Rota', ICON.route], ['lojas', 'Lojas', ICON.store], ['historico', 'Histórico', ICON.hist]].concat(isMaster() ? [['painel', 'Painel', ICON.chart]] : []).concat([['mais', 'Conta', ICON.user]]);
+  return `<nav class="nav" style="grid-template-columns:repeat(${it.length},1fr)">${it.map(([k, l, i]) => `<button data-tab="${k}" ${active === k ? 'aria-current="page"' : ''}>${i}<span>${l}</span></button>`).join('')}</nav>`;
+}
+
+function statusPill(kind) {
+  if (kind === 'ok') return `<span class="status st-ok">${ICON.check}Lançado</span>`;
+  if (kind === 'pend') return `<span class="status st-pend">${ICON.clock}Na fila</span>`;
+  if (kind === 'mot') return `<span class="status st-mot">${ICON.note}Motivo</span>`;
+  if (kind === 'err') return `<span class="status st-no">${ICON.x}Recusado</span>`;
+  return `<span class="status st-no">${ICON.x}Pendente</span>`;
+}
+
+/* ============================ Cálculos ============================ */
+function lojaInfo(l, ref) {
+  const M = merged();
+  const v = M.byLojaData.get(l.IdLoja + '|' + ref);
+  const mes = ref.slice(0, 7);
+  const dias = (M.diasMes.get(l.IdLoja + '|' + mes) || new Set()).size;
+  const st = (S.data && S.data.stats[l.IdLoja]) || { ultima: '', total: 0 };
+  let ultima = st.ultima;
+  for (const q of S.queue) if (q.type === 'venda' && q.venda.Loja === l.IdLoja && q.hora > ultima) ultima = q.hora;
+  let kind = v ? (v._error ? 'err' : v._pending ? 'pend' : 'ok') : 'no';
+  if (!v && temMotivo(l.IdLoja, ref)) kind = 'mot';
+  return { venda: v, dias, total: daysIn(mes), ultima, kind };
+}
+
+/* ============================ Telas ============================ */
+const VIEWS = {};
+
+/* ---------- Lojas ---------- */
+VIEWS.lojas = () => {
+  const ref = S.ui.ref || ontem();
+  const refLabel = ref === ontem() ? 'Ontem' : ref === today() ? 'Hoje' : dBR(ref);
+  const solPend = isMaster() ? solicAll().filter(solicAberta).length : 0;
+  const busca = norm(S.ui.busca);
+  const visiveis = lojasAll().filter(l => (isMaster() && S.ui.inativas) || l['Situação'] !== 'Inativo');
+  const eventuais = visiveis.filter(ehEventual);
+  const modoEv = S.ui.filtro === 'eventuais';
+  // eventual fora do período não aparece nas listas do dia (só no filtro "Eventuais")
+  const ativas = visiveis.filter(l => !ehEventual(l) || lojaEsperada(l, ref));
+  const nAtr = S.ui.atrasoDias ? Math.min(S.ui.atrasoDias, janelaAtraso()) : janelaAtraso();
+  const mk = l => ({ l, i: lojaInfo(l, ref), atr: naRota(l) ? diasAtrasados(l.IdLoja, nAtr) : [] });
+  const infosAtivas = ativas.map(mk);
+  const infos = modoEv ? eventuais.map(mk) : infosAtivas;
+  const lanc = infosAtivas.filter(x => x.i.kind === 'ok' || x.i.kind === 'pend').length;
+  const atrLojas = infosAtivas.filter(x => x.atr.length).length;
+  const atrDias = infosAtivas.reduce((s, x) => s + x.atr.length, 0);
+  const modoAtr = S.ui.filtro === 'atrasadas';
+  const pisos = Array.from(new Set(lojasAll().map(l => l.Piso).filter(Boolean))).sort();
+  let list = infos.filter(x => {
+    if (S.ui.piso && x.l.Piso !== S.ui.piso) return false;
+    if (S.ui.filtro === 'pendentes' && (x.i.kind === 'ok' || x.i.kind === 'pend')) return false;
+    if (S.ui.filtro === 'lancadas' && !(x.i.kind === 'ok' || x.i.kind === 'pend')) return false;
+    if (modoAtr && !x.atr.length) return false;
+    if (busca && !norm(x.l.NomeFantasia + ' ' + x.l.Luc + ' ' + x.l.Segmento + ' ' + x.l.Categoria + ' ' + x.l.Contrato).includes(busca)) return false;
+    return true;
+  });
+  const ord = S.ui.ordem;
+  list.sort((a, b) => {
+    if (modoAtr) return b.atr.length - a.atr.length || ordemRota(a.l, b.l);
+    if (modoEv) return (lojaEsperada(b.l, ref) - lojaEsperada(a.l, ref)) || a.l.NomeFantasia.localeCompare(b.l.NomeFantasia, 'pt-BR');
+    if (ord === 'nome') return a.l.NomeFantasia.localeCompare(b.l.NomeFantasia, 'pt-BR');
+    if (ord === 'coleta') return (a.i.ultima || '').localeCompare(b.i.ultima || '');
+    if (ord === 'dias') return a.i.dias - b.i.dias || a.l.NomeFantasia.localeCompare(b.l.NomeFantasia, 'pt-BR');
+    return String(a.l.Luc).localeCompare(String(b.l.Luc), 'pt-BR', { numeric: true });
+  });
+  const pct = ativas.length ? Math.round(lanc / ativas.length * 100) : 0;
+  const pendCount = ativas.length - lanc;
+
+  const search = S.ui.buscaAberta || S.ui.busca ? `<div class="search gutter"><input id="busca" type="search" placeholder="Buscar por nome, LUC, segmento…" value="${esc(S.ui.busca)}" autocomplete="off"></div>` : '';
+  const html = `
+  ${topbar({ title: 'Lojas', sub: CFG.nomeShopping || '', actions: `${isMaster() ? `<button class="icon-btn" data-act="novaLoja" aria-label="Cadastrar nova loja" title="Cadastrar nova loja">${ICON.plus}</button>` : ''}<button class="icon-btn" data-act="toggleBusca" aria-label="Buscar">${ICON.search}</button>`, search })}
+  <main><div class="wrap">
+    <div class="gutter section" style="display:grid;gap:10px">
+      ${solPend ? `<button class="alert warn" data-act="verSolic" style="border:0;text-align:left;width:100%"><div><b>${solPend} solicitaç${solPend > 1 ? 'ões' : 'ão'} de alteração</b> aguardando sua aprovação. Toque para ver.</div></button>` : ''}
+      ${modoAtr ? `<div class="alert ${atrDias ? 'warn' : 'ok'}"><div>${atrDias ? `<b>${atrLojas} loja${atrLojas > 1 ? 's' : ''}</b> com dias sem lançamento nos últimos ${nAtr} dias (${atrDias} dia${atrDias > 1 ? 's' : ''} no total). Toque em <b>+ Lançar</b> para começar pelo dia mais antigo; depois de salvar, o app leva ao próximo.` : `Nenhuma loja com dias em atraso nos últimos ${nAtr} dias.`}</div></div>` : ''}
+      ${modoEv ? `<div class="alert warn"><div><b>Lojas eventuais</b> (Mercado Produtor, eventos, feiras): só contam como pendentes dentro do período em que operam${isMaster() ? '. Defina o início e o fim na tela de cada loja' : ''}. Aqui dá para lançar a venda de qualquer dia em que ela abriu.</div></div>` : ''}
+      <div class="card today" ${modoAtr || modoEv ? 'hidden' : ''}>
+        <div class="today-head">
+          <div class="today-big num">${lanc}<small> de ${ativas.length} lojas lançadas</small></div>
+          <label class="date-chip">${ICON.cal.replace('<svg', '<svg width="16" height="16"')}${esc(refLabel)}<input type="date" id="refDate" value="${ref}" max="${today()}" aria-label="Data de referência"></label>
+        </div>
+        <div class="bar"><i style="width:${pct}%"></i></div>
+        <div class="muted" style="font-size:13px">Vendas de ${esc(diaLongo(ref))}. ${pendCount ? pendCount + ' loja' + (pendCount > 1 ? 's' : '') + ' sem lançamento.' : 'Todas as lojas lançadas.'}</div>
+      </div>
+      <div class="chips" role="group" aria-label="Filtros">
+        ${isMaster() ? `<button class="chip" data-act="novaLoja" style="border-color:var(--brand);color:var(--brand)">+ Nova loja</button>` : ''}
+        <button class="chip" data-filtro="todas" aria-pressed="${S.ui.filtro === 'todas'}">Todas<b>${ativas.length}</b></button>
+        <button class="chip" data-filtro="pendentes" aria-pressed="${S.ui.filtro === 'pendentes'}">Pendentes<b>${pendCount}</b></button>
+        <button class="chip" data-filtro="lancadas" aria-pressed="${S.ui.filtro === 'lancadas'}">Lançadas<b>${lanc}</b></button>
+        <button class="chip" data-filtro="atrasadas" aria-pressed="${modoAtr}">Atrasadas<b>${atrLojas}</b></button>
+        ${eventuais.length ? `<button class="chip" data-filtro="eventuais" aria-pressed="${modoEv}">Eventuais<b>${eventuais.length}</b></button>` : ''}
+        ${modoAtr ? `<select class="chip" id="fAtraso" aria-label="Período">${Array.from(new Set([7, 15, 30, 60, nAtr])).filter(n => n <= janelaAtraso() || n === nAtr).sort((a, b) => a - b).map(n => `<option value="${n}" ${nAtr === n ? 'selected' : ''}>Últimos ${n} dias</option>`).join('')}</select>` : ''}
+        <select class="chip" id="fPiso" aria-label="Piso"><option value="">Todos os pisos</option>${pisos.map(p => `<option ${S.ui.piso === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>
+        <select class="chip" id="fOrdem" aria-label="Ordenar">
+          ${[['luc', 'Ordem: LUC'], ['nome', 'Ordem: Nome'], ['coleta', 'Coleta mais antiga'], ['dias', 'Menos dias lançados']].map(([k, l]) => `<option value="${k}" ${ord === k ? 'selected' : ''}>${l}</option>`).join('')}
+        </select>
+        ${isMaster() ? `<button class="chip" data-act="toggleInativas" aria-pressed="${S.ui.inativas}">Mostrar inativas</button>` : ''}
+      </div>
+    </div>
+    <div class="list">
+      ${list.length ? list.map((x) => { const { l, i } = x; return `
+      <div class="store" role="button" tabindex="0" data-loja="${esc(l.IdLoja)}">
+        ${avatar(l)}
+        <div class="store-main">
+          <div class="store-name">${esc(l.NomeFantasia)}${l['Situação'] === 'Inativo' ? ' <span class="badge">inativa</span>' : l.Rota === 'Não' ? ' <span class="badge" style="background:var(--soft);color:var(--muted)">fora da rota</span>' : ''}</div>
+          <div class="store-meta">${ehEventual(l) ? `<b style="color:var(--warn)">Eventual</b> · ${esc(periodoTxt(l))}` : `LUC ${esc(l.Luc)} · ${esc(l.Piso || '—')} · ${esc(l.Segmento || l.Categoria || '')}`}</div>
+          <div class="store-prog num"><span class="bar"><i style="width:${Math.round(i.dias / i.total * 100)}%"></i></span>${i.dias}/${i.total} dias · ${i.ultima ? 'coleta ' + esc(dShort(i.ultima) + ' ' + i.ultima.slice(11, 16)) : 'sem coleta'}</div>
+        </div>
+        <div class="store-side">
+          ${modoAtr ? `<span class="status st-no">Faltam ${x.atr.length}</span>${isConsulta() ? '' : `<button class="quick" data-registrar="${esc(l.IdLoja)}" data-data="${x.atr[0]}" data-modo="atrasadas">+ Lançar ${dShort(x.atr[0])}</button>`}`
+            : modoEv && !lojaEsperada(l, ref) ? `<span class="status" style="background:var(--soft);color:var(--muted)">${noPeriodo(l, ref) ? 'Não abre hoje' : 'Fora do período'}</span>${isConsulta() ? '' : `<button class="quick" data-registrar="${esc(l.IdLoja)}" data-data="${ref}" data-modo="dia">+ Venda</button>`}`
+            : `${statusPill(i.kind)}${i.kind === 'ok' || i.kind === 'pend' || i.kind === 'err' || isConsulta() ? '' : `<button class="quick" data-registrar="${esc(l.IdLoja)}" data-data="${ref}" data-modo="dia">+ Venda</button>`}`}
+        </div>
+      </div>`; }).join('') : `<div class="empty">${ICON.store}<div>${modoAtr ? 'Nenhuma loja em atraso.' : modoEv ? 'Nenhuma loja eventual.' : 'Nenhuma loja encontrada.'}</div></div>`}
+    </div>
+  </div></main>
+  ${isConsulta() ? '' : `<button class="fab" data-registrar="" data-data="${ref}" data-modo="dia">${ICON.plus}Registrar venda</button>`}
+  ${navbar('lojas')}`;
+  return { html };
+};
+
+/* ---------- Minha rota de hoje ---------- */
+VIEWS.rota = () => {
+  if (isConsulta()) return VIEWS.painel();
+  const ontemD = ontem();
+  const rl = lojasRota().sort(ordemRota);
+  const jan = janelaAtraso();
+  const itens = rl.map(l => ({ l, d: diasAtrasados(l.IdLoja, jan) }));
+  const pend = itens.filter(x => x.d.length);
+  const itOntem = itens.filter(x => lojaEsperada(x.l, ontemD));
+  const ontemFeitas = itOntem.filter(x => !x.d.includes(ontemD)).length;
+  const totOntem = itOntem.length;
+  const nEv = lojasAtivas().filter(ehEventual).length;
+  const atrasos = itens.reduce((s, x) => s + x.d.filter(k => k !== ontemD).length, 0);
+  const pct = totOntem ? Math.round(ontemFeitas / totOntem * 100) : 0;
+  const prox = pend[0];
+  const fora = lojasAtivas().filter(l => !ehEventual(l) && l.Rota === 'Não').length;
+  const porPiso = {};
+  pend.forEach(x => { const p = x.l.Piso || 'Sem piso'; (porPiso[p] = porPiso[p] || []).push(x); });
+  const chipDias = ds => {
+    const o = ds.includes(ontemD) ? '<span class="status st-no">Ontem</span>' : '';
+    const outros = ds.filter(k => k !== ontemD);
+    return `<span class="status st-mot">Faltam ${ds.length} dia${ds.length > 1 ? 's' : ''}</span>` + o +
+      (outros.length ? `<span class="muted" style="font-size:12px;align-self:center">${outros.length === 1 ? 'atraso: ' + dShort(outros[0]) : 'mais antigo: ' + dShort(outros[0])}</span>` : '');
+  };
+  const html = `
+  ${topbar({ title: 'Minha rota de hoje', sub: diaLongo(today()).replace(/^./, c => c.toUpperCase()) })}
+  <main><div class="wrap">
+    <div class="gutter section" style="display:grid;gap:12px">
+      ${avisoFilaOutros()}
+      ${isMaster() && solicAll().some(solicAberta) ? `<button class="alert warn" data-act="verSolic" style="border:0;text-align:left;width:100%"><div><b>Há solicitações de alteração</b> aguardando sua aprovação. Toque para ver.</div></button>` : ''}
+      <div class="card today">
+        <div class="today-head"><div class="today-big num">${ontemFeitas}<small> de ${totOntem} lojas com a venda de ontem</small></div></div>
+        <div class="bar"><i style="width:${pct}%"></i></div>
+        <div class="muted" style="font-size:13px">${atrasos ? `E mais <b>${atrasos}</b> lançamento${atrasos > 1 ? 's' : ''} em atraso nos últimos ${jan} dias.` : `Nenhum atraso nos últimos ${jan} dias.`}</div>
+      </div>
+      ${prox ? `<button class="btn primary" style="min-height:64px;font-size:16.5px;display:grid;grid-template-columns:auto 1fr auto;text-align:left;gap:12px" data-act="proxRota" data-pl="${esc(prox.l.IdLoja)}" data-pd="${prox.d[0]}">
+        ${ICON.dollar}<span style="min-width:0"><span style="display:block">Lançar próxima loja</span><span style="display:block;font-weight:600;font-size:13.5px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(prox.l.NomeFantasia)} · ${esc(prox.l.Piso || '')} · venda de ${dShort(prox.d[0])}</span></span>${ICON.right}</button>`
+      : `<div class="alert ok"><div><b>Rota concluída.</b> Todas as lojas da rota estão em dia.</div></div>`}
+    </div>
+    ${Object.keys(porPiso).sort((a, b) => PISO_ORD(a) - PISO_ORD(b) || a.localeCompare(b)).map(p => `
+      <div class="group-h"><span>${esc(p)}</span><span>${porPiso[p].length} loja${porPiso[p].length > 1 ? 's' : ''}</span></div>
+      <div class="list">${porPiso[p].map(x => `<div class="store" role="button" tabindex="0" data-loja="${esc(x.l.IdLoja)}">
+        ${avatar(x.l)}
+        <div class="store-main"><div class="store-name">${esc(x.l.NomeFantasia)}</div><div class="store-meta">LUC ${esc(x.l.Luc)} · ${esc(x.l.Segmento || x.l.Categoria || '')}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${chipDias(x.d)}</div></div>
+        <div class="store-side"><button class="quick" data-registrar="${esc(x.l.IdLoja)}" data-data="${x.d[0]}" data-modo="rota" title="Começa pelo dia mais antigo">+ Lançar ${dShort(x.d[0])}</button></div>
+      </div>`).join('')}</div>`).join('')}
+    <div class="gutter section" style="display:grid;gap:8px">
+      <div class="muted" style="font-size:12.5px">A rota mostra as lojas sem a venda de ontem e as que estão com dias em atraso (últimos ${jan} dias), na ordem de piso e LUC. O botão de cada loja abre sempre o dia mais antigo que falta. Dias com motivo registrado não contam como atraso. Lojas eventuais só entram nos dias do período em que operam.${fora ? ` ${fora} loja${fora > 1 ? 's' : ''} fora da rota.` : ''}</div>
+      ${nEv ? `<button class="btn" data-act="verEventuais">${ICON.store}Lojas eventuais (${nEv})</button>` : ''}
+      ${isMaster() ? `<button class="btn" data-act="rotaConfig">${ICON.route}Escolher lojas da rota</button>` : ''}
+    </div>
+  </div></main>
+  ${navbar('rota')}`;
+  return { html };
+};
+
+function rotaConfigResumo() {
+  const n = lojasAtivas().filter(l => (S.rotaEdit[l.IdLoja] || l.Rota || 'Sim') !== 'Não').length;
+  return `${n} de ${lojasAtivas().length} lojas na rota`;
+}
+VIEWS.rotaConfig = () => {
+  const ls = lojasAtivas().sort(ordemRota);
+  const grupos = {};
+  ls.forEach(l => { const p = l.Piso || 'Sem piso'; (grupos[p] = grupos[p] || []).push(l); });
+  const html = `
+  ${topbar({ title: 'Lojas da rota', backBtn: true })}
+  <main class="form-main"><div class="wrap">
+    <div class="gutter section"><div class="alert warn"><div>Desmarque as lojas que o auditor <b>não visita todos os dias</b>. Elas saem da rota diária e da contagem de atrasos, mas continuam na lista de Lojas e podem ser lançadas normalmente.</div></div>
+    <div class="field" style="margin-top:14px"><label for="rotaDias">Contar como atraso os últimos quantos dias?</label>
+      <select id="rotaDias">${[7, 15, 30, 45, 60].map(n => `<option value="${n}" ${+cfg('rota_dias') === n ? 'selected' : ''}>${n} dias</option>`).join('')}</select>
+      <div class="hint">Vale para a rota de todos os auditores e para o filtro "Atrasadas".</div></div>
+    <div style="font-weight:700;margin-top:12px" id="rotaCount">${rotaConfigResumo()}</div></div>
+    ${Object.keys(grupos).sort((a, b) => PISO_ORD(a) - PISO_ORD(b) || a.localeCompare(b)).map(p => `<div class="group-h"><span>${esc(p)}</span></div>
+      <div class="list">${grupos[p].map(l => `<label class="row" style="grid-template-columns:auto 1fr auto;cursor:pointer">${avatar(l, 38)}<div><div class="t">${esc(l.NomeFantasia)}</div><div class="s">LUC ${esc(l.Luc)} · ${esc(l.Tipo || '')}</div></div>
+        <input type="checkbox" class="switch" data-rotachk="${esc(l.IdLoja)}" ${(S.rotaEdit[l.IdLoja] || l.Rota || 'Sim') !== 'Não' ? 'checked' : ''} aria-label="${esc(l.NomeFantasia)} na rota"></label>`).join('')}</div>`).join('')}
+    <div class="gutter" id="rotaErr" style="padding-top:12px"></div>
+  </div></main>
+  <div class="formbar"><button class="btn" data-act="back">Cancelar</button><button class="btn primary" data-act="saveRota">${ICON.check}Salvar rota</button></div>`;
+  return { html, form: true };
+};
+async function saveRota() {
+  const mud = {};
+  Object.keys(S.rotaEdit || {}).forEach(id => { const l = lojaById(id); if (l && (l.Rota || 'Sim') !== S.rotaEdit[id]) mud[id] = S.rotaEdit[id]; });
+  const dias = +$('#rotaDias').value;
+  const mudouDias = dias !== +cfg('rota_dias');
+  if (!Object.keys(mud).length && !mudouDias) return back();
+  if (!DEMO && !navigator.onLine) { $('#rotaErr').innerHTML = '<div class="alert bad">Alterar a rota precisa de internet.</div>'; return; }
+  const btn = $('[data-act="saveRota"]'); btn.disabled = true;
+  try {
+    if (Object.keys(mud).length) { const r = await api('salvarRota', { mudancas: mud }); if (S.data) S.data.lojas = r.lojas; }
+    if (mudouDias) { const r2 = await api('salvarConfig', { valores: { rota_dias: dias } }); if (S.data) S.data.config = r2.config; }
+    S.ver++; await persist();
+    toast('Rota atualizada.');
+    back();
+  } catch (e) { $('#rotaErr').innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; btn.disabled = false; }
+}
+
+/* ---------- Gamificação (por enquanto só o master vê) ---------- */
+const CONQUISTAS = [
+  { k: 'madrugador', ic: '🌅', nome: 'Madrugador', desc: '10 lançamentos antes das 11h no mesmo dia' },
+  { k: 'maofirme', ic: '✋', nome: 'Mão firme', desc: '30 lançamentos seguidos sem nenhuma correção aprovada' },
+  { k: 'rota', ic: '🗺️', nome: 'Rota completa', desc: 'Todas as lojas da rota de um piso (com 3 lojas ou mais) lançadas no mesmo dia' },
+  { k: 'zerou', ic: '🧹', nome: 'Zerou atrasadas', desc: 'Terminar um dia de trabalho sem nenhum atraso na rota nos últimos 7 dias' },
+  { k: 'maratona', ic: '🏃', nome: 'Maratonista', desc: '50 lançamentos no mesmo dia' },
+  { k: 'precisao', ic: '🎯', nome: 'Precisão 100%', desc: 'Fechar o mês com 100 lançamentos ou mais e nenhuma correção (conta quando o mês termina)' }
+];
+const REGRAS = [
+  ['prazo', 'pts_prazo', 'Venda lançada no prazo', 'até 1 dia depois da data da venda'],
+  ['curto', 'pts_atraso_curto', 'Venda lançada com 2 ou 3 dias de atraso', ''],
+  ['longo', 'pts_atraso_longo', 'Venda lançada com 4 dias ou mais de atraso', ''],
+  ['motivo', 'pts_motivo', 'Motivo registrado', 'quando a loja não passou a venda'],
+  ['correcao', 'pts_correcao', 'Correção aprovada em um lançamento seu', ''],
+  ['exclusao', 'pts_exclusao', 'Exclusão aprovada', 'lançamento indevido'],
+  ['sequencia', 'pts_sequencia', 'Dia de sequência, a partir do 3º dia', 'dia trabalhado em que a venda de ontem de todas as lojas da rota estava lançada'],
+  ['conquista', 'pts_conquista', 'Conquista desbloqueada', 'cada conquista conta uma vez por mês']
+];
+
+let gameCache = { key: '', val: null };
+function gamificacao(mes) {
+  const key = mes + '|' + S.ver + '|' + S.queue.length + '|' + JSON.stringify((S.data && S.data.config) || {}) + '|' + today();
+  if (gameCache.key === key) return gameCache.val;
+  const M = merged();
+  const rotaLs = lojasRota();
+  const hoje = today();
+  const reg = new Map();      // loja|data -> dia do primeiro registro
+  for (const v of M.list) { const k = v.loja + '|' + v.data; const h = String(v.hora || '').slice(0, 10) || v.data; if (!reg.has(k) || h < reg.get(k)) reg.set(k, h); }
+  const motReg = new Map();   // mesma regra da rota (diasDoMotivo)
+  for (const m of motivosAll()) { const d0 = m.data.slice(0, 10); diasDoMotivo(m).forEach(dd => { const k = m.loja + '|' + dd; if (!motReg.has(k) || d0 < motReg.get(k)) motReg.set(k, d0); }); }
+  const coberto = (id, dia, ate) => { const r = reg.get(id + '|' + dia); if (r && r <= ate) return true; const m = motReg.get(id + '|' + dia); return !!(m && m <= ate); };
+  const aprov = solicAll().filter(x => x.Status === 'Aprovada');
+  const corrigidas = new Set(aprov.map(x => x.VendaId));
+  const jog = {};
+  const J = n => jog[n] || (jog[n] = { nome: n, pts: 0, itens: { prazo: 0, curto: 0, longo: 0, motivo: 0, correcao: 0, exclusao: 0, sequencia: 0, conquista: 0 }, lanc: [], dias: new Set(), conq: {}, prog: {} });
+  for (const v of M.list) {
+    const h = String(v.hora || ''); if (!h.startsWith(mes)) continue;
+    const j = J(audNome(v.auditor) || '(sem auditor)'); j.lanc.push(v); j.dias.add(h.slice(0, 10));
+    const at = diasEntre(h, v.data);
+    if (at <= 1) j.itens.prazo++; else if (at <= 3) j.itens.curto++; else j.itens.longo++;
+  }
+  for (const m of motivosAll()) if (m.data.startsWith(mes)) J(audNome(m.auditor) || m.auditor).itens.motivo++;
+  for (const x of aprov) {
+    if (!String(x.DataResolucao || '').startsWith(mes)) continue;
+    const v = M.byId.get(x.VendaId) || S.vmap.get(x.VendaId);
+    J(v ? audNome(v.auditor) : x.Solicitante).itens[x.Tipo === 'Exclusão' ? 'exclusao' : 'correcao']++;
+  }
+  const porPiso = {};
+  rotaLs.forEach(l => { (porPiso[l.Piso || '—'] = porPiso[l.Piso || '—'] || []).push(l.IdLoja); });
+  const P = { prazo: 'pts_prazo', curto: 'pts_atraso_curto', longo: 'pts_atraso_longo', motivo: 'pts_motivo', correcao: 'pts_correcao', exclusao: 'pts_exclusao', sequencia: 'pts_sequencia', conquista: 'pts_conquista' };
+  for (const j of Object.values(jog)) {
+    const dias = Array.from(j.dias).sort();
+    let seq = 0, max = 0;
+    for (const D of dias) {
+      if (rotaLs.length && rotaLs.every(l => !lojaEsperada(l, addDias(D, -1)) || coberto(l.IdLoja, addDias(D, -1), D))) { seq++; if (seq >= 3) j.itens.sequencia++; } else seq = 0;
+      max = Math.max(max, seq);
+    }
+    j.seqAtual = seq; j.seqMax = max;
+    const porDia = {};
+    j.lanc.forEach(v => { const d0 = v.hora.slice(0, 10); (porDia[d0] = porDia[d0] || []).push(v); });
+    const cedo = Math.max(0, ...Object.values(porDia).map(a => a.filter(v => v.hora.slice(11, 13) < '11').length));
+    const maxDia = Math.max(0, ...Object.values(porDia).map(a => a.length));
+    let run = 0, best = 0;
+    j.lanc.slice().sort((a, b) => a.hora.localeCompare(b.hora)).forEach(v => { if (corrigidas.has(v.id)) run = 0; else { run++; best = Math.max(best, run); } });
+    let rotaOk = false, rotaBest = 0;
+    for (const arr of Object.values(porDia)) {
+      const grp = {};
+      arr.forEach(v => { const l = lojaById(v.loja); if (!l) return; const k = v.data + '|' + (l.Piso || '—'); (grp[k] = grp[k] || new Set()).add(v.loja); });
+      for (const [k, set] of Object.entries(grp)) {
+        const tot = porPiso[k.split('|')[1]] || [];
+        if (tot.length >= 3) { const c = tot.filter(id => set.has(id)).length; rotaBest = Math.max(rotaBest, c / tot.length); if (c === tot.length) rotaOk = true; }
+      }
+    }
+    let zer = false;
+    for (const D of dias) {
+      let falta = false;
+      for (let i = 1; i <= 7 && !falta; i++) { const dd = addDias(D, -i); for (const l of rotaLs) if (lojaEsperada(l, dd) && !coberto(l.IdLoja, dd, D)) { falta = true; break; } }
+      if (!falta && rotaLs.length) { zer = true; break; }
+    }
+    const corr = j.itens.correcao + j.itens.exclusao;
+    const fechado = mes < hoje.slice(0, 7);
+    j.conq = { madrugador: cedo >= 10, maofirme: best >= 30, rota: rotaOk, zerou: zer, maratona: maxDia >= 50, precisao: fechado && j.lanc.length >= 100 && corr === 0 };
+    j.prog = { madrugador: [cedo, 10], maofirme: [best, 30], rota: [Math.round(rotaBest * 100), 100], zerou: [zer ? 1 : 0, 1], maratona: [maxDia, 50], precisao: [corr ? 0 : j.lanc.length, 100] };
+    j.itens.conquista = Object.values(j.conq).filter(Boolean).length;
+    j.precisao = j.lanc.length ? Math.max(0, Math.round((1 - corr / j.lanc.length) * 1000) / 10) : null;
+    j.pontualidade = j.lanc.length ? Math.round(j.itens.prazo / j.lanc.length * 100) : null;
+    j.pts = Object.keys(P).reduce((t, k) => t + j.itens[k] * (+cfg(P[k]) || 0), 0);
+    j.hoje = (porDia[hoje] || []).length;
+  }
+  const lista = Object.values(jog).filter(j => j.lanc.length || j.itens.motivo || j.itens.correcao || j.itens.exclusao).sort((a, b) => b.pts - a.pts || b.lanc.length - a.lanc.length);
+  // equipe
+  const totLanc = lista.reduce((t, j) => t + j.lanc.length, 0);
+  const totPrazo = lista.reduce((t, j) => t + j.itens.prazo, 0);
+  const ontemD = ontem();
+  const rotaOntem = rotaLs.filter(l => lojaEsperada(l, ontemD));
+  const ontemOk = rotaOntem.filter(l => coberto(l.IdLoja, ontemD, hoje)).length;
+  const atrasosAgora = rotaLs.reduce((t, l) => t + diasAtrasados(l.IdLoja, janelaAtraso()).length, 0);
+  const val = { lista, totLanc, pctPrazo: totLanc ? Math.round(totPrazo / totLanc * 100) : 0, ontemOk, rotaTotal: rotaOntem.length, atrasosAgora, P };
+  gameCache = { key, val };
+  return val;
+}
+
+function painelAbas() { return ''; }
+
+function desafioCard(g, mes) {
+  const t = String(cfg('desafio_titulo') || '').trim();
+  if (!t) return `<div class="card" style="padding:14px 16px;display:grid;gap:6px"><b>Desafio do mês</b><span class="muted" style="font-size:13.5px">Nenhum desafio definido. Crie um em Regras e pontuação.</span></div>`;
+  const tipo = cfg('desafio_tipo'), meta = +cfg('desafio_meta') || 0, ate = cfg('desafio_ate');
+  let atual, pct, txt;
+  if (tipo === 'atrasos') { atual = g.atrasosAgora; pct = atual === 0 ? 100 : Math.max(0, 100 - atual); txt = atual === 0 ? 'Meta atingida: nenhum atraso na rota.' : `Faltam ${atual} lançamento${atual > 1 ? 's' : ''} em atraso para zerar.`; }
+  else if (tipo === 'lancamentos') { atual = g.totLanc; pct = meta ? Math.min(100, atual / meta * 100) : 0; txt = `${int(atual)} de ${int(meta)} lançamentos no mês.`; }
+  else { atual = g.pctPrazo; pct = meta ? Math.min(100, atual / meta * 100) : 0; txt = `${atual}% dos lançamentos no prazo (meta: ${meta}%).`; }
+  return `<div class="card" style="padding:14px 16px;display:grid;gap:8px">
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>🏁 ${esc(t)}</b>${ate ? `<span class="muted" style="font-size:12.5px">até ${esc(dBR(ate))}</span>` : ''}</div>
+    <div class="bar"><i style="width:${pct.toFixed(0)}%"></i></div><span class="muted" style="font-size:13px">${esc(txt)}</span></div>`;
+}
+
+VIEWS.equipe = () => {
+  const mesAtual = today().slice(0, 7), mesAnt = addMonth(mesAtual, -1);
+  const mes = S.ui.gameMes === mesAnt ? mesAnt : mesAtual;
+  const g = gamificacao(mes);
+  const medalhas = j => CONQUISTAS.filter(c => j.conq[c.k]).map(c => `<span title="${esc(c.nome)}">${c.ic}</span>`).join('');
+  const html = `
+  ${topbar({ title: 'Painel', sub: 'Equipe e pontuação' })}
+  <main><div class="wrap">
+    <div class="gutter" style="padding-top:14px;display:grid;gap:12px">${painelAbas()}
+      <div class="alert warn" style="font-size:13px"><div>Só você (master) vê esta tela por enquanto. Os pontos são calculados com os dados da planilha.</div></div>
+      <div class="chips" style="padding-block:0">${[[mesAtual, 'Este mês'], [mesAnt, 'Mês passado']].map(([k, l]) => `<button class="chip" data-gmes="${k}" aria-pressed="${mes === k}">${l} · ${MESES[+k.slice(5) - 1]}</button>`).join('')}</div>
+      ${desafioCard(g, mes)}
+      ${mes === mesAtual ? `<div class="kpis">
+        <div class="kpi"><span class="l">Meta do dia</span><span class="v num">${g.ontemOk}/${g.rotaTotal}</span><span class="d muted">lojas da rota com a venda de ontem</span></div>
+        <div class="kpi"><span class="l">Atrasos na rota</span><span class="v num">${g.atrasosAgora}</span><span class="d muted">últimos ${janelaAtraso()} dias</span></div>
+      </div>` : ''}
+    </div>
+    <div class="section">
+      <h3 class="h2 gutter">Ranking de ${esc(MESES[+mes.slice(5) - 1])}</h3>
+      <div class="list">${g.lista.map((j, i) => `<button class="row" style="grid-template-columns:28px auto 1fr auto;gap:12px" data-jog="${esc(j.nome)}">
+        <span class="num" style="font-weight:800;font-size:18px;color:${i === 0 ? 'var(--warn)' : 'var(--muted)'}">${i + 1}º</span>
+        ${audAvatar(j.nome, 42)}
+        <div><div class="t">${esc(j.nome)} <span style="font-size:15px">${medalhas(j)}</span></div>
+        <div class="s">${j.lanc.length} lanç.${j.pontualidade != null ? ` · ${j.pontualidade}% no prazo` : ''}${j.precisao != null ? ` · precisão ${String(j.precisao).replace('.', ',')}%` : ''}${j.seqAtual >= 2 ? ` · 🔥 ${j.seqAtual} dias` : ''}${mes === mesAtual ? ` · hoje ${j.hoje}` : ''}</div></div>
+        <div class="v num" style="font-size:20px">${int(j.pts)}<small>pontos</small></div></button>`).join('') || '<div class="empty">Sem lançamentos neste mês.</div>'}</div>
+    </div>
+    <div class="gutter section"><button class="btn" style="width:100%" data-act="regras">${ICON.chart}Regras e pontuação</button></div>
+  </div></main>
+  ${navbar('painel')}`;
+  return { html };
+};
+
+VIEWS.jogador = (p) => {
+  const g = gamificacao(p.mes);
+  const j = g.lista.find(x => x.nome === p.nome);
+  if (!j) return { html: topbar({ title: 'Auditor', backBtn: true }) + '<main><div class="empty">Sem dados neste mês.</div></main>' };
+  const pos = g.lista.indexOf(j) + 1;
+  const html = `
+  ${topbar({ title: j.nome, sub: 'Desempenho de ' + mesNome(p.mes), backBtn: true })}
+  <main><div class="wrap">
+    <div class="gutter" style="display:flex;gap:16px;align-items:center;padding-block:18px">${audAvatar(j.nome, 72)}
+      <div><div class="num" style="font-size:34px;font-weight:800;line-height:1">${int(j.pts)} <span style="font-size:15px;color:var(--muted)">pontos</span></div>
+      <div class="muted">${pos}º lugar no ranking${j.seqAtual >= 2 ? ` · 🔥 ${j.seqAtual} dias de sequência` : ''}</div></div></div>
+    <div class="gutter"><div class="kpis">
+      <div class="kpi"><span class="l">Lançamentos</span><span class="v num">${j.lanc.length}</span></div>
+      <div class="kpi"><span class="l">Dias trabalhados</span><span class="v num">${j.dias.size}</span></div>
+      <div class="kpi"><span class="l">No prazo</span><span class="v num">${j.pontualidade == null ? '—' : j.pontualidade + '%'}</span></div>
+      <div class="kpi"><span class="l">Precisão</span><span class="v num">${j.precisao == null ? '—' : String(j.precisao).replace('.', ',') + '%'}</span></div>
+    </div></div>
+    <div class="section"><h3 class="h2 gutter">De onde vieram os pontos</h3>
+      <div class="list">${REGRAS.map(([k, ck, nome]) => { const q = j.itens[k], v = +cfg(ck) || 0; return `<div class="row" style="grid-template-columns:1fr auto"><div><div class="t" style="white-space:normal;font-weight:600">${esc(nome)}</div><div class="s">${q} × ${v > 0 ? '+' : ''}${v}</div></div><div class="v num ${q * v < 0 ? 'down' : q * v > 0 ? 'up' : ''}">${q * v > 0 ? '+' : ''}${int(q * v)}</div></div>`; }).join('')}
+      <div class="row" style="grid-template-columns:1fr auto"><div class="t">Total</div><div class="v num">${int(j.pts)}</div></div></div></div>
+    <div class="section"><h3 class="h2 gutter">Conquistas</h3>
+      <div class="list">${CONQUISTAS.map(c => { const [a, b] = j.prog[c.k] || [0, 1]; const ok = j.conq[c.k]; return `<div class="row" style="grid-template-columns:auto 1fr auto;gap:12px;${ok ? '' : 'opacity:.75'}"><span style="font-size:26px;${ok ? '' : 'filter:grayscale(1)'}">${c.ic}</span>
+        <div><div class="t">${esc(c.nome)}</div><div class="s" style="white-space:normal">${esc(c.desc)}</div>${ok ? '' : `<div class="bar" style="height:5px;margin-top:6px"><i style="width:${Math.min(100, a / b * 100).toFixed(0)}%"></i></div>`}</div>
+        <div class="v">${ok ? '<span class="status st-ok">Conquistada</span>' : `<span class="muted num" style="font-size:12.5px">${c.k === 'rota' ? a + '%' : c.k === 'zerou' ? '' : Math.min(a, b) + '/' + b}</span>`}</div></div>`; }).join('')}</div></div>
+  </div></main>`;
+  return { html };
+};
+
+VIEWS.regras = () => {
+  const m = isMaster();
+  const html = `
+  ${topbar({ title: 'Regras e pontuação', backBtn: true })}
+  <main class="${m ? 'form-main' : ''}"><div class="wrap">
+    <div class="gutter section muted" style="font-size:13.5px">Cada auditor soma pontos no mês pelo que faz no app. O ranking zera no início de cada mês. Os pontos valem também para os lançamentos antigos, então ao mudar um valor tudo é recalculado.</div>
+    <div class="section"><h3 class="h2 gutter">O que vale pontos</h3>
+      <div class="list">${REGRAS.map(([k, ck, nome, det]) => `<div class="row" style="grid-template-columns:1fr auto;gap:12px"><div><div class="t" style="white-space:normal;font-weight:600">${esc(nome)}</div>${det ? `<div class="s" style="white-space:normal">${esc(det)}</div>` : ''}</div>
+        ${m ? `<input class="input num" data-cfg="${ck}" value="${esc(cfg(ck))}" inputmode="numeric" style="width:84px;min-height:44px;text-align:center;font-weight:800;padding:8px">` : `<b class="num ${+cfg(ck) < 0 ? 'down' : 'up'}">${+cfg(ck) > 0 ? '+' : ''}${cfg(ck)}</b>`}</div>`).join('')}</div>
+      ${m ? '<div class="gutter hint muted" style="font-size:12.5px;margin-top:6px">Use número negativo para tirar pontos (ex.: -5).</div>' : ''}</div>
+    <div class="section"><h3 class="h2 gutter">Conquistas (${cfg('pts_conquista') > 0 ? '+' : ''}${cfg('pts_conquista')} cada)</h3>
+      <div class="list">${CONQUISTAS.map(c => `<div class="row" style="grid-template-columns:auto 1fr;gap:12px"><span style="font-size:24px">${c.ic}</span><div><div class="t">${esc(c.nome)}</div><div class="s" style="white-space:normal">${esc(c.desc)}</div></div></div>`).join('')}</div></div>
+    ${m ? `<div class="gutter section"><h3 class="h2">Desafio do mês</h3>
+      <div class="fields" style="padding-block:4px">
+        <div class="field"><label for="dTit">Título</label><input class="input" id="dTit" value="${esc(cfg('desafio_titulo'))}" placeholder="Ex.: Zerar os atrasos do L3"></div>
+        <div class="field"><label for="dTipo">Como medir</label><select id="dTipo">${[['prazo', '% dos lançamentos no prazo'], ['lancamentos', 'Número de lançamentos da equipe no mês'], ['atrasos', `Zerar os atrasos da rota (últimos ${janelaAtraso()} dias)`]].map(([k, l]) => `<option value="${k}" ${cfg('desafio_tipo') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+        <div class="field"><label for="dMeta">Meta</label><input class="input num" id="dMeta" inputmode="numeric" value="${esc(cfg('desafio_meta'))}"><div class="hint">Para "% no prazo", use a porcentagem (ex.: 90). Para "zerar atrasos", a meta é ignorada.</div></div>
+        <div class="field"><label for="dAte">Prazo final</label><input class="input" type="date" id="dAte" value="${esc(cfg('desafio_ate'))}"></div>
+        <div class="hint">Deixe o título em branco para não ter desafio.</div>
+      </div><div id="regErr"></div></div>` : ''}
+  </div></main>
+  ${m ? `<div class="formbar"><button class="btn" data-act="back">Cancelar</button><button class="btn primary" data-act="saveRegras">${ICON.check}Salvar regras</button></div>` : ''}`;
+  return { html, form: m };
+};
+async function saveRegras() {
+  if (!DEMO && !navigator.onLine) { $('#regErr').innerHTML = '<div class="alert bad">Alterar as regras precisa de internet.</div>'; return; }
+  const valores = {};
+  let erro = '';
+  $$('[data-cfg]').forEach(i => { const v = i.value.trim().replace(',', '.'); if (!/^-?\d+(\.\d+)?$/.test(v)) erro = 'Use apenas números nos pontos.'; valores[i.dataset.cfg] = +v; });
+  if (erro) { $('#regErr').innerHTML = `<div class="alert bad">${erro}</div>`; return; }
+  Object.assign(valores, { desafio_titulo: $('#dTit').value.trim(), desafio_tipo: $('#dTipo').value, desafio_meta: +($('#dMeta').value || 0), desafio_ate: $('#dAte').value });
+  const btn = $('[data-act="saveRegras"]'); btn.disabled = true;
+  try {
+    const r = await api('salvarConfig', { valores });
+    if (S.data) S.data.config = r.config;
+    S.ver++; await persist();
+    toast('Regras salvas. Pontos recalculados.');
+    back();
+  } catch (e) { $('#regErr').innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; btn.disabled = false; }
+}
+
+/* ---------- CNPJ da loja: o auditor digita uma vez; depois só o master altera ---------- */
+const cnpjLimpo = c => String(c || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+/* dígitos verificadores (módulo 11); vale também para o CNPJ com letras (cada caractere = código ASCII − 48) */
+function cnpjValido(c) {
+  c = cnpjLimpo(c);
+  if (!/^[0-9A-Z]{12}[0-9]{2}$/.test(c) || /^(.)\1{13}$/.test(c)) return false;
+  const dv = n => { const p = n === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]; let s = 0; for (let i = 0; i < n; i++) s += (c.charCodeAt(i) - 48) * p[i]; const r = s % 11; return r < 2 ? 0 : 11 - r; };
+  return dv(12) === +c[12] && dv(13) === +c[13];
+}
+function cnpjFmt(c) { c = cnpjLimpo(c).slice(0, 14); let o = ''; for (let i = 0; i < c.length; i++) { if (i === 2 || i === 5) o += '.'; if (i === 8) o += '/'; if (i === 12) o += '-'; o += c[i]; } return o; }
+const cnpjFila = id => S.queue.find(q => q.type === 'cnpj' && q.id === id);
+function cardCnpj(l) {
+  const q = cnpjFila(l.IdLoja);
+  const tem = q ? q.cnpj : l.CNPJ;
+  const editando = S.ui.cnpjEdit === l.IdLoja;
+  if (!tem && isConsulta()) return '';
+  if (tem && !editando) {
+    // ainda não conferido na Receita: tenta de novo sozinho (uma vez por sessão)
+    if (!q && !l.CNPJConferido && !isConsulta() && (DEMO || navigator.onLine)) reconferirCnpj(l);
+    const sit = q ? '' : l.CNPJSituacao;
+    return `<div class="gutter" style="margin-bottom:12px"><div class="card" style="padding:12px 14px;display:grid;gap:4px">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><span class="muted" style="font-size:12.5px;font-weight:700">CNPJ</span>${sit ? `<span class="status ${sit === 'ATIVA' ? 'st-ok' : 'st-no'}">${esc(sit.charAt(0) + sit.slice(1).toLowerCase())}</span>` : ''}</div>
+      <div class="num" style="font-size:18px;font-weight:800;letter-spacing:.01em">${esc(cnpjFmt(tem))}</div>
+      ${!q && l.RazaoSocial ? `<div style="font-size:13.5px">${esc(l.RazaoSocial)}</div>` : ''}
+      <div class="muted" style="font-size:12px">${q ? (q.error ? '' : 'Aguardando envio para a planilha') : l.CNPJConferido ? 'Conferido na Receita em ' + dBR(l.CNPJConferido) : 'Ainda não conferido na Receita: o app tenta de novo sozinho'}${!q && l.CNPJPor ? ' · cadastrado por ' + esc(l.CNPJPor) : ''}</div>
+      ${q && q.error ? `<div class="alert bad" style="font-size:13px"><div><b>Não foi salvo:</b> ${esc(q.error.replace(/^CNPJ_TRAVADO: /, ''))}</div><button data-act="descartar" data-qid="${q.qid}">Descartar</button></div>` : ''}
+      ${sit && sit !== 'ATIVA' ? `<div class="alert warn" style="font-size:12.5px">Na Receita este CNPJ está "${esc(sit.toLowerCase())}". Confira se é o da loja.</div>` : ''}
+      ${isMaster() && !q ? `<button class="btn" data-act="cnpjEditar" data-id="${esc(l.IdLoja)}" style="margin-top:6px;min-height:40px">${ICON.edit}Alterar CNPJ</button>` : ''}
+    </div></div>`;
+  }
+  return `<div class="gutter" style="margin-bottom:12px"><div class="card" style="padding:12px 14px;display:grid;gap:8px">
+    <label for="cnpjIn" style="font-weight:700">CNPJ da loja</label>
+    <div style="display:grid;grid-template-columns:1fr auto;gap:8px">
+      <input class="input num" id="cnpjIn" data-cnpj="${esc(l.IdLoja)}" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="18" placeholder="00.000.000/0000-00" value="${esc(cnpjFmt(S.ui.cnpjTxt && S.ui.cnpjTxt.id === l.IdLoja ? S.ui.cnpjTxt.v : ''))}" style="min-height:46px">
+      <button class="btn primary" data-act="cnpjConferir" data-id="${esc(l.IdLoja)}" style="min-height:46px">Conferir</button>
+    </div>
+    <div id="cnpjRes">${S.ui.cnpjRes && S.ui.cnpjRes.id === l.IdLoja ? S.ui.cnpjRes.html : ''}</div>
+    <div class="muted" style="font-size:12px">${editando ? 'O CNPJ novo substitui o atual e a troca fica no Histórico.' : 'Digite uma vez só: depois de salvo, só o master pode alterar.'}${editando ? ` <button class="linkbtn" data-act="cnpjCancelar">Cancelar</button>` : ''}</div>
+  </div></div>`;
+}
+const cnpjReconf = new Map();
+async function reconferirCnpj(l) {
+  if (Date.now() - (cnpjReconf.get(l.IdLoja) || 0) < 10 * 60e3) return;
+  cnpjReconf.set(l.IdLoja, Date.now());
+  try {
+    const r = await api('salvarCnpj', { id: l.IdLoja, cnpj: l.CNPJ, reconferir: true });
+    if (r.conferido && r.loja && S.data) { const i = S.data.lojas.findIndex(x => x.IdLoja === r.loja.IdLoja); if (i >= 0) S.data.lojas[i] = r.loja; S.ver++; persist(); if (cur().v === 'loja') refresh(true); }
+  } catch (e) { /* tenta na próxima sessão */ }
+}
+function cnpjMostra(id, c, html) {
+  S.ui.cnpjRes = { id, c, html };
+  const b = $('#cnpjRes'), i = $('#cnpjIn');
+  if (b && i && i.dataset.cnpj === id && cnpjLimpo(i.value) === c) b.innerHTML = html;
+}
+async function cnpjConferir(id) {
+  const inp = $('#cnpjIn'); if (!inp) return;
+  const c = cnpjLimpo(inp.value);
+  S.ui.cnpjTxt = { id, v: c };
+  const box = { set innerHTML(h) { cnpjMostra(id, c, h); } };
+  if (c.length !== 14) { box.innerHTML = '<div class="alert bad" style="font-size:13px">O CNPJ tem 14 caracteres. Confira se digitou todos.</div>'; return; }
+  if (!cnpjValido(c)) { box.innerHTML = '<div class="alert bad" style="font-size:13px">CNPJ inválido: os dígitos não batem. Confira os números.</div>'; return; }
+  const outra = lojasAll().find(x => x.IdLoja !== id && cnpjLimpo(x.CNPJ) === c);
+  const aviso = outra ? `<div class="alert warn" style="font-size:12.5px">Este CNPJ já está em ${esc(outra.NomeFantasia)}. Só salve se as duas lojas forem da mesma empresa e filial.</div>` : '';
+  const salvar = rot => `<div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px"><button class="btn" data-act="cnpjCorrigir">Corrigir</button><button class="btn primary" data-act="cnpjSalvar" data-id="${esc(id)}" data-cnpj="${c}">${ICON.check}${rot}</button></div>`;
+  const semConsulta = motivo => { box.innerHTML = `<div class="alert warn" style="font-size:13px">${motivo} Os dígitos estão corretos: você pode salvar, e o app confere na Receita depois.</div>${aviso}${salvar('Salvar assim')}`; };
+  if (!DEMO && !navigator.onLine) return semConsulta('Sem internet agora.');
+  box.innerHTML = '<div class="loading" style="padding:8px 0">Consultando a Receita…</div>';
+  try {
+    const r = await api('consultarCnpj', { cnpj: c });
+    if (r.naoEncontrado) { box.innerHTML = '<div class="alert bad" style="font-size:13px">Este CNPJ não existe na Receita. Confira os números.</div>'; return; }
+    if (r.indisponivel) return semConsulta('A Receita não respondeu agora.');
+    const at = String(r.situacao || '').toUpperCase();
+    box.innerHTML = `<div style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:3px;font-size:13.5px">
+      <span class="muted" style="font-size:12px">Na Receita:</span>
+      <b>${esc(r.razao || '(sem razão social)')}</b>
+      ${r.fantasia ? `<span>Nome fantasia: ${esc(r.fantasia)}</span>` : ''}
+      <span>${r.cidade ? esc(r.cidade) + ' · ' : ''}<span class="status ${at === 'ATIVA' ? 'st-ok' : 'st-no'}" style="display:inline-flex">${esc(at ? at.charAt(0) + at.slice(1).toLowerCase() : 'situação não informada')}</span></span>
+    </div>
+    ${at && at !== 'ATIVA' ? `<div class="alert warn" style="font-size:12.5px">Este CNPJ não está ativo na Receita. Confira se é o da loja.</div>` : ''}${aviso}
+    <div style="font-size:13px">É desta loja?</div>${salvar('É desta loja: salvar')}`;
+  } catch (e) { semConsulta('Não foi possível consultar a Receita (' + esc(e.message) + ').'); }
+}
+function cnpjSalvar(id, c) {
+  if (!cnpjValido(c)) return toast('CNPJ inválido.');
+  enqueue({ type: 'cnpj', id, cnpj: c });
+  S.ui.cnpjEdit = ''; S.ui.cnpjTxt = null; S.ui.cnpjRes = null;
+  toast('CNPJ salvo.');
+  render();
+}
+
+/* ---------- Detalhe da loja ---------- */
+VIEWS.loja = (p) => {
+  const l = lojaById(p.id) || lojasAll().find(x => x.IdLoja === p.id);
+  if (!l) return { html: topbar({ title: 'Loja', backBtn: true }) + '<div class="empty">Loja não encontrada.</div>' };
+  ensureLoja(l.IdLoja);
+  const mes = p.mes || today().slice(0, 7);
+  const M = merged();
+  const todas = M.list.filter(v => v.loja === l.IdLoja).sort((a, b) => b.data.localeCompare(a.data));
+  const doMes = todas.filter(v => v.data.startsWith(mes));
+  const tot = doMes.reduce((s, v) => s + (+v.vendas || 0), 0);
+  const tk = doMes.reduce((s, v) => s + (+v.ticket || 0), 0);
+  const abl = parseFloat(String(l.ABL).replace(',', '.')) || 0;
+  const mots = motivosAll().filter(m => m.loja === l.IdLoja).sort((a, b) => b.data.localeCompare(a.data));
+  const st = (S.data && S.data.stats[l.IdLoja]) || { total: 0 };
+  const totalReg = Math.max(st.total, todas.length);
+  const fetched = S.lojaFetched.has(l.IdLoja);
+  const cmp = compararLoja(l, mes, todas, doMes);
+
+  // calendário
+  const first = new Date(+mes.slice(0, 4), +mes.slice(5, 7) - 1, 1).getDay();
+  const nd = daysIn(mes);
+  const hoje = today();
+  const motDias = M.motDias.get(l.IdLoja) || new Set();
+  let cells = '';
+  for (let i = 0; i < first; i++) cells += '<span class="day blank"></span>';
+  for (let d = 1; d <= nd; d++) {
+    const ds = mes + '-' + pad(d);
+    const v = M.byLojaData.get(l.IdLoja + '|' + ds);
+    let cls = 'day', inner = `${d}`, act = '';
+    if (v) { cls += v._pending ? ' mot' : ' ok'; { const txt = int(v.vendas); inner += `<small class="num" style="font-size:${txt.length > 6 ? 7.5 : txt.length > 5 ? 8.5 : 9.5}px;letter-spacing:-.02em">${esc(txt)}</small>`; } act = `data-venda="${esc(v.id)}"`; }
+    else if (ds > hoje) { cls += ' fut'; act = 'disabled'; }
+    else if (isConsulta()) { cls += lojaEsperada(l, ds) ? ' miss' : ' off'; act = 'disabled'; }
+    else if (!lojaEsperada(l, ds) && l['Situação'] !== 'Inativo') { cls += ' off'; act = `data-registrar="${esc(l.IdLoja)}" data-data="${ds}"`; }
+    else if (motDias.has(ds)) { cls += ' mot'; inner += '<small>motivo</small>'; act = `data-registrar="${esc(l.IdLoja)}" data-data="${ds}"`; }
+    else { cls += ' miss'; act = `data-registrar="${esc(l.IdLoja)}" data-data="${ds}"`; }
+    if (ds === hoje) cls += ' sel';
+    cells += `<button class="${cls}" ${act} aria-label="${d} de ${MESES[+mes.slice(5, 7) - 1]}">${inner}</button>`;
+  }
+
+  const lim = p.lim || 15;
+  const html = `
+  ${topbar({ title: 'Detalhes da loja', backBtn: true })}
+  <main><div class="wrap">
+    <div class="hero gutter">
+      ${avatar(l)}
+      <div style="min-width:0">
+        <h2>${esc(l.NomeFantasia)}</h2>
+        <div class="tags"><span class="tag">LUC ${esc(l.Luc)}</span><span class="tag">${esc(l.Piso)}</span><span class="tag">${esc(l.Tipo)}</span>${ehEventual(l) ? `<span class="tag">Eventual · ${esc(periodoTxt(l))}</span>` : ''}${l['Situação'] === 'Inativo' ? '<span class="tag">Inativa</span>' : ''}</div>
+      </div>
+    </div>
+    ${cardCnpj(l)}
+    <div class="gutter" ${isConsulta() ? 'hidden' : ''}>
+      <div class="actions" style="${isMaster() ? '' : 'grid-template-columns:1.4fr 1fr'}">
+        <button class="btn primary" data-registrar="${esc(l.IdLoja)}" data-data="">${ICON.dollar}Registrar venda</button>
+        <button class="btn" data-act="motivo" data-id="${esc(l.IdLoja)}">${ICON.note}Motivo</button>
+        ${isMaster() ? `<button class="btn" data-act="editLoja" data-id="${esc(l.IdLoja)}">${ICON.edit}Editar</button>` : ''}
+      </div>
+      ${isMaster() ? `<div class="card" style="margin-top:10px;padding:12px 14px;display:grid;gap:12px">
+        <label style="display:flex;align-items:center;gap:12px;cursor:pointer"><span style="flex:1"><b>Loja ativa</b><br><span class="muted" style="font-size:12.5px">Inativa some da lista dos auditores, da rota e das pendências.</span></span>
+          <input type="checkbox" class="switch" data-lojaflag="Situação" data-id="${esc(l.IdLoja)}" ${l['Situação'] !== 'Inativo' ? 'checked' : ''} aria-label="Loja ativa"></label>
+        <label style="display:flex;align-items:center;gap:12px;cursor:pointer"><span style="flex:1"><b>Na rota diária</b><br><span class="muted" style="font-size:12.5px">Desligue se o auditor não passa nela todos os dias.</span></span>
+          <input type="checkbox" class="switch" data-lojaflag="Rota" data-id="${esc(l.IdLoja)}" ${l.Rota !== 'Não' ? 'checked' : ''} ${l['Situação'] === 'Inativo' ? 'disabled' : ''} aria-label="Na rota diária"></label>
+        <div style="display:grid;gap:8px"><b>Operação</b>
+          <div class="seg">${['Fixa', 'Eventual'].map(o => `<button type="button" data-act="setOperacao" data-op="${o}" data-id="${esc(l.IdLoja)}" aria-pressed="${(ehEventual(l) ? 'Eventual' : 'Fixa') === o}">${o}</button>`).join('')}</div>
+          ${ehEventual(l) ? editorPeriodos(l) : '<span class="muted" style="font-size:12.5px">Use "Eventual" para Mercado Produtor, feiras e eventos que operam só em alguns períodos.</span>'}
+        </div>
+      </div>` : ''}
+      ${cardMapaLoja(l)}
+    </div>
+    <div class="gutter section">
+      <div class="month-nav" style="margin-bottom:10px">
+        <button class="cal-nav" data-act="lojaMes" data-mes="${addMonth(mes, -1)}" aria-label="Mês anterior">${ICON.left}</button>
+        <strong>${esc(mesNome(mes))}</strong>
+        <button class="cal-nav" data-act="lojaMes" data-mes="${addMonth(mes, 1)}" aria-label="Próximo mês" ${mes >= hoje.slice(0, 7) ? 'disabled' : ''}>${ICON.right}</button>
+      </div>
+      <div class="kpis">
+        <div class="kpi wide"><span class="l">Vendas no mês</span><span class="v num">${money(tot)}</span>${cmp.d(tot, cmp.pm && cmp.pm.v, 'mês ant.')}${cmp.d(tot, cmp.ly && cmp.ly.v, 'ano ant.')}</div>
+        <div class="kpi"><span class="l">Tickets</span><span class="v num">${int(tk)}</span>${cmp.d(tk, cmp.pm && cmp.pm.t, 'mês ant.')}${cmp.d(tk, cmp.ly && cmp.ly.t, 'ano ant.')}</div>
+        <div class="kpi"><span class="l">Ticket médio</span><span class="v num">${tk ? money(tot / tk) : '—'}</span>${tk ? cmp.d(tot / tk, cmp.pm && cmp.pm.t ? cmp.pm.v / cmp.pm.t : null, 'mês ant.') + cmp.d(tot / tk, cmp.ly && cmp.ly.t ? cmp.ly.v / cmp.ly.t : null, 'ano ant.') : ''}</div>
+        <div class="kpi"><span class="l">Venda por m²</span><span class="v num">${abl ? money(tot / abl) : '—'}</span>${abl ? cmp.d(tot / abl, cmp.pm && cmp.pm.v / abl, 'mês ant.') + cmp.d(tot / abl, cmp.ly && cmp.ly.v / abl, 'ano ant.') : ''}</div>
+        <div class="kpi wide"><span class="l">Dias lançados</span><span class="v num">${new Set(doMes.map(v => v.data)).size}/${ehEventual(l) ? diasEsperadosNoMes(l, mes) || nd : nd}</span>${ehEventual(l) ? `<span class="d muted">dias esperados no período</span>` : ''}</div>
+      </div>
+      <div class="muted" style="font-size:12px;margin-top:8px">${esc(cmp.txt)}</div>
+    </div>
+    ${cardProjMes(l, mes, todas, mots)}
+    ${veAnalises() ? cardCom21Loja(l, mes) + cardAluguelLoja(baseContrato(l.Contrato), mes) + cardProjLoja(baseContrato(l.Contrato)) : ''}
+    <div class="gutter section">
+      <div class="card cal">
+        <div class="cal-grid">${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map(x => `<span class="cal-dow">${x}</span>`).join('')}${cells}</div>
+        <div class="legend"><span><i style="background:var(--ok-soft);border:1px solid var(--ok)"></i>Lançado</span><span><i style="border:1px dashed var(--bad)"></i>Pendente (toque para lançar)</span><span><i style="background:var(--warn-soft);border:1px solid var(--warn)"></i>Motivo / na fila</span>${ehEventual(l) ? '<span><i style="border:1px solid var(--line)"></i>Fora do período</span>' : ''}</div>
+      </div>
+    </div>
+    <div class="section">
+      <h3 class="h2 gutter">Lançamentos <span class="num">${int(totalReg)} no total${fetched ? '' : ''}</span></h3>
+      <div class="list">
+        ${todas.slice(0, lim).map(v => vendaRow(v, { semLoja: true })).join('') || '<div class="empty">Nenhum lançamento.</div>'}
+        ${todas.length > lim ? `<button class="more" data-act="lojaMais">Ver mais ${Math.min(30, todas.length - lim)}</button>` : ''}
+        ${!fetched && totalReg > todas.length ? '<div class="loading">Carregando histórico completo…</div>' : ''}
+      </div>
+    </div>
+    ${mots.length ? `<div class="section"><h3 class="h2 gutter">Motivos registrados <span>${mots.length}</span></h3><div class="list">${mots.slice(0, 10).map(motivoRow).join('')}</div></div>` : ''}
+    <div class="section">
+      <h3 class="h2 gutter">Cadastro</h3>
+      <dl class="dl">
+        ${[['Nome fantasia', l.NomeFantasia], ['LUC', l.Luc], ['Tipo', l.Tipo], ['Categoria', l.Categoria], ['Segmento', l.Segmento], ['Piso', l.Piso], ['Contrato', l.Contrato], ['ABL (m²)', l.ABL === '' ? '' : String(l.ABL).replace('.', ',')], ['Situação', l['Situação']]].map(([k, v]) => `<dt>${k}</dt><dd>${esc(v) || '—'}</dd>`).join('')}
+      </dl>
+    </div>
+  </div></main>`;
+  return { html };
+};
+
+/* Comparação da loja com o mês anterior e o mesmo mês do ano passado.
+   Mês em andamento: compara o mesmo período (dias 1 até o último dia lançado). */
+function compararLoja(l, mes, todas, doMes) {
+  const atual = mes === today().slice(0, 7);
+  const ate = atual ? Math.max(0, ...doMes.map(v => +v.data.slice(8, 10))) || +today().slice(8, 10) : 31;
+  const mensal = (S.data && S.data.mensal) || {};
+  const tot = (m) => {
+    const loc = todas.filter(v => v.data.startsWith(m) && +v.data.slice(8, 10) <= ate);
+    const mm = mensal[m] && mensal[m][l.IdLoja];
+    if (ate >= 31 && mm) return { v: mm[0], t: mm[1] };
+    if (loc.length) return { v: loc.reduce((s, v) => s + (+v.vendas || 0), 0), t: loc.reduce((s, v) => s + (+v.ticket || 0), 0) };
+    return null;
+  };
+  const pmM = addMonth(mes, -1), lyM = addMonth(mes, -12);
+  const d = (x, y, lab) => {
+    if (y == null || !isFinite(y) || !y) return '';
+    const p = (x / y - 1) * 100;
+    return `<span class="d ${p >= 0 ? 'up' : 'down'}">${p >= 0 ? '▲' : '▼'} ${Math.abs(p).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% ${lab}</span>`;
+  };
+  const per = m => atual ? `1–${ate} de ${MESES[+m.slice(5) - 1]}${m.slice(0, 4) !== mes.slice(0, 4) ? '/' + m.slice(0, 4) : ''}` : mesNome(m);
+  return { pm: tot(pmM), ly: tot(lyM), d, txt: `Comparação: mês ant. = ${per(pmM)} · ano ant. = ${per(lyM)}.` };
+}
+
+function vendaRow(v, o = {}) {
+  const loja = lojaById(v.loja);
+  const nome = (loja && loja.NomeFantasia) || v.nome || v.loja;
+  const t = o.semLoja ? dBR(v.data) : nome;
+  if (isConsulta()) { return `<button class="row" data-venda="${esc(v.id)}"><div><div class="t">${esc(t)}</div><div class="s">${esc(o.semLoja ? diaLongo(v.data) : dBR(v.data))}</div></div><div class="v num">${money(v.vendas)}<small>${int(v.ticket)} ticket${+v.ticket === 1 ? '' : 's'}</small></div></button>`; }
+  const s = o.reg ? `venda de ${dShort(v.data)} · ${audNome(v.auditor)}${v.resp ? ' · ' + v.resp : ''}`
+    : o.semLoja ? `${audNome(v.auditor)}${v.resp ? ' · resp. ' + v.resp : ''}` : `${audNome(v.auditor)}${v.resp ? ' · ' + v.resp : ''}`;
+  return `<button class="row" data-venda="${esc(v.id)}">
+    <div><div class="t">${esc(t)}${v._pending ? (v._error ? '<span class="badge err">erro</span>' : '<span class="badge">na fila</span>') : solicPendente(v.id) ? '<span class="badge">alteração pedida</span>' : ''}</div><div class="s">${esc(s)}</div></div>
+    <div class="v num">${money(v.vendas)}<small>${o.reg ? 'às ' + esc(String(v.hora || '').slice(11, 16)) : int(v.ticket) + ' ticket' + (+v.ticket === 1 ? '' : 's')}</small></div>
+  </button>`;
+}
+function motivoRow(m) {
+  const loja = lojaById(m.loja);
+  return `<div class="row" style="grid-template-columns:1fr">
+    <div><div class="t" style="white-space:normal">${esc(m.motivo)}${m._pending ? '<span class="badge">na fila</span>' : ''}</div>
+    <div class="s">${esc(String(m.data).slice(11) === '12:00:00' ? 'venda de ' + dBR(m.data) : dtBR(m.data))} · ${esc(audNome(m.auditor))}${loja ? ' · ' + esc(loja.NomeFantasia) : ''}</div></div></div>`;
+}
+
+/* ---------- Detalhe do lançamento ---------- */
+VIEWS.venda = (p) => {
+  const v = merged().byId.get(p.id) || S.vmap.get(p.id);
+  if (!v) return { html: topbar({ title: 'Lançamento', backBtn: true }) + '<main><div class="empty">Este lançamento foi excluído.</div></main>' };
+  const loja = lojaById(v.loja) || {};
+  const q = S.queue.find(x => x.type === 'venda' && x.venda.VendaId === v.id);
+  // auditor pode editar o próprio lançamento enquanto ainda não foi enviado
+  const naoEnviado = q && !S.vmap.has(v.id);
+  const podeEditar = isMaster() || naoEnviado;
+  const sp = solicPendente(v.id);
+  const html = `
+  ${topbar({ title: 'Lançamento', backBtn: true })}
+  <main><div class="wrap">
+    <div class="gutter big-value">
+      <span class="muted">${esc(loja.NomeFantasia || v.nome)} · ${esc(diaLongo(v.data))}</span>
+      <span class="v num">${money(v.vendas)}</span>
+      <span class="muted num">${int(v.ticket)} tickets${+v.ticket ? ' · ticket médio ' + money(v.vendas / v.ticket) : ''}</span>
+    </div>
+    ${q && q.error ? `<div class="gutter" style="margin-bottom:12px"><div class="alert bad"><div><b>Não foi enviado:</b> ${esc(q.error)}</div><button data-act="descartar" data-qid="${q.qid}">Descartar este lançamento</button></div></div>` : ''}
+    ${v._pending && !(q && q.error) ? '<div class="gutter" style="margin-bottom:12px"><div class="alert warn">Salvo no aparelho. Será enviado para a planilha assim que houver internet.</div></div>' : ''}
+    <dl class="dl">
+      ${[['Data', dBR(v.data)], ['Loja', loja.NomeFantasia || v.nome], ['LUC', loja.Luc]].concat(isConsulta() ? [] : [['Auditor', audNome(v.auditor)], ['Responsável', v.resp]]).concat([['Vendas', money(v.vendas)]])
+    .concat(partesDe(loja).map((n, i) => ['  ' + n, v['v' + (i + 1)] === '' || v['v' + (i + 1)] == null ? '—' : money(v['v' + (i + 1)])])).concat([['Ticket', int(v.ticket)],
+    ['Contrato', v.contrato], ['ABL', v.abl], ['Piso', v.piso], ['Tipo', v.tipo], ['Categoria', v.categoria], ['Segmento', v.segmento]]).concat(isConsulta() ? [] : [['Registrado em', dtBR(v.hora)], ['E-mail', v.email], ['Código', v.id]])
+      .map(([k, x]) => `<dt>${k}</dt><dd>${esc(x) || '—'}</dd>`).join('')}
+    </dl>
+    <div class="gutter section" ${isConsulta() ? 'hidden' : ''}>
+      <h3 class="h2">Assinatura</h3>
+      <div class="sig-img" id="sigBox">${v._sig ? `<img src="${v._sig}" alt="Assinatura">` : v.assin ? '<span class="muted">Carregando assinatura…</span>' : '<span class="muted">Sem assinatura</span>'}</div>
+    </div>
+    ${sp ? `<div class="gutter section"><button class="alert warn" data-solic="${esc(sp.id_solicitacao)}" style="border:0;text-align:left;width:100%"><div><b>${sp.Tipo === 'Exclusão' ? 'Exclusão' : 'Alteração'} solicitada</b> por ${esc(sp.Solicitante)}${sp.Tipo === 'Exclusão' ? '' : ': ' + esc(resumoSolic(sp))}. ${isMaster() ? 'Toque para aprovar ou recusar.' : 'Aguardando o master.'}</div></button></div>` : ''}
+    ${isConsulta() ? '' : podeEditar ? `<div class="gutter section" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <button class="btn" data-act="editVenda" data-id="${esc(v.id)}">${ICON.edit}Editar</button>
+      <button class="btn danger" data-act="askDel" data-id="${esc(v.id)}">${ICON.trash}Excluir</button>
+    </div>` : sp ? '' : `<div class="gutter section"><button class="btn" style="width:100%" data-act="pedirAlteracao" data-id="${esc(v.id)}">${ICON.edit}Solicitar alteração</button>
+      <div class="hint muted" style="font-size:12.5px;margin-top:8px">Encontrou um erro no valor, na data ou no responsável? Peça a correção; o master aprova e a planilha é ajustada.</div></div>`}
+    <div class="gutter" id="delBox" hidden>
+      <div class="alert bad"><div>Excluir o lançamento de ${esc(loja.NomeFantasia || '')} em ${esc(dBR(v.data))}? A linha será apagada da planilha.</div>
+      <div style="display:flex;gap:10px"><button class="btn danger solid" data-act="delVenda" data-id="${esc(v.id)}">Excluir</button><button class="btn" data-act="cancelDel">Cancelar</button></div></div>
+    </div>
+  </div></main>`;
+  return {
+    html,
+    mount() {
+      if (!v._sig && v.assin && !isConsulta()) {
+        api('arquivo', { path: v.assin }).then(r => {
+          const b = $('#sigBox'); if (!b) return;
+          b.innerHTML = r.data ? `<img src="${r.data}" alt="Assinatura">` : '<span class="muted">Arquivo da assinatura não encontrado no Drive</span>';
+        }).catch(() => { const b = $('#sigBox'); if (b) b.innerHTML = '<span class="muted">Assinatura disponível quando houver internet</span>'; });
+      }
+    }
+  };
+};
+
+/* ---------- Formulário de venda ---------- */
+VIEWS.registrar = (p) => {
+  if (isConsulta()) return VIEWS.painel();
+  const editing = p.edit ? (merged().byId.get(p.edit) || null) : null;
+  const lojaId = editing ? editing.loja : (p.loja || '');
+  const data = editing ? editing.data : (p.data || ontem());
+  const lojasAtivas = lojasAll().filter(l => l['Situação'] !== 'Inativo' || l.IdLoja === lojaId).sort((a, b) => a.NomeFantasia.localeCompare(b.NomeFantasia, 'pt-BR'));
+  const html = `
+  ${topbar({ title: editing ? 'Editar lançamento' : 'Registro de venda', backBtn: true })}
+  <main class="form-main"><div class="wrap gutter">
+    <form id="fVenda" class="fields" novalidate>
+      <div class="field" id="fdData">
+        <label for="vData">Data<span class="req">*</span></label>
+        <input class="input" type="date" id="vData" value="${data}" max="${today()}" required>
+        <div class="hint" id="vDataHint">${esc(diaLongo(data))}</div>
+      </div>
+      <div class="field">
+        <label for="vAud">Auditor</label>
+        <input class="input" id="vAud" value="${esc(editing ? audNome(editing.auditor) : S.user.nome)}" readonly>
+      </div>
+      <div class="field" id="fdLoja">
+        <label for="vLoja">Loja<span class="req">*</span></label>
+        <select id="vLoja" required><option value="">Selecione a loja</option>${lojasAtivas.map(l => `<option value="${esc(l.IdLoja)}" ${l.IdLoja === lojaId ? 'selected' : ''}>${esc(l.NomeFantasia)} — LUC ${esc(l.Luc)}</option>`).join('')}</select>
+      </div>
+      ${editing ? '' : `<button type="button" class="btn" data-act="naoAbriu" style="width:100%;color:var(--warn)">${ICON.note}A loja não abriu neste dia</button>`}
+      <div id="dupBox"></div>
+      <div class="field" id="fdVendas">
+        <label for="vVendas">Vendas<span class="req">*</span></label>
+        <input class="input money num" id="vVendas" inputmode="numeric" autocomplete="off" value="${editing ? money(editing.vendas) : ''}" placeholder="R$ 0,00">
+        <div class="hint" id="vVendasHint">Digite só os números; os centavos entram automaticamente.</div>
+        <div id="partesBox" style="display:grid;gap:10px"></div>
+      </div>
+      <div class="field" id="fdTicket">
+        <label for="vTicket">Ticket<span class="req">*</span></label>
+        <div class="stepper">
+          <input class="input num" id="vTicket" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" value="${editing ? esc(Math.round(+editing.ticket)) : ''}" placeholder="0">
+          <button type="button" data-step="-1" aria-label="Diminuir">−</button>
+          <button type="button" data-step="1" aria-label="Aumentar">+</button>
+        </div>
+        <div class="hint" id="tmHint"></div>
+      </div>
+      <div class="field" id="fdResp">
+        <label for="vResp">Responsável<span class="req">*</span></label>
+        <input class="input" id="vResp" autocomplete="off" autocapitalize="words" value="${esc(editing ? editing.resp : '')}" placeholder="Nome de quem informou">
+        <div class="hint" id="respHint"></div>
+        <div class="sugs" id="respSugs"></div>
+      </div>
+      <div class="field" id="fdSig">
+        <span class="label">Assinatura${editing ? '' : '<span class="req" style="color:var(--brand)"> *</span>'}</span>
+        ${editing ? '<div class="hint">Deixe em branco para manter a assinatura já registrada.</div>' : ''}
+        <div class="sig-wrap"><canvas id="sig"></canvas><div class="sig-ph">Assine aqui</div><button type="button" class="clear" data-act="sigClear">Limpar</button></div>
+      </div>
+      <div id="outBox"></div>
+      <div id="formErr"></div>
+    </form>
+  </div></main>
+  <div class="formbar"><button class="btn" data-act="back">Cancelar</button><button class="btn primary" data-act="saveVenda">${ICON.check}Salvar</button></div>`;
+  return {
+    html, form: true,
+    mount() {
+      const pad = SigPad($('#sig'));
+      S.sigPad = pad;
+      const fV = $('#vVendas');
+      let cents = editing ? Math.round(+editing.vendas * 100) : null;
+      S.outlierOk = false;
+      // lojas com partes (cinema): três campos e o total é a soma
+      let partes = [], pc = [];
+      const montarPartes = () => {
+        const lj = lojaById($('#vLoja').value);
+        const novas = partesDe(lj);
+        if (novas.join('|') === partes.join('|')) return;
+        partes = novas;
+        const box = $('#partesBox');
+        if (!partes.length) { box.innerHTML = ''; fV.readOnly = false; $('#vVendasHint').textContent = 'Digite só os números; os centavos entram automaticamente.'; S.getPartes = () => null; return; }
+        const ed = editing && editing.loja === lj.IdLoja ? editing : null;
+        pc = partes.map((_, i) => ed && ed['v' + (i + 1)] !== '' && ed['v' + (i + 1)] != null ? Math.round(+ed['v' + (i + 1)] * 100) : (ed && i === 0 && (ed.v1 === '' || ed.v1 == null) ? Math.round(+ed.vendas * 100) : null));
+        box.innerHTML = partes.map((n, i) => `<label class="field" style="gap:4px;margin:0"><span style="font-size:13px;font-weight:700">${esc(n)}</span><input class="input money num" data-parte="${i}" inputmode="numeric" autocomplete="off" placeholder="R$ 0,00" value="${pc[i] == null ? '' : money(pc[i] / 100)}"></label>`).join('');
+        fV.readOnly = true;
+        $('#vVendasHint').textContent = 'Total calculado: soma de ' + partes.join(', ').replace(/, ([^,]*)$/, ' e $1') + '.';
+        const soma = () => { cents = pc.some(x => x != null) ? pc.reduce((a, b) => a + (b || 0), 0) : null; fV.value = cents == null ? '' : money(cents / 100); updTM(); };
+        $$('[data-parte]', box).forEach(inp => {
+          inp.addEventListener('input', () => {
+            S.outlierOk = false; $('#outBox').innerHTML = ''; fieldErr('fdVendas', '');
+            const d = inp.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+            pc[+inp.dataset.parte] = d ? parseInt(d.slice(0, 13), 10) : null;
+            inp.value = pc[+inp.dataset.parte] == null ? '' : money(pc[+inp.dataset.parte] / 100);
+            soma();
+          });
+          inp.addEventListener('focus', () => setTimeout(() => inp.setSelectionRange(inp.value.length, inp.value.length), 0));
+        });
+        S.getPartes = () => pc.map(x => (x || 0) / 100);
+        soma();
+      };
+      S.getPartes = () => null;
+      fV.addEventListener('input', () => {
+        if (fV.readOnly) return;
+        S.outlierOk = false; $('#outBox').innerHTML = '';
+        const d = fV.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+        cents = d ? parseInt(d.slice(0, 13), 10) : null;
+        fV.value = cents == null ? '' : money(cents / 100);
+        updTM();
+      });
+      fV.addEventListener('focus', () => setTimeout(() => fV.setSelectionRange(fV.value.length, fV.value.length), 0));
+      S.getCents = () => cents;
+      const updTM = () => {
+        const t = +$('#vTicket').value;
+        $('#tmHint').textContent = cents != null && t > 0 ? 'Ticket médio: ' + money(cents / 100 / t) : '';
+      };
+      $('#vTicket').addEventListener('input', updTM);
+      updTM();
+      const upd = () => {
+        const lj = $('#vLoja').value, dt = $('#vData').value;
+        $('#vDataHint').textContent = dt ? diaLongo(dt) : '';
+        const ex = lj && dt ? merged().byLojaData.get(lj + '|' + dt) : null;
+        $('#dupBox').innerHTML = ex && (!editing || ex.id !== editing.id)
+          ? `<div class="alert warn"><div>Já existe lançamento desta loja em ${esc(dBR(dt))}: <b>${money(ex.vendas)}</b>.</div><button type="button" data-venda="${esc(ex.id)}">Abrir lançamento existente</button></div>` : '';
+        // responsáveis usados recentemente nesta loja (mais recente primeiro)
+        const locais = merged().list.filter(v => v.loja === lj && v.resp).sort((a, b) => String(b.hora).localeCompare(String(a.hora))).map(v => String(v.resp).trim());
+        const resps = (S.data && S.data.responsaveis[lj]) || [];
+        const sug = Array.from(new Set(locais.concat(resps).filter(Boolean))).slice(0, 6);
+        if (!sug.includes(S.user.nome)) sug.push(S.user.nome);
+        $('#respSugs').innerHTML = sug.map(n => `<button type="button" data-resp="${esc(n)}">${esc(n)}</button>`).join('');
+        const fr = $('#vResp');
+        if (!editing && (fr.value === '' || fr.dataset.auto === '1')) {
+          fr.value = lj && sug.length > 1 ? sug[0] : '';
+          fr.dataset.auto = fr.value ? '1' : '';
+        }
+        $('#respHint').textContent = fr.dataset.auto === '1' ? 'Último responsável desta loja. Se foi outra pessoa, toque em outro nome ou digite.' : '';
+      };
+      $('#vLoja').addEventListener('change', () => { montarPartes(); upd(); });
+      $('#vData').addEventListener('change', upd);
+      montarPartes();
+      upd();
+      if (!lojaId) $('#vLoja').focus();
+    }
+  };
+};
+
+function SigPad(canvas) {
+  const ctx = canvas.getContext('2d');
+  let ink = false, drawing = false, last = null;
+  function size() {
+    const r = canvas.getBoundingClientRect();
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#111';
+    ink = false;
+  }
+  size();
+  const pos = e => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  canvas.addEventListener('pointerdown', e => { e.preventDefault(); fieldErr('fdSig', ''); drawing = true; last = pos(e); canvas.setPointerCapture(e.pointerId); ctx.beginPath(); ctx.arc(last.x, last.y, 1.1, 0, Math.PI * 2); ctx.fillStyle = '#111'; ctx.fill(); ink = true; canvas.parentNode.querySelector('.sig-ph').hidden = true; });
+  canvas.addEventListener('pointermove', e => {
+    if (!drawing) return;
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const ev of evs) { const p = pos(ev); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p; }
+  });
+  const end = () => { drawing = false; };
+  canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
+  return {
+    hasInk: () => ink,
+    clear() { ctx.clearRect(0, 0, canvas.width, canvas.height); ink = false; canvas.parentNode.querySelector('.sig-ph').hidden = false; },
+    toDataURL() {
+      const w = Math.min(600, canvas.width), h = Math.round(canvas.height * w / canvas.width);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(canvas, 0, 0, w, h);
+      return c.toDataURL('image/png');
+    }
+  };
+}
+
+function fieldErr(id, msg) {
+  const f = $('#' + id); if (!f) return;
+  f.classList.toggle('invalid', !!msg);
+  let e = f.querySelector('.err');
+  if (msg) { if (!e) { e = document.createElement('div'); e.className = 'err'; f.appendChild(e); } e.textContent = msg; }
+  else if (e) e.remove();
+}
+
+function saveVenda() {
+  if (S.salvando) return;
+  const c = cur().p;
+  const editing = c.edit ? merged().byId.get(c.edit) : null;
+  const data = $('#vData').value, loja = $('#vLoja').value, cents = S.getCents(), ticket = $('#vTicket').value, resp = $('#vResp').value.trim();
+  let ok = true;
+  const chk = (id, cond, msg) => { fieldErr(id, cond ? '' : msg); if (!cond) ok = false; };
+  chk('fdData', data && data <= today(), 'Informe uma data até hoje.');
+  chk('fdLoja', !!loja, 'Selecione a loja.');
+  chk('fdVendas', cents != null, 'Informe o valor das vendas.');
+  chk('fdTicket', /^\d+$/.test(ticket), 'Informe a quantidade de tickets (número inteiro, sem vírgula).');
+  chk('fdResp', !!resp, 'Informe o responsável.');
+  chk('fdSig', editing || S.sigPad.hasInk(), 'Peça a assinatura do responsável.');
+  const ex = loja && data ? merged().byLojaData.get(loja + '|' + data) : null;
+  if (ex && (!editing || ex.id !== editing.id)) { ok = false; toast('Já existe lançamento desta loja nesta data.'); }
+  if (!ok) { const f = $('.field.invalid'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  const fora = S.outlierOk ? null : foraDoPadrao(loja, data, cents / 100, editing && editing.id);
+  if (fora) {
+    $('#outBox').innerHTML = `<div class="alert warn"><div><b>Confira o valor.</b> ${fora.msg}</div><div style="display:flex;gap:14px;flex-wrap:wrap"><button type="button" data-act="outlierOk">Está correto, salvar</button><button type="button" data-act="outlierFix">Corrigir o valor</button></div></div>`;
+    $('#outBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  S.salvando = true; setTimeout(() => { S.salvando = false; }, 1200);
+  const venda = { VendaId: editing ? editing.id : uid(), Data: data, Loja: loja, Vendas: cents / 100, Ticket: +ticket, Responsavel: resp, HoraRegistro: new Date().toISOString() };
+  const pv = S.getPartes && S.getPartes();
+  if (pv) pv.forEach((x, i) => { venda['Vendas' + (i + 1)] = x; });
+  const assinatura = S.sigPad.hasInk() ? S.sigPad.toDataURL() : '';
+  // se já havia na fila uma versão não enviada, substitui (grava a nova antes de apagar a anterior)
+  const prev = S.queue.find(q => q.type === 'venda' && q.venda.VendaId === venda.VendaId);
+  if (prev) { S.queue = S.queue.filter(q => q !== prev); filaTirada.add(prev.qid); }
+  enqueue({ type: 'venda', venda, assinatura: assinatura || (prev && prev.assinatura) || '', hora: prev ? prev.hora : nowStr() })
+    .then(ok => { if (prev && ok) tirarDaFila(prev); });
+  if (editing) {
+    toast(navigator.onLine || DEMO ? 'Alteração salva. Enviando…' : 'Alteração salva no aparelho. Será enviada quando houver internet.');
+    return back();
+  }
+  const lj = lojaById(loja) || {};
+  replace('proxima', { salva: { id: venda.VendaId, loja: lj.NomeFantasia, data, vendas: cents / 100 }, prox: proximaPendente(loja, data, c.modo || 'dia') });
+}
+
+function naoAbriu() {
+  const c = cur().p;
+  const loja = $('#vLoja').value, data = $('#vData').value;
+  if (!loja) return fieldErr('fdLoja', 'Selecione a loja.');
+  if (!data || data > today()) return fieldErr('fdData', 'Informe uma data até hoje.');
+  if (merged().byLojaData.get(loja + '|' + data)) return toast('Já existe venda lançada para esta loja neste dia.');
+  const id = uid();
+  enqueue({ type: 'motivo', motivo: { id, loja, motivo: `Loja não abriu em ${dBR(data)}`, data: data + ' 12:00:00' } });
+  const lj = lojaById(loja) || {};
+  replace('proxima', { salva: { id, loja: lj.NomeFantasia, data, naoAbriu: true }, prox: proximaPendente(loja, data, c.modo || 'dia') });
+}
+
+/* ---------- Depois de salvar: próxima loja da rota ---------- */
+VIEWS.proxima = (p) => {
+  const sv = p.salva, nx = p.prox || {};
+  // o que aconteceu de verdade com o lançamento (a tela se atualiza sozinha quando a planilha responde)
+  const q = S.queue.find(x => (x.venda && x.venda.VendaId === sv.id) || (x.motivo && x.motivo.id === sv.id));
+  const envio = !q ? 'Enviado para a planilha.' : q.error ? '<b>Não foi aceito pela planilha:</b> ' + esc(q.error)
+    : S.syncing ? 'Salvo no aparelho. Enviando para a planilha…' : !DEMO && !navigator.onLine ? 'Salvo no aparelho. Será enviado quando houver internet.' : 'Salvo no aparelho. O app envia sozinho assim que a planilha responder.';
+  const html = `
+  ${topbar({ title: 'Venda salva', backBtn: true })}
+  <main><div class="wrap gutter" style="display:grid;gap:16px;padding-block:20px">
+    <div class="alert ${q && q.error ? 'bad' : sv.naoAbriu || q ? 'warn' : 'ok'}"><div><b>${esc(sv.loja)}</b> · ${esc(dBR(sv.data))} · ${sv.naoAbriu ? '<b>não abriu</b> (registrado como motivo)' : `<b class="num">${money(sv.vendas)}</b>`}<br>${envio}</div></div>
+    ${nx.loja ? `
+    <h3 class="h2" style="margin:0">${nx.modo === 'dia' ? 'Próxima loja pendente' : nx.loja && sv.loja === nx.loja.NomeFantasia ? 'Próximo dia em atraso desta loja' : 'Próxima loja da rota'}</h3>
+    <div class="card" style="padding:16px;display:grid;grid-template-columns:52px 1fr;gap:14px;align-items:center">
+      ${avatar(nx.loja, 52)}
+      <div style="min-width:0"><div style="font-weight:800;font-size:18px">${esc(nx.loja.NomeFantasia)}</div>
+      <div class="muted" style="font-size:13.5px">LUC ${esc(nx.loja.Luc)} · ${esc(nx.loja.Piso || '—')} · venda de ${esc(dBR(nx.data))}</div></div>
+    </div>
+    <button class="btn primary" style="min-height:56px;font-size:16px" data-registrar="${esc(nx.loja.IdLoja)}" data-data="${nx.data}" data-modo="${nx.modo}">${ICON.dollar}Lançar ${esc(nx.loja.NomeFantasia)}</button>
+    <div class="muted" style="font-size:13px;text-align:center">${nx.modo !== 'dia' ? `Faltam ${nx.resta} lançamento${nx.resta > 1 ? 's' : ''} na rota (ontem e atrasados).` : `Faltam ${nx.resta} loja${nx.resta > 1 ? 's' : ''} para ${esc(dBR(nx.data))}, na ordem de piso e LUC.`}</div>`
+    : `<div class="empty" style="padding:24px">${ICON.check}<div style="font-weight:700;color:var(--fg)">${nx.modo !== 'dia' ? 'Rota concluída. Nenhuma loja pendente.' : 'Todas as lojas lançadas para ' + esc(dBR(nx.data || sv.data)) + '.'}</div></div>`}
+    <button class="btn" data-act="back">Voltar para a lista</button>
+  </div></main>`;
+  return { html };
+};
+
+/* ---------- Motivo ---------- */
+VIEWS.motivo = (p) => {
+  const l = lojaById(p.loja);
+  // dia em aberto mais recente da loja (ontem, se faltar ontem)
+  const abertos = l ? diasAtrasados(l.IdLoja, janelaAtraso()) : [];
+  const dia = abertos.length ? abertos[abertos.length - 1] : ontem();
+  const rapidos = ['Gerente ausente', 'Sistema indisponível', 'Loja fechada', 'Responsável em atendimento', 'Totais ainda não fechados', 'Funcionários sem acesso ao sistema'];
+  const html = `
+  ${topbar({ title: 'Informar motivo', backBtn: true })}
+  <main class="form-main"><div class="wrap gutter">
+    <div class="fields">
+      <div class="alert warn">Use quando não foi possível coletar a venda da loja. O dia informado deixa de contar como atraso.</div>
+      <div class="field"><label for="mLoja">Loja<span class="req">*</span></label>
+        <select id="mLoja">${lojasAll().filter(x => x['Situação'] !== 'Inativo' || x.IdLoja === p.loja).sort((a, b) => a.NomeFantasia.localeCompare(b.NomeFantasia, 'pt-BR')).map(x => `<option value="${esc(x.IdLoja)}" ${l && x.IdLoja === l.IdLoja ? 'selected' : ''}>${esc(x.NomeFantasia)} — LUC ${esc(x.Luc)}</option>`).join('')}</select></div>
+      <div class="field" id="fdMotData"><label for="mData">Referente à venda de<span class="req">*</span></label>
+        <input class="input" type="date" id="mData" value="${dia}" max="${today()}"></div>
+      <div class="field" id="fdMot"><label for="mTxt">Motivo<span class="req">*</span></label>
+        <textarea id="mTxt" placeholder="Descreva o que aconteceu"></textarea>
+        <div class="sugs">${rapidos.map(r => `<button type="button" data-mot="${esc(r)}">${esc(r)}</button>`).join('')}</div></div>
+    </div>
+  </div></main>
+  <div class="formbar"><button class="btn" data-act="back">Cancelar</button><button class="btn primary" data-act="saveMotivo">${ICON.check}Salvar motivo</button></div>`;
+  return { html, form: true };
+};
+
+/* ---------- Mesclar lojas repetidas e contrato sequencial das eventuais (master) ---------- */
+const chaveLoja = s => norm(s).replace(/[^a-z0-9]/g, '');
+function parecidos(a, b) {
+  const x = chaveLoja(a), y = chaveLoja(b);
+  if (!x || !y) return false;
+  if (x === y) return true;
+  if (Math.min(x.length, y.length) >= 6 && (x.includes(y) || y.includes(x))) return true;
+  const bg = s => { const o = {}; for (let i = 0; i < s.length - 1; i++) { const k = s.slice(i, i + 2); o[k] = (o[k] || 0) + 1; } return o; };
+  const A = bg(x), B = bg(y); let c = 0, n = 0;
+  for (const k in A) { n += A[k]; if (B[k]) c += Math.min(A[k], B[k]); }
+  for (const k in B) n += B[k];
+  return n && 2 * c / n >= 0.84;
+}
+function sugestoesMesclar() {
+  const ls = lojasAll(); const ign = new Set(S.mesclarIgnorar || []); const out = [];
+  for (let i = 0; i < ls.length; i++) for (let j = i + 1; j < ls.length; j++) {
+    const a = ls[i], b = ls[j];
+    if (ign.has([a.IdLoja, b.IdLoja].sort().join('|'))) continue;
+    if (parecidos(a.NomeFantasia, b.NomeFantasia)) out.push([a, b]);
+  }
+  return out.sort((p, q) => (ehEventual(q[0]) || ehEventual(q[1])) - (ehEventual(p[0]) || ehEventual(p[1])) || p[0].NomeFantasia.localeCompare(q[0].NomeFantasia, 'pt-BR'));
+}
+const descLoja = l => [l.Tipo, l.Luc ? 'LUC ' + l.Luc : '', l.Contrato ? 'contrato ' + l.Contrato : '', l['Situação'] === 'Inativo' ? 'inativa' : 'ativa'].filter(Boolean).join(' · ');
+VIEWS.mesclar = () => {
+  if (!isMaster()) return VIEWS.mais();
+  const sug = sugestoesMesclar();
+  const ls = lojasAll().slice().sort((a, b) => a.NomeFantasia.localeCompare(b.NomeFantasia, 'pt-BR'));
+  const opts = ls.map(l => `<option value="${esc(l.IdLoja)}">${esc(l.NomeFantasia)} (${esc(descLoja(l))})</option>`).join('');
+  const html = `${topbar({ title: 'Mesclar lojas repetidas', backBtn: true })}
+  <main><div class="wrap">
+    <div class="gutter section muted" style="font-size:13.5px">Junta duas lojas que são a mesma: a que fica recebe os lançamentos, motivos, rota e mapa da outra, e a outra é apagada do cadastro. Os lançamentos originais ficam guardados na aba Dados_Arquivo.</div>
+    <div class="section"><h3 class="h2 gutter">Nomes parecidos <span>${sug.length}</span></h3>
+      <div class="list">${sug.map(([a, b]) => `<button class="row" style="grid-template-columns:1fr auto" data-act="mesclarPar" data-a="${esc(a.IdLoja)}" data-b="${esc(b.IdLoja)}"><div><div class="t">${esc(a.NomeFantasia)} + ${esc(b.NomeFantasia)}</div><div class="s">${esc(descLoja(a))} | ${esc(descLoja(b))}</div></div><div class="v">${ICON.right}</div></button>`).join('') || '<div class="empty">Nenhum nome parecido.</div>'}</div></div>
+    <div class="gutter section" style="display:grid;gap:10px">
+      <h3 class="h2" style="margin:0">Escolher outras duas lojas</h3>
+      <select class="input" id="mjA"><option value="">Primeira loja</option>${opts}</select>
+      <select class="input" id="mjB"><option value="">Segunda loja</option>${opts}</select>
+      <button class="btn" data-act="mesclarEscolha">${ICON.check}Comparar as duas</button>
+    </div>
+  </div></main>`;
+  return { html };
+};
+VIEWS.mesclarPar = (p) => {
+  const a = lojaById(p.a) || lojasAll().find(x => x.IdLoja === p.a), b = lojaById(p.b) || lojasAll().find(x => x.IdLoja === p.b);
+  if (!a || !b) return { html: topbar({ title: 'Mesclar lojas', backBtn: true }) + '<div class="empty">Loja não encontrada (talvez já tenha sido mesclada).</div>' };
+  if (!S.ui.mjFica || ![a.IdLoja, b.IdLoja].includes(S.ui.mjFica)) S.ui.mjFica = (a['Situação'] !== 'Inativo' && b['Situação'] === 'Inativo') ? a.IdLoja : (b['Situação'] !== 'Inativo' && a['Situação'] === 'Inativo') ? b.IdLoja : a.IdLoja;
+  const fica = S.ui.mjFica === a.IdLoja ? a : b, sai = fica === a ? b : a;
+  const key = fica.IdLoja + '>' + sai.IdLoja; const P = S.mjPrev && S.mjPrev.key === key ? S.mjPrev : null;
+  if (!P && !S.mjBusy) {
+    S.mjBusy = true;
+    api('mesclarLojas', { manter: fica.IdLoja, juntar: [sai.IdLoja], simular: true })
+      .then(r => { S.mjPrev = Object.assign({ key }, r); }).catch(e => { S.mjPrev = { key, erro: e.message }; })
+      .finally(() => { S.mjBusy = false; if (cur().v === 'mesclarPar') render(); });
+  }
+  const opc = l => `<button type="button" class="card" data-act="mjFica" data-id="${esc(l.IdLoja)}" aria-pressed="${l === fica}" style="padding:12px 14px;display:grid;gap:4px;text-align:left;border:2px solid ${l === fica ? 'var(--brand)' : 'var(--line)'};background:var(--surface);color:inherit;font:inherit">
+      <span style="font-size:12px;font-weight:700;color:${l === fica ? 'var(--brand)' : 'var(--muted)'}">${l === fica ? 'FICA (nome e cadastro desta)' : 'SERÁ APAGADA'}</span>
+      <b>${esc(l.NomeFantasia)}</b><span class="muted" style="font-size:12.5px">${esc(descLoja(l))}</span></button>`;
+  const html = `${topbar({ title: 'Mesclar lojas', backBtn: true })}
+  <main class="form-main"><div class="wrap gutter" style="display:grid;gap:12px;padding-top:14px">
+    <div class="muted" style="font-size:13.5px">Toque na loja cujo nome e cadastro devem ficar.</div>
+    ${opc(a)}${opc(b)}
+    <div class="card" style="padding:14px;display:grid;gap:6px;font-size:14px">
+      ${!P ? '<div class="loading">Conferindo os lançamentos…</div>' : P.erro ? `<div class="alert bad">${esc(P.erro)}</div>` : `
+      <div><b>${P.movidos}</b> lançamento${P.movidos === 1 ? '' : 's'} de ${esc(sai.NomeFantasia)} passa${P.movidos === 1 ? '' : 'm'} para ${esc(fica.NomeFantasia)}.</div>
+      ${P.repetidos.length ? `<div><b>${P.repetidos.length}</b> dia${P.repetidos.length > 1 ? 's' : ''} com lançamento nas duas: fica o de ${esc(fica.NomeFantasia)}; o outro vai só para o arquivo.<div class="muted" style="font-size:12.5px;margin-top:4px">${P.repetidos.slice(0, 12).map(x => `${dBR(x.data)}: fica ${money(x.fica)}, sai ${money(x.sai)}`).join('<br>')}${P.repetidos.length > 12 ? '<br>…' : ''}</div></div>` : ''}
+      ${P.motivos ? `<div>${P.motivos} motivo${P.motivos > 1 ? 's' : ''} de falta de lançamento passa${P.motivos > 1 ? 'm' : ''} junto.</div>` : ''}
+      ${P.mapa ? `<div>${P.mapa} espaço${P.mapa > 1 ? 's' : ''} do mapa passa${P.mapa > 1 ? 'm' : ''} para ${esc(fica.NomeFantasia)}.</div>` : ''}
+      <div class="alert warn" style="font-size:13px">${esc(sai.NomeFantasia)} será apagada do cadastro. Os lançamentos originais ficam guardados na aba Dados_Arquivo da planilha.</div>`}
+    </div>
+    <div id="mjErr"></div>
+    <button class="btn" data-act="mesclarIgnorar" data-a="${esc(a.IdLoja)}" data-b="${esc(b.IdLoja)}" style="border:0;background:none;color:var(--muted)">Não são a mesma loja: tirar das sugestões</button>
+  </div></main>
+  <div class="formbar"><button class="btn" data-act="back">Cancelar</button><button class="btn primary" data-act="mesclarGo" data-fica="${esc(fica.IdLoja)}" data-sai="${esc(sai.IdLoja)}" ${!P || P.erro ? 'disabled' : ''}>${ICON.check}${S.mjConfirma === key ? 'Toque de novo para confirmar' : 'Mesclar'}</button></div>`;
+  return { html, form: true };
+};
+async function mesclarGo(fica, sai) {
+  const key = fica + '>' + sai;
+  if (S.mjConfirma !== key) { S.mjConfirma = key; render(); setTimeout(() => { if (S.mjConfirma === key) { S.mjConfirma = ''; if (cur().v === 'mesclarPar') render(); } }, 6000); return; }
+  if (!DEMO && !navigator.onLine) { $('#mjErr').innerHTML = '<div class="alert bad">Mesclar precisa de internet.</div>'; return; }
+  if (S.queue.length) { $('#mjErr').innerHTML = '<div class="alert bad">Há lançamentos aguardando envio. Sincronize antes de mesclar.</div>'; return; }
+  const btn = $('[data-act="mesclarGo"]'); btn.disabled = true; btn.textContent = 'Mesclando…';
+  try {
+    const r = await api('mesclarLojas', { manter: fica, juntar: [sai] });
+    S.mjConfirma = ''; S.mjPrev = null; S.ui.mjFica = '';
+    S.lojaFetched = new Set(); S.mesFetched = new Set(); if (S.vmap) for (const [id, v] of S.vmap) if (v.loja === sai) S.vmap.delete(id);
+    toast(`${r.juntar.map(j => j.nome).join(', ')} mesclada em ${r.manter}.`);
+    back();
+    await sync({ full: true, forcar: true });
+    loadAnal(true);
+  } catch (e) { $('#mjErr').innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; btn.disabled = false; btn.textContent = 'Mesclar'; }
+}
+VIEWS.numerar = () => {
+  if (!isMaster()) return VIEWS.mais();
+  if (!S.numPrev && !S.numBusy) {
+    S.numBusy = true;
+    api('numerarEventuais', { simular: true }).then(r => { S.numPrev = r; }).catch(e => { S.numPrev = { erro: e.message }; })
+      .finally(() => { S.numBusy = false; if (cur().v === 'numerar') render(); });
+  }
+  const P = S.numPrev; const rep = sugestoesMesclar().filter(([a, b]) => ehEventual(a) || ehEventual(b)).length;
+  const html = `${topbar({ title: 'Contrato das eventuais', backBtn: true })}
+  <main><div class="wrap">
+    <div class="gutter section muted" style="font-size:13.5px">As lojas eventuais que usam o nome como contrato recebem um número em sequência, na ordem do primeiro lançamento: <b>MP-001</b>, MP-002… no Mercado Produtor e <b>EV-001</b>… nos outros eventos e feirões. Os lançamentos dessas lojas passam a ter o número novo. Lojas com contrato de verdade (do Com21) continuam como estão. Daqui para frente, eventual cadastrada sem contrato já recebe o próximo número.</div>
+    ${rep ? `<div class="gutter section"><div class="alert warn" style="font-size:13px"><div>Há ${rep} par${rep > 1 ? 'es' : ''} de eventuais com nomes parecidos. Mescle antes as repetidas, para não gastar dois números com a mesma loja.</div><button class="btn" data-act="mesclar">${ICON.store}Mesclar lojas repetidas</button></div></div>` : ''}
+    ${!P ? '<div class="loading">Conferindo as lojas…</div>' : P.erro ? `<div class="gutter"><div class="alert bad">${esc(P.erro)}</div></div>` : !P.lista.length ? '<div class="empty">Todas as eventuais já têm contrato.</div>' : `
+    <div class="section"><h3 class="h2 gutter">Vão receber número <span>${P.lista.length}</span></h3>
+      <div class="list">${P.lista.map(x => `<div class="row" style="grid-template-columns:1fr auto"><div><div class="t">${esc(x.nome)}</div><div class="s">${x.antes ? 'hoje: ' + esc(x.antes) : 'sem contrato'} · ${x.primeiro ? '1º lançamento ' + dBR(x.primeiro) : 'sem lançamentos'}${x.situacao === 'Inativo' ? ' · inativa' : ''}</div></div><div class="v num">${esc(x.depois)}</div></div>`).join('')}</div></div>
+    <div class="gutter section" style="display:grid;gap:8px"><div id="numErr"></div><button class="btn primary" data-act="numerarGo">${ICON.check}${S.numConfirma ? 'Toque de novo para confirmar' : 'Dar os números a ' + P.lista.length + ' lojas'}</button></div>`}
+  </div></main>`;
+  return { html };
+};
+async function numerarGo() {
+  if (!S.numConfirma) { S.numConfirma = true; render(); setTimeout(() => { if (S.numConfirma) { S.numConfirma = false; if (cur().v === 'numerar') render(); } }, 6000); return; }
+  if (!DEMO && !navigator.onLine) { $('#numErr').innerHTML = '<div class="alert bad">Precisa de internet.</div>'; return; }
+  if (S.queue.length) { $('#numErr').innerHTML = '<div class="alert bad">Há lançamentos aguardando envio. Sincronize antes.</div>'; return; }
+  const btn = $('[data-act="numerarGo"]'); btn.disabled = true; btn.textContent = 'Numerando…';
+  try {
+    const r = await api('numerarEventuais', {});
+    S.numConfirma = false; S.numPrev = null; S.lojaFetched = new Set(); S.mesFetched = new Set();
+    toast(r.lista.length + ' lojas receberam contrato.');
+    back();
+    await sync({ full: true, forcar: true });
+  } catch (e) { $('#numErr').innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; btn.disabled = false; btn.textContent = 'Tentar de novo'; }
+}
+
+/* ---------- Cadastro de loja ---------- */
+VIEWS.lojaForm = (p) => {
+  const l = p.id ? lojaById(p.id) : { Situação: 'Ativo' };
+  const uniq = k => Array.from(new Set(lojasAll().map(x => x[k]).filter(Boolean))).sort((a, b) => String(a).localeCompare(String(b), 'pt-BR'));
+  const dl = k => `<datalist id="dl${k}">${uniq(k).map(v => `<option value="${esc(v)}">`).join('')}</datalist>`;
+  const f = (k, label, extra = '') => `<div class="field" id="fd${k}"><label for="l${k}">${label}</label><input class="input" id="l${k}" value="${esc(l[k] == null ? '' : k === 'ABL' ? String(l[k]).replace('.', ',') : l[k])}" ${extra}></div>`;
+  const html = `
+  ${topbar({ title: p.id ? 'Editar loja' : 'Nova loja', backBtn: true })}
+  <main class="form-main"><div class="wrap gutter">
+    <div class="fields">
+      <div class="field"><span class="label">Logo</span>
+        <div style="display:flex;gap:14px;align-items:center">${avatar(l, 64).replace('class="avatar"', 'class="avatar" id="logoPrev"')}
+        <label class="btn" style="position:relative">Escolher imagem<input type="file" id="lLogo" accept="image/*" style="position:absolute;inset:0;opacity:0"></label></div></div>
+      ${f('NomeFantasia', 'Nome fantasia<span class="req">*</span>')}
+      ${f('Luc', 'LUC')}
+      ${f('Tipo', 'Tipo', 'list="dlTipo"')}${dl('Tipo')}
+      ${f('Categoria', 'Categoria', 'list="dlCategoria"')}${dl('Categoria')}
+      ${f('Segmento', 'Segmento', 'list="dlSegmento"')}${dl('Segmento')}
+      ${f('Piso', 'Piso', 'list="dlPiso"')}${dl('Piso')}
+      ${f('Contrato', 'Contrato')}
+      <div class="hint" style="margin-top:-8px">Eventual sem contrato: deixe em branco que a planilha dá o próximo número (MP-001… no Mercado Produtor, EV-001… nos outros eventos).</div>
+      ${f('ABL', 'ABL (m²)', 'inputmode="decimal"')}
+      <div class="field"><span class="label">Operação</span>
+        <div class="seg">${['Fixa', 'Eventual'].map(x => `<button type="button" data-segval="${x}" data-opform="1" aria-pressed="${(l.Operacao || 'Fixa') === x}">${x}</button>`).join('')}</div>
+        ${p.id ? `<div class="hint">${ehEventual(l) ? 'Datas: ' + esc(periodoTxt(l, true)) + '. ' : ''}Os períodos e os dias da semana da eventual ficam na tela da loja, em "Operação".</div>` : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <label class="field" style="gap:4px"><span style="font-size:13px;font-weight:700">Início (eventual)</span><input class="input" type="date" id="lInicio" value="${esc(l.Inicio || '')}"></label>
+          <label class="field" style="gap:4px"><span style="font-size:13px;font-weight:700">Fim (eventual)</span><input class="input" type="date" id="lFim" value="${esc(l.Fim || '')}"></label>
+        </div>
+        <div class="hint">Eventual (Mercado Produtor, feiras, eventos) só conta como pendente nos dias em que opera. Depois de salvar dá para pôr vários períodos e só alguns dias da semana, na tela da loja.</div>`}</div>
+      <div class="field"><span class="label">Aparece na rota diária?</span>
+        <div class="seg">${['Sim', 'Não'].map(x => `<button type="button" data-segval="${x}" data-rotaval="1" aria-pressed="${(l.Rota || 'Sim') === x}">${x}</button>`).join('')}</div>
+        <div class="hint">Use "Não" para lojas que o auditor não visita todos os dias. Elas continuam na lista de Lojas.</div></div>
+      <div class="field"><span class="label">Situação</span>
+        <div class="seg" id="lSit">${['Ativo', 'Inativo'].map(s => `<button type="button" data-sit="${s}" aria-pressed="${(l['Situação'] || 'Ativo') === s}">${s}</button>`).join('')}</div></div>
+    </div>
+  </div></main>
+  <div class="formbar"><button class="btn" data-act="back">Cancelar</button><button class="btn primary" data-act="saveLoja">${ICON.check}Salvar loja</button></div>`;
+  return {
+    html, form: true,
+    mount() {
+      S.newLogo = '';
+      $('#lLogo').addEventListener('change', async e => {
+        const file = e.target.files[0]; if (!file) return;
+        try {
+          S.newLogo = await resizeImage(file, 400);
+          $('#logoPrev').outerHTML = `<span class="avatar" id="logoPrev" style="width:64px;height:64px"><img src="${S.newLogo}" alt=""></span>`;
+        } catch (err) { toast('Não foi possível ler a imagem.'); }
+      });
+    }
+  };
+};
+function resizeImage(file, max) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src); res(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = rej;
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+/* ---------- Histórico ---------- */
+VIEWS.historico = () => {
+  if (isConsulta()) return VIEWS.painel();
+  const abas = [['vendas', 'Vendas'], ['solic', 'Solicitações'], ['motivos', 'Motivos']].concat(isMaster() ? [['alteracoes', 'Alterações'], ['acessos', 'Acessos']] : []);
+  const t = abas.some(a => a[0] === S.ui.histTab) ? S.ui.histTab : 'vendas';
+  const segs = `<div class="chips" role="group" style="padding-top:0">${abas.map(([k, l]) => `<button class="chip" data-htab="${k}" aria-pressed="${t === k}">${l}</button>`).join('')}</div>`;
+  let body = '';
+  if (t === 'vendas') {
+    const mes = S.ui.histMes || today().slice(0, 7);
+    const porReg = (S.ui.histOrdem || 'registro') === 'registro';
+    const chave = v => porReg ? String(v.hora || v.data).slice(0, 10) : v.data;
+    ensureMes(mes);
+    if (porReg) ensureMes(addMonth(mes, -1));   // vendas registradas neste mês podem ser do mês anterior
+    const busca = norm(S.ui.histBusca);
+    let list = merged().list.filter(v => chave(v).startsWith(mes));
+    if (S.ui.histAud) list = list.filter(v => audNome(v.auditor) === S.ui.histAud);
+    if (busca) list = list.filter(v => { const l = lojaById(v.loja); return norm((l ? l.NomeFantasia + ' ' + l.Luc : v.nome) + ' ' + v.resp).includes(busca); });
+    list.sort((a, b) => porReg ? String(b.hora).localeCompare(String(a.hora)) : b.data.localeCompare(a.data) || String(b.hora).localeCompare(String(a.hora)));
+    const tot = list.reduce((s, v) => s + (+v.vendas || 0), 0);
+    const auds = Array.from(new Set(merged().list.filter(v => chave(v).startsWith(mes)).map(v => audNome(v.auditor)).filter(Boolean))).sort();
+    const groups = {};
+    list.forEach(v => { const k = chave(v); (groups[k] = groups[k] || []).push(v); });
+    const lim = S.ui.histLim || 12;
+    const keys = Object.keys(groups).sort().reverse();
+    body = `
+      <div class="gutter section" style="display:grid;gap:12px">
+        <div class="seg" role="group">${[['registro', 'Por registro'], ['data', 'Por data da venda']].map(([k, lb]) => `<button data-hordem="${k}" aria-pressed="${(S.ui.histOrdem || 'registro') === k}">${lb}</button>`).join('')}</div>
+        <div class="month-nav">
+          <button class="cal-nav" data-act="histMes" data-mes="${addMonth(mes, -1)}" aria-label="Mês anterior">${ICON.left}</button>
+          <strong>${esc(mesNome(mes))}</strong>
+          <button class="cal-nav" data-act="histMes" data-mes="${addMonth(mes, 1)}" aria-label="Próximo mês" ${mes >= today().slice(0, 7) ? 'disabled' : ''}>${ICON.right}</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr auto;gap:8px">
+          <input class="input" id="hBusca" type="search" placeholder="Buscar loja ou responsável" value="${esc(S.ui.histBusca)}" style="min-height:44px;font-size:15px;padding:9px 12px">
+          <select class="chip" id="hAud" aria-label="Auditor" style="min-height:44px"><option value="">Todos</option>${auds.map(a => `<option ${S.ui.histAud === a ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select>
+        </div>
+        <div class="kpis">
+          <div class="kpi"><span class="l">Lançamentos</span><span class="v num">${int(list.length)}</span></div>
+          <div class="kpi"><span class="l">Total</span><span class="v num">${moneyShort(tot)}</span></div>
+        </div>
+      </div>
+      ${S.loadingMes === mes ? '<div class="loading">Carregando ' + esc(mesNome(mes)) + '…</div>' : ''}
+      ${keys.slice(0, lim).map(k => `<div class="group-h"><span>${porReg ? (k === today() ? 'Registradas hoje · ' : k === ontem() ? 'Registradas ontem · ' : 'Registradas em ') : 'Vendas de '}${esc(diaLongo(k))}</span><span class="num">${groups[k].length} · ${moneyShort(groups[k].reduce((s, v) => s + (+v.vendas || 0), 0))}</span></div>
+        <div class="list">${groups[k].map(v => vendaRow(v, { reg: porReg })).join('')}</div>`).join('') || (S.loadingMes === mes ? '' : '<div class="empty">' + ICON.hist + '<div>Nenhum lançamento neste mês.</div></div>')}
+      ${keys.length > lim ? '<button class="more" data-act="histMais">Ver dias anteriores</button>' : ''}`;
+  } else if (t === 'solic') {
+    const all = solicAll().slice().sort((a, b) => (a.Status === 'Pendente' ? 0 : 1) - (b.Status === 'Pendente' ? 0 : 1) || String(b.DataPedido).localeCompare(String(a.DataPedido)));
+    body = `<div class="section">
+      ${isMaster() ? barraSolic(all) : '<div class="gutter muted" style="font-size:13px;margin-bottom:10px">Suas solicitações. Para pedir uma correção, abra o lançamento e toque em "Solicitar alteração".</div>'}
+      <div class="list">${all.map(solicRowHtml).join('') || '<div class="empty">' + ICON.edit + '<div>Nenhuma solicitação.</div></div>'}</div></div>`;
+  } else if (t === 'motivos') {
+    const ms = motivosAll().slice().sort((a, b) => b.data.localeCompare(a.data));
+    body = `<div class="section"><div class="list">${ms.slice(0, 200).map(motivoRow).join('') || '<div class="empty">Nenhum motivo registrado.</div>'}</div></div>`;
+  } else if (t === 'alteracoes') {
+    const al = (S.data && S.data.alteracoes) || [];
+    body = `<div class="section"><div class="gutter muted" style="font-size:13px;margin-bottom:10px">Tudo o que foi editado ou excluído, com o valor anterior. Fica também na aba "Alteracoes" da planilha.</div>
+      <div class="list">${al.map(a => `<div class="row" style="grid-template-columns:1fr">
+        <div><div class="t" style="white-space:normal">${esc(a.Descricao)}</div>
+        ${a.Campo ? `<div class="s" style="white-space:normal"><b>${esc(a.Campo)}:</b> <span style="text-decoration:line-through">${esc(a.Antes || '—')}</span> → <b style="color:var(--brand)">${esc(a.Depois || '—')}</b></div>` : ''}
+        <div class="s">${esc(a.Usuario)} · ${esc(dtBR(a.Data))}${a.Origem && a.Origem !== 'Edição direta' ? ' · ' + esc(a.Origem) : ''}</div></div></div>`).join('') || '<div class="empty">Nenhuma alteração registrada ainda.</div>'}</div></div>`;
+  } else {
+    const ac = (S.data && S.data.acessos) || [];
+    body = `<div class="section"><div class="list">${ac.map(a => `<div class="row" style="grid-template-columns:auto 1fr auto">${audAvatar(a.auditor, 34)}<div><div class="t">${esc(a.auditor)}</div><div class="s">${esc(dtBR(a.data))}</div></div><div class="v"><span class="status ${a.tipo === 'Login' ? 'st-ok' : /^Bloqueio/.test(a.tipo) ? 'st-no' : 'st-mot'}">${a.tipo === 'Login' ? 'Entrou' : /^Bloqueio/.test(a.tipo) ? 'Bloqueado' : 'Saiu'}</span></div></div>`).join('') || '<div class="empty">Sem registros.</div>'}</div></div>`;
+  }
+  return { html: `${topbar({ title: 'Histórico' })}<main><div class="wrap"><div class="gutter" style="padding-top:14px">${segs}</div>${body}</div></main>${navbar('historico')}` };
+};
+
+/* ---------- Solicitações de alteração ---------- */
+function resumoSolic(s) {
+  const p = [];
+  if (s.NovaData && s.NovaData !== s.DataAtual) p.push('data ' + dBR(s.DataAtual) + ' → ' + dBR(s.NovaData));
+  if (s.NovasVendas !== '' && s.NovasVendas != null && +s.NovasVendas !== +s.VendasAtual) p.push('vendas ' + money(s.VendasAtual) + ' → ' + money(s.NovasVendas));
+  if (s.NovoTicket !== '' && s.NovoTicket != null && +s.NovoTicket !== +s.TicketAtual) p.push('ticket ' + int(s.TicketAtual) + ' → ' + int(s.NovoTicket));
+  if (s.NovoResponsavel && s.NovoResponsavel !== s.ResponsavelAtual) p.push('responsável ' + (s.ResponsavelAtual || '—') + ' → ' + s.NovoResponsavel);
+  return p.join(' · ') || 'sem mudanças';
+}
+function solicStatus(s) {
+  if (s._error) return '<span class="status st-no">Erro</span>';
+  if (s._pending) return `<span class="status st-pend">${ICON.clock}Na fila</span>`;
+  const rv = s.Status === 'Pendente' && resolvendo(s.id_solicitacao);
+  if (rv && !rv.erro) return `<span class="status st-pend">${ICON.clock}${rv.aprovar ? 'Aprovando…' : 'Recusando…'}</span>`;
+  if (rv) return `<span class="status st-no">${ICON.x}Não gravou</span>`;
+  if (s.Status === 'Aprovada') return `<span class="status st-ok">${ICON.check}Aprovada</span>`;
+  if (s.Status === 'Recusada') return `<span class="status st-no">${ICON.x}Recusada</span>`;
+  return `<span class="status st-mot">${ICON.clock}Pendente</span>`;
+}
+function solicRowHtml(s) {
+  const l = lojaById(s.Loja);
+  const id = esc(s.id_solicitacao), rv = s.Status === 'Pendente' && resolvendo(s.id_solicitacao);
+  const linha = `<button class="row" data-solic="${id}">
+    <div><div class="t">${esc(l ? l.NomeFantasia : s.Loja || 'Lançamento')} · ${esc(dShort(s.DataAtual || ''))}</div>
+    <div class="s">${esc(s.Tipo === 'Exclusão' ? 'Excluir lançamento' : resumoSolic(s))}</div>
+    <div class="s">${esc(s.Solicitante || '')}${s.DataPedido ? ' · ' + esc(dtBR(s.DataPedido)) : ''}</div>
+    ${rv && rv.erro ? `<div class="s" style="color:var(--bad);white-space:normal">${esc(rv.erro)}</div>` : ''}</div>
+    <div class="v">${solicStatus(s)}</div></button>`;
+  if (!podeSelecionar(s)) return linha;
+  return `<div class="solic-sel"><label><input type="checkbox" data-solchk="${id}" ${S.selSolic.has(s.id_solicitacao) ? 'checked' : ''} aria-label="Selecionar"></label>${linha}</div>`;
+}
+/* várias solicitações de uma vez (master) */
+S.selSolic = new Set();
+const podeSelecionar = s => isMaster() && solicAberta(s) && !s._pending;
+function barraSolic(all) {
+  const ab = all.filter(podeSelecionar); if (!ab.length) return '';
+  const n = ab.filter(s => S.selSolic.has(s.id_solicitacao)).length;
+  return `<div class="gutter" style="display:grid;gap:8px;margin-bottom:10px">
+    <button class="btn" data-act="solTodas" style="min-height:42px">${n === ab.length ? 'Desmarcar todas' : 'Selecionar todas (' + ab.length + ')'}</button>
+    ${n ? `<div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px"><button class="btn danger" data-act="solLote" data-ok="0">${ICON.x}Recusar selecionadas (${n})</button><button class="btn primary" data-act="solLote" data-ok="1">${ICON.check}Aprovar selecionadas (${n})</button></div>` : ''}</div>`;
+}
+
+VIEWS.pedir = (p) => {
+  const v = merged().byId.get(p.id);
+  if (!v) return { html: topbar({ title: 'Solicitar alteração', backBtn: true }) + '<main><div class="empty">Lançamento não encontrado.</div></main>' };
+  const loja = lojaById(v.loja) || {};
+  const tipo = p.tipo || 'Alteração';
+  const html = `
+  ${topbar({ title: 'Solicitar alteração', backBtn: true })}
+  <main class="form-main"><div class="wrap gutter">
+    <div class="fields">
+      <div class="card" style="padding:14px 16px;display:grid;gap:2px">
+        <span class="muted" style="font-size:13px">Lançamento atual</span>
+        <b>${esc(loja.NomeFantasia || v.nome)} · ${esc(dBR(v.data))}</b>
+        <span class="num">${money(v.vendas)} · ${int(v.ticket)} tickets · resp. ${esc(v.resp || '—')}</span>
+      </div>
+      <div class="seg" role="group">${['Alteração', 'Exclusão'].map(t => `<button type="button" data-ptipo="${t}" aria-pressed="${tipo === t}">${t === 'Alteração' ? 'Corrigir dados' : 'Excluir lançamento'}</button>`).join('')}</div>
+      <div id="pCampos" ${tipo === 'Exclusão' ? 'hidden' : ''} style="display:grid;gap:18px">
+        <div class="field" id="fdPData"><label for="pData">Data correta</label>
+          <input class="input" type="date" id="pData" value="${v.data}" max="${today()}"></div>
+        <div class="field" id="fdPVendas"><label for="pVendas">Valor correto das vendas</label>
+          <input class="input money num" id="pVendas" inputmode="numeric" value="${money(v.vendas)}"></div>
+        <div class="field" id="fdPTicket"><label for="pTicket">Ticket correto</label>
+          <input class="input num" id="pTicket" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" value="${esc(Math.round(+v.ticket))}"></div>
+        <div class="field"><label for="pResp">Responsável correto</label>
+          <input class="input" id="pResp" value="${esc(v.resp || '')}"></div>
+        <div id="pDup"></div>
+      </div>
+      <div class="field" id="fdPMot"><label for="pMot">Motivo da solicitação<span class="req">*</span></label>
+        <textarea id="pMot" placeholder="Ex.: digitei R$ 345,00 mas o correto é R$ 3.450,00"></textarea></div>
+    </div>
+  </div></main>
+  <div class="formbar"><button class="btn" data-act="back">Cancelar</button><button class="btn primary" data-act="enviarPedido" data-id="${esc(v.id)}">${ICON.check}Enviar solicitação</button></div>`;
+  return {
+    html, form: true,
+    mount() {
+      const f = $('#pVendas');
+      let cents = Math.round(+v.vendas * 100);
+      f.addEventListener('input', () => { const d = f.value.replace(/\D/g, '').replace(/^0+(?=\d)/, ''); cents = d ? parseInt(d.slice(0, 13), 10) : null; f.value = cents == null ? '' : money(cents / 100); });
+      S.getPCents = () => cents;
+      const dup = () => { const dt = $('#pData').value; const ex = merged().byLojaData.get(v.loja + '|' + dt); $('#pDup').innerHTML = ex && ex.id !== v.id ? `<div class="alert warn">Já existe outro lançamento desta loja em ${esc(dBR(dt))} (${money(ex.vendas)}). A solicitação será recusada pela planilha se for aprovada assim.</div>` : ''; };
+      $('#pData').addEventListener('change', dup);
+    }
+  };
+};
+
+function enviarPedido(id) {
+  const v = merged().byId.get(id);
+  const tipo = ($('[data-ptipo][aria-pressed="true"]') || { dataset: { ptipo: 'Alteração' } }).dataset.ptipo;
+  const motivo = $('#pMot').value.trim();
+  if (!motivo) { fieldErr('fdPMot', 'Explique o que está errado.'); return; }
+  const solic = { id_solicitacao: uid(), VendaId: id, Loja: v.loja, Tipo: tipo, Motivo: motivo, DataPedido: new Date().toISOString(),
+    DataAtual: v.data, VendasAtual: +v.vendas, TicketAtual: +v.ticket, ResponsavelAtual: v.resp || '' };
+  if (tipo === 'Alteração') {
+    const cents = S.getPCents();
+    if (cents == null) { fieldErr('fdPVendas', 'Informe o valor.'); return; }
+    const tk = $('#pTicket').value;
+    if (!/^\d+$/.test(tk)) { fieldErr('fdPTicket', 'Informe o ticket (número inteiro).'); return; }
+    Object.assign(solic, { NovaData: $('#pData').value || v.data, NovasVendas: cents / 100, NovoTicket: +tk, NovoResponsavel: $('#pResp').value.trim() || v.resp });
+    if (resumoSolic(solic) === 'sem mudanças') { toast('Altere pelo menos um campo, ou escolha "Excluir lançamento".'); return; }
+  }
+  enqueue({ type: 'solic', solic });
+  toast('Solicitação enviada para o master.');
+  back();
+}
+
+VIEWS.solic = (p) => {
+  const s = solicAll().find(x => x.id_solicitacao === p.id);
+  if (!s) return { html: topbar({ title: 'Solicitação', backBtn: true }) + '<main><div class="empty">Solicitação não encontrada.</div></main>' };
+  const l = lojaById(s.Loja) || {};
+  const v = merged().byId.get(s.VendaId);
+  const linha = (k, a, b) => `<dt>${k}</dt><dd>${a === b || b === '' || b == null ? esc(a || '—') : `<span class="muted" style="text-decoration:line-through">${esc(a || '—')}</span><br><span style="color:var(--brand)">${esc(b)}</span>`}</dd>`;
+  const rv = resolvendo(s.id_solicitacao);
+  const pode = isMaster() && s.Status === 'Pendente' && !s._pending && !(rv && !rv.erro);
+  const html = `
+  ${topbar({ title: 'Solicitação', backBtn: true })}
+  <main class="${pode ? 'form-main' : ''}"><div class="wrap">
+    <div class="gutter big-value" style="gap:8px">
+      <span class="muted">${esc(l.NomeFantasia || s.Loja)} · pedido por ${esc(s.Solicitante || '')}${s.DataPedido ? ' em ' + esc(dtBR(s.DataPedido)) : ''}</span>
+      <span style="font-size:24px;font-weight:800">${s.Tipo === 'Exclusão' ? 'Excluir lançamento' : 'Corrigir lançamento'}</span>
+      <span>${solicStatus(s)}</span>
+    </div>
+    <dl class="dl">
+      ${s.Tipo === 'Exclusão'
+        ? linha('Data', dBR(s.DataAtual)) + linha('Vendas', money(s.VendasAtual)) + linha('Ticket', int(s.TicketAtual)) + linha('Responsável', s.ResponsavelAtual)
+        : linha('Data', dBR(s.DataAtual), dBR(s.NovaData)) + linha('Vendas', money(s.VendasAtual), money(s.NovasVendas)) + linha('Ticket', int(s.TicketAtual), int(s.NovoTicket)) + linha('Responsável', s.ResponsavelAtual, s.NovoResponsavel)}
+      <dt>Motivo</dt><dd style="white-space:pre-wrap">${esc(s.Motivo)}</dd>
+      ${s.Status !== 'Pendente' ? `<dt>${esc(s.Status)} por</dt><dd>${esc(s.ResolvidoPor)}${s.DataResolucao ? ' · ' + esc(dtBR(s.DataResolucao)) : ''}</dd>${s.Resposta ? `<dt>Resposta</dt><dd>${esc(s.Resposta)}</dd>` : ''}` : ''}
+    </dl>
+    ${v ? `<div class="gutter section"><button class="btn" style="width:100%" data-venda="${esc(v.id)}">Abrir lançamento</button></div>` : ''}
+    ${rv && rv.erro && s.Status === 'Pendente' ? `<div class="gutter section"><div class="alert bad">Não foi possível ${rv.aprovar ? 'aprovar' : 'recusar'}: ${esc(rv.erro)}. Tente de novo.</div></div>` : ''}
+    ${rv && !rv.erro && s.Status === 'Pendente' ? `<div class="gutter section"><div class="alert warn">${rv.aprovar ? 'Aprovando' : 'Recusando'}: o servidor está gravando na planilha. Pode continuar usando o app.</div></div>` : ''}
+    ${pode ? `<div class="gutter section"><div class="field"><label for="sResp">Resposta (opcional)</label><textarea id="sResp" style="min-height:80px" placeholder="Visível para quem pediu">${esc((rv && rv.resposta) || '')}</textarea></div><div id="sErr" style="margin-top:12px"></div></div>` : ''}
+  </div></main>
+  ${pode ? `<div class="formbar"><button class="btn danger" data-act="resolver" data-id="${esc(s.id_solicitacao)}" data-ok="0">${ICON.x}Recusar</button><button class="btn primary" data-act="resolver" data-id="${esc(s.id_solicitacao)}" data-ok="1">${ICON.check}Aprovar${s.Tipo === 'Exclusão' ? ' e excluir' : ' e corrigir'}</button></div>` : ''}`;
+  return { html, form: pode };
+};
+
+/* Aprovar/recusar: a tela fecha na hora e o servidor grava por trás, até 10 por chamada.
+   Cada solicitação tem o seu resultado: as que falham mostram o motivo e as outras continuam valendo. */
+function resolver(id, aprovar) {
+  if (!DEMO && !navigator.onLine) { toast('Aprovar ou recusar precisa de internet.'); return; }
+  const resposta = ($('#sResp') || {}).value || '';
+  back();
+  resolverVarias([id], aprovar, resposta);
+}
+function resolverVarias(ids, aprovar, resposta) {
+  if (!DEMO && !navigator.onLine) { toast('Aprovar ou recusar precisa de internet.'); return; }
+  S.resolvendo = S.resolvendo || {};
+  ids.forEach(id => { S.resolvendo[id] = { aprovar, resposta: resposta || '' }; S.selSolic.delete(id); });
+  toast(aprovar ? 'Aprovando… pode continuar usando o app.' : 'Recusando…');
+  refresh();
+  enviarDecisoes();
+}
+async function enviarDecisoes() {
+  if (S.decidindo) return;
+  S.decidindo = true;
+  const eu = S.user.id, saiu = () => !S.user || S.user.id !== eu;
+  let ok = 0, falhas = [];
+  const espera = () => Object.keys(S.resolvendo || {}).filter(id => !S.resolvendo[id].erro);
+  while (!saiu() && espera().length) {
+    const ids = espera().slice(0, S.semLoteSolic ? 1 : 10);
+    const itens = ids.map(id => ({ id, aprovar: S.resolvendo[id].aprovar, resposta: S.resolvendo[id].resposta }));
+    let res;
+    try {
+      if (S.semLoteSolic) res = [Object.assign(await api('resolverSolicitacao', itens[0]), { id: ids[0] })];
+      else res = (await api('resolverSolicitacoes', { itens })).itens;
+    } catch (e) {
+      if (!S.semLoteSolic && e.server && /desconhecida/i.test(e.message)) { S.semLoteSolic = true; continue; }   // servidor antigo: uma por uma
+      res = (e.network ? espera() : ids).map(id => ({ id, ok: false, e }));
+    }
+    if (saiu()) break;
+    res.forEach(r => {
+      if (r.ok) { aplicarDecisao(r); ok++; return; }
+      const e = r.e || erroServidor(r.error);
+      if (/já foi/.test(e.message)) { delete S.resolvendo[r.id]; sync({ quiet: true }); return; }   // resolvida em outro aparelho
+      S.resolvendo[r.id] = Object.assign({}, S.resolvendo[r.id], { erro: e.message }); falhas.push(e.message);
+    });
+    S.ver++; persist(); refresh();   // não mexe em formulário aberto
+  }
+  S.decidindo = false;
+  if (saiu()) return;
+  if (falhas.length) toast((ok ? ok + ' gravada' + (ok > 1 ? 's' : '') + '. ' : '') + (falhas.length > 1 ? falhas.length + ' não foram gravadas: veja o motivo na lista.' : 'Uma não foi gravada: ' + falhas[0]));
+  else if (ok) toast(ok > 1 ? ok + ' solicitações resolvidas.' : 'Solicitação resolvida.');
+}
+function aplicarDecisao(r) {
+  if (r.row) { const nv = rowsToVendas(r.cols, [r.row])[0]; S.vmap.set(nv.id, nv); if (S.data) upsertRecent(nv); }
+  if (r.excluida) { S.vmap.delete(r.excluida); if (S.data) S.data.vendas = S.data.vendas.filter(x => x.id !== r.excluida); }
+  if (S.data) S.data.solicitacoes = S.data.solicitacoes.map(x => x.id_solicitacao === r.id ? r.solicitacao : x);
+  delete S.resolvendo[r.id];
+}
+
+/* ---------- Painel: página inicial com cartões ---------- */
+const PAINEL_SECOES = { resumo: 'Resumo do shopping', alug: 'Aluguéis e ponto de equilíbrio', proj: 'Projeção', vendas: 'Auditoria', com21: 'Lojista (Com21)', mapa: 'Mapa', equipe: 'Equipe' };
+function miniMapa(m) {
+  const P = window.MAPA_PLANTA; if (!P) return '';
+  const piso = P.L2 ? 'L2' : Object.keys(P)[0]; const F = P[piso]; const L = mapaLinhas();
+  const men = ((S.anal && S.anal.mensal) || {})[m] || {};
+  let s = `<svg viewBox="${F.vb.join(' ')}" class="planta mini" aria-hidden="true">`;
+  (F.corredor || []).forEach(d => { s += `<path d="${d}" class="hm-corr"/>`; });
+  espacosDoPiso(piso).forEach(e => { const r = resolverEspaco(e, L, m); const v = r && r.contrato && men[r.contrato] ? men[r.contrato][0] : null; s += `<path d="${e.d}" class="hm-${r && !r.vazio ? faixa('vendas', v) : 'na'}"/>`; });
+  return s + '</svg>';
+}
+VIEWS.painelHome = () => {
+  if (!S.anal && !S.analBusy && !S.analErr) loadAnal();
+  const A = S.anal; const d = S.data;
+  const head = `${topbar({ title: 'Painel', sub: CFG.nomeShopping || 'Teresópolis Shopping' })}<main><div class="wrap">`;
+  const card = (aba, rot, val, linhas, ok, extra) => `<button class="kpi hub" data-act="pAbre" data-aba="${aba}"><span class="l">${ok === undefined ? '' : sinal(ok)}${rot}</span><span class="v num">${val}</span>${linhas || ''}${extra || ''}<span class="hub-go" aria-hidden="true">${ICON.right}</span></button>`;
+  const ms = mesesResumo();
+  // auditoria (lançamentos dos auditores) e equipe não dependem do Com21
+  const audCard = m => { const o = (d && d.mensal && d.mensal[m]) || {}; let v = 0, n = 0; for (const k in o) { v += o[k][0]; n++; } return card('vendas', 'Auditoria', v ? moneyShort(v) : '—', `<span class="d muted">${n ? n + ' loja' + (n > 1 ? 's' : '') + ' auditada' + (n > 1 ? 's' : '') : 'sem lançamentos'} em ${MES_CURTO(m)}</span>`); };
+  const eqCard = () => { if (!isMaster()) return ''; const g = gamificacao(today().slice(0, 7)); const lid = g.lista[0]; return card('equipe', 'Equipe', lid ? esc(lid.nome.split(' ')[0]) : '—', `<span class="d muted">${lid ? 'lidera o mês · ' : ''}meta de ontem ${g.ontemOk}/${g.rotaTotal}</span>`); };
+  if (!A || !ms.length) {
+    return { html: head + semCom21Html(A ? 'Ainda não há dados de vendas, fluxo ou faturamento. Importe os relatórios.' : 'Carregando…') + `<div class="gutter section"><div class="hub-grid">${d ? audCard(today().slice(0, 7)) + eqCard() : ''}${card('mapa', 'Mapa', 'Mapa de calor', '<span class="d muted">4 pisos</span>')}</div></div></div></main>${navbar('painel')}` };
+  }
+  let m = S.ui.rMes || (A.ultima ? A.ultima.slice(0, 7) : ms[ms.length - 1]);
+  if (!ms.includes(m)) m = ms[ms.length - 1];
+  const R = resumoMes(m); const ab = R.ab || {};
+  const lyTxt = MES_CURTO(addMonth(m, -12));
+  const T = alugueisMes(m); const comPe = T.linhas.filter(x => x.ating != null); const acima = comPe.filter(x => x.ating >= 100).length;
+  const ano = anoProjecao(); const P = projecao(ano); const tp = P.lojas.reduce((t, l) => t + l.tp, 0), tb = P.lojas.reduce((t, l) => t + l.tb, 0);
+  const cz = (A.cruz || {})[m] || {}; const lim = +A.limite || 5;
+  const div = Object.values(cz).filter(x => x[1] && (Math.abs((x[0] - x[1]) / x[1] * 100) > lim || x[3])).length;
+  const nDecl = Object.keys((A.mensal || {})[m] || {}).length;
+  const okV = R.real == null ? (R.cresc == null ? null : R.cresc >= 0) : ab.vendas ? R.real >= ab.vendas.v : R.real >= 0;
+  const okF = R.fluxoCresc == null ? null : ab.fluxo ? R.fluxoCresc >= ab.fluxo.v : R.fluxoCresc >= 0;
+  const okI = R.inad == null ? null : ab.inad ? R.inad <= ab.inad.v : R.inad <= 5;
+  const okC = R.cto == null ? null : R.cto <= (A.ctoLimite || 12);
+  const filt = filtroAtivo();
+  const html = head + `
+    <div class="gutter section" style="display:grid;gap:12px;padding-top:14px">
+      <div class="month-nav">
+        <button class="cal-nav" data-act="rMes" data-mes="${addMonth(m, -1)}" ${m <= ms[0] ? 'disabled' : ''} aria-label="Mês anterior">${ICON.left}</button>
+        <strong>${esc(mesNome(m))}</strong>
+        <button class="cal-nav" data-act="rMes" data-mes="${addMonth(m, 1)}" ${m >= ms[ms.length - 1] ? 'disabled' : ''} aria-label="Próximo mês">${ICON.right}</button>
+      </div>
+      ${filt ? `<div class="alert warn" style="font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Filtro ativo: ${esc([S.ui.rTipo, S.ui.rSeg, S.ui.rLoja ? nomeContrato(S.ui.rLoja) : ''].filter(Boolean).join(' · '))}</span><button class="linkbtn" data-act="rLimpar">Limpar</button></div>` : ''}
+      <h3 class="h2" style="margin:2px 0 -4px">O shopping no mês</h3>
+      <div class="hub-grid">
+        ${card('resumo', 'Vendas' + (R.parcial ? ` (1 a ${R.ate})` : ''), R.temVendas ? moneyShort(R.vendas) : '—', `${deltaTag(R.cresc, 'vs. ' + lyTxt)}${R.sss != null ? `<span class="d muted">SSS ${pctTxt(R.sss)}</span>` : R.temVendas ? '' : '<span class="d muted">Com21 ainda não importado</span>'}`, okV)}
+        ${card('resumo', 'Visitantes', R.fluxo ? int(R.fluxo) : '—', `${deltaTag(R.fluxoCresc, 'vs. ' + lyTxt)}${R.porVisit ? `<span class="d muted">${money(R.porVisit)} por visitante</span>` : ''}`, okF)}
+        ${card('alug', 'Custo de ocupação', fmtPP(R.cto), `<span class="d muted">${R.cto == null ? 'aparece com o mês de vendas fechado' : 'boleto ÷ vendas'}</span>${comPe.length ? `<span class="d muted">${acima} de ${comPe.length} lojas acima do ponto de equilíbrio</span>` : ''}`, okC)}
+        ${card('resumo', 'Inadimplência', fmtPP(R.inad), `<span class="d muted">${R.temFat ? 'faturado ' + moneyShort(R.fat) : 'sem faturamento importado'}</span>`, okI)}
+      </div>
+      <h3 class="h2" style="margin:6px 0 -4px">Lojas</h3>
+      <div class="hub-grid">
+        ${card('com21', 'Lojista (Com21)', nDecl ? nDecl + ' lojas' : '—', `<span class="d muted">${nDecl ? 'declararam vendas' : 'sem declarações'}</span>${Object.keys(cz).length ? `<span class="d ${div ? 'down' : 'up'}">${div ? div + ' com diferença da auditoria' : 'auditoria confere'}</span>` : ''}`)}
+        ${card('proj', 'Projeção ' + ano, tp ? moneyShort(tp) : '—', `${deltaTag(variacao(tp, tb), 'sobre ' + P.y0)}<span class="d muted">${P.lojas.length} lojas</span>`)}
+        ${card('mapa', 'Mapa de calor', '4 pisos', '<span class="d muted">vendas por loja</span>', undefined, `<span class="hub-mapa">${miniMapa(m)}</span>`)}
+        ${card('alug', 'Aluguel (mín. + %)', R.temFat && R.pago ? moneyShort(R.pago[0] + R.pago[1]) : '—', `<span class="d muted">${R.temFat ? 'boleto total ' + moneyShort(R.fat) + ' · ' : ''}loja a loja</span>`)}
+      </div>
+      <h3 class="h2" style="margin:6px 0 -4px">Equipe de auditoria</h3>
+      <div class="hub-grid">${audCard(today().slice(0, 7))}${eqCard()}</div>
+      ${fontesHtml()}
+      <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:10px" class="no-print"><button class="btn" data-act="resumoAtualizar" ${S.resumoMsg || S.analBusy ? 'disabled' : ''}>${ICON.sync}${S.resumoMsg || (S.analBusy ? 'Atualizando…' : 'Atualizar informações')}</button><button class="btn" data-act="imprimir">${ICON.hist}Salvar em PDF</button></div>
+    </div>
+  </div></main>
+  ${navbar('painel')}`;
+  return { html };
+};
+
+/* ---------- Painel ---------- */
+VIEWS.painel = (p) => {
+  const d = S.data;
+  if (!veAnalises()) return VIEWS.rota();
+  if (!d) return { html: topbar({ title: 'Painel' }) + '<main><div class="loading">Carregando…</div></main>' + navbar('painel') };
+  // abre na página de cartões; cada cartão abre a seção, com botão de voltar
+  S.ui.painelAba = (p && p.aba) || 'home';
+  if (S.ui.painelAba === 'home' || (S.ui.painelAba === 'equipe' && !isMaster())) return VIEWS.painelHome();
+  if (S.ui.painelAba === 'equipe') return VIEWS.equipe();
+  if (S.ui.painelAba === 'com21') return VIEWS.analises();
+  if (S.ui.painelAba === 'mapa') return VIEWS.mapa();
+  if (S.ui.painelAba === 'proj') return VIEWS.projecao();
+  if (S.ui.painelAba === 'alug') return VIEWS.alugueis();
+  if (S.ui.painelAba === 'resumo') return VIEWS.resumo();
+  const meses = Object.keys(d.mensal).sort();
+  const mes = S.ui.painelMes || today().slice(0, 7);
+  const sum = m => { const o = d.mensal[m] || {}; let v = 0, t = 0, n = 0, lj = 0; for (const k in o) { v += o[k][0]; t += o[k][1]; n += o[k][2]; lj++; } return { v, t, n, lj }; };
+  const isAtualM = mes === today().slice(0, 7);
+  // mês em andamento: compara com os mesmos dias do mês de referência
+  const periodo = (m, ate) => { let v = 0, t = 0; for (let i = 1; i <= Math.min(ate, daysIn(m)); i++) { const x = d.diario[m + '-' + pad(i)]; if (x) { v += x[0]; t += x[1]; } } return { v, t }; };
+  const a = sum(mes);
+  const corteDia = isAtualM ? Math.max(1, ...Object.keys(d.diario).filter(k => k.startsWith(mes)).map(k => +k.slice(8, 10))) : 31;
+  const pm = isAtualM ? periodo(addMonth(mes, -1), corteDia) : sum(addMonth(mes, -1));
+  const ly = isAtualM ? periodo(addMonth(mes, -12), corteDia) : sum(addMonth(mes, -12));
+  const lblPm = isAtualM ? 'vs. 1–' + corteDia + ' de ' + MESES[+addMonth(mes, -1).slice(5) - 1] : 'vs. mês anterior';
+  const delta = (x, y) => y ? (x / y - 1) * 100 : null;
+  const dl = (x, y, lab) => { const p = delta(x, y); return p == null ? '' : `<span class="d ${p >= 0 ? 'up' : 'down'}">${p >= 0 ? '▲' : '▼'} ${Math.abs(p).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% ${lab}</span>`; };
+  const ativas = lojasAll().filter(l => l['Situação'] !== 'Inativo').length;
+  const isAtual = mes === today().slice(0, 7);
+  const diasCorridos = daysIn(mes);   // todos os dias do mês
+  // esperado = lojas fixas × dias do mês + eventuais só nos dias do período
+  let esperadas = 0, lancadasEsp = 0;
+  lojasAtivas().forEach(l => { const e = diasEsperadosNoMes(l, mes); esperadas += e; lancadasEsp += Math.min(e, ((d.mensal[mes] || {})[l.IdLoja] || [0, 0, 0])[2]); });
+  const cobertura = esperadas ? Math.min(100, lancadasEsp / esperadas * 100) : 0;
+  const nFixas = lojasAtivas().filter(l => !ehEventual(l)).length;
+  // vendas por dia
+  const nd = daysIn(mes);
+  const dias = []; for (let i = 1; i <= nd; i++) { const k = mes + '-' + pad(i); dias.push({ k, v: (d.diario[k] || [0])[0], n: (d.diario[k] || [0, 0, 0])[2] }); }
+  // por categoria
+  const cat = {};
+  const o = d.mensal[mes] || {};
+  for (const id in o) { const l = lojaById(id); const c = (l && l.Categoria) || 'Sem categoria'; cat[c] = (cat[c] || 0) + o[id][0]; }
+  const cats = Object.entries(cat).sort((x, y) => y[1] - x[1]);
+  const maxCat = cats.length ? cats[0][1] : 1;
+  // ranking
+  const by = S.ui.rankBy;
+  const rank = Object.keys(o).map(id => {
+    const l = lojaById(id) || { NomeFantasia: id, ABL: 0 };
+    const abl = parseFloat(String(l.ABL).replace(',', '.')) || 0;
+    const [v, t] = o[id];
+    return { id, nome: l.NomeFantasia, v, t, m2: abl ? v / abl : 0, tm: t ? v / t : 0 };
+  }).filter(r => by === 'vendas' ? r.v > 0 : by === 'm2' ? r.m2 > 0 : r.tm > 0)
+    .sort((x, y) => (by === 'vendas' ? y.v - x.v : by === 'm2' ? y.m2 - x.m2 : y.tm - x.tm));
+  const rk = S.ui.rankAll ? rank : rank.slice(0, 10);
+  const val = r => by === 'vendas' ? r.v : by === 'm2' ? r.m2 : r.tm;
+  const maxR = rank.length ? val(rank[0]) : 1;
+  // 12 meses
+  const ult = []; for (let i = 11; i >= 0; i--) { const m = addMonth(mes, -i); ult.push({ m, v: sum(m).v }); }
+
+  const html = `
+  ${topbar({ title: 'Painel', sub: 'Vendas coletadas pela auditoria' })}
+  <main><div class="wrap">
+    <div class="gutter" style="padding-top:14px">${painelAbas()}</div>
+    <div class="gutter section" style="display:grid;gap:12px">
+      <div class="month-nav">
+        <button class="cal-nav" data-act="painelMes" data-mes="${addMonth(mes, -1)}" ${meses.length && mes <= meses[0] ? 'disabled' : ''} aria-label="Mês anterior">${ICON.left}</button>
+        <strong>${esc(mesNome(mes))}</strong>
+        <button class="cal-nav" data-act="painelMes" data-mes="${addMonth(mes, 1)}" ${mes >= today().slice(0, 7) ? 'disabled' : ''} aria-label="Próximo mês">${ICON.right}</button>
+      </div>
+      <div class="kpis">
+        <div class="kpi wide"><span class="l">Vendas totais</span><span class="v num">${money(a.v)}</span>${dl(a.v, pm.v, lblPm)}${ly.v ? dl(a.v, ly.v, (isAtualM ? 'vs. mesmo período de ' : 'vs. ') + mesNome(addMonth(mes, -12))) : ''}</div>
+        <div class="kpi"><span class="l">Tickets</span><span class="v num">${int(a.t)}</span>${dl(a.t, pm.t, 'mês ant.')}</div>
+        <div class="kpi"><span class="l">Ticket médio</span><span class="v num">${a.t ? money(a.v / a.t) : '—'}</span>${a.t && pm.t ? dl(a.v / a.t, pm.v / pm.t, 'mês ant.') : ''}</div>
+        <div class="kpi"><span class="l">Lojas com venda</span><span class="v num">${a.lj}</span><span class="d muted">${ativas} lojas ativas</span></div>
+        <div class="kpi"><span class="l">Vendas diárias lançadas</span><span class="v num">${cobertura.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}%</span><span class="d muted">${int(lancadasEsp)} de ${int(esperadas)} esperadas (${nFixas} lojas fixas × ${diasCorridos} dias${esperadas > nFixas * diasCorridos ? ' + eventuais no período' : ''})</span></div>
+      </div>
+      ${isMaster() ? `<button class="btn" data-act="relatorio" data-mes="${mes}">${ICON.chart}Baixar relatório de ${esc(MESES[+mes.slice(5) - 1])} (Excel)</button>` : ''}
+      ${isAtual ? '<div class="muted" style="font-size:12.5px">Dados da última sincronização' + (S.lastSync ? ' (' + new Date(S.lastSync).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ')' : '') + '. Lançamentos ainda na fila entram após o envio.</div>' : ''}
+    </div>
+    ${isMaster() ? painelAuditores(mes) : ''}
+    <div class="gutter section">
+      <h3 class="h2">Vendas por dia</h3>
+      <div class="card chart"><div class="tip num" id="tipDia">Toque em uma barra para ver o dia.</div>${barChart(dias.map(x => ({ label: x.k.slice(8), value: x.v, key: x.k, extra: x.n })), 'dia')}</div>
+    </div>
+    <div class="gutter section">
+      <h3 class="h2">Últimos 12 meses</h3>
+      <div class="card chart"><div class="tip num" id="tipMes">Toque em um mês para abrir.</div>${barChart(ult.map(x => ({ label: MESES[+x.m.slice(5) - 1].slice(0, 3), value: x.v, key: x.m, hl: x.m === mes })), 'mes')}</div>
+    </div>
+    <div class="section">
+      <h3 class="h2 gutter">Por categoria</h3>
+      <div class="list">${cats.map(([c, v]) => `<div class="hbar"><span class="n">${esc(c)}</span><span class="val num">${moneyShort(v)} <span class="muted" style="font-weight:600">${a.v ? Math.round(v / a.v * 100) : 0}%</span></span><span class="bar"><i style="width:${(v / maxCat * 100).toFixed(1)}%"></i></span></div>`).join('') || '<div class="empty">Sem vendas neste mês.</div>'}</div>
+    </div>
+    <div class="section">
+      <div class="gutter" style="display:grid;gap:10px;margin-bottom:10px">
+        <h3 class="h2" style="margin:0">Ranking de lojas</h3>
+        <div class="seg">${[['vendas', 'Vendas'], ['m2', 'R$ por m²'], ['tm', 'Ticket médio']].map(([k, l]) => `<button data-rank="${k}" aria-pressed="${by === k}">${l}</button>`).join('')}</div>
+      </div>
+      <div class="list">${rk.map((r, i) => `<button class="hbar" data-loja="${esc(r.id)}" data-lojames="${mes}"><span class="n"><span class="rank num">${i + 1}</span>${esc(r.nome)}</span><span class="val num">${by === 'vendas' ? moneyShort(r.v) : money(val(r))}</span><span class="bar"><i style="width:${(val(r) / maxR * 100).toFixed(1)}%"></i></span></button>`).join('') || '<div class="empty">Sem dados.</div>'}
+      ${rank.length > 10 ? `<button class="more" data-act="rankAll">${S.ui.rankAll ? 'Mostrar só as 10 primeiras' : 'Ver todas as ' + rank.length + ' lojas'}</button>` : ''}</div>
+    </div>
+  </div></main>
+  ${navbar('painel')}`;
+  return {
+    html,
+    mount() {
+      $$('[data-bar]').forEach(b => b.addEventListener('click', () => {
+        const kind = b.dataset.bar, key = b.dataset.key, v = +b.dataset.value;
+        $$('[data-bar="' + kind + '"]').forEach(x => x.setAttribute('opacity', x === b ? '1' : '.55'));
+        if (kind === 'dia') $('#tipDia').textContent = `${diaLongo(key)}: ${money(v)} · ${b.dataset.extra} lojas`;
+        else { S.ui.painelMes = key; refresh(); }
+      }));
+    }
+  };
+};
+
+function painelAuditores(mes) {
+  const pa = (S.data.porAuditor || {})[mes] || {};
+  const sols = solicAll().filter(s => String(s.DataPedido || '').startsWith(mes));
+  const nomes = new Set(Object.keys(pa).concat(sols.map(s => s.Solicitante).filter(Boolean)));
+  ((S.data && S.data.auditores) || []).forEach(a => nomes.add(a.nome));
+  const rows = Array.from(nomes).map(n => {
+    const ss = sols.filter(s => s.Solicitante === n);
+    return { n, reg: pa[n] || 0, corr: ss.length, aprov: ss.filter(s => s.Status === 'Aprovada').length, pend: ss.filter(s => s.Status === 'Pendente').length };
+  }).filter(r => r.reg || r.corr || audInfo(r.n)).sort((a, b) => b.reg - a.reg || a.n.localeCompare(b.n, 'pt-BR'));
+  const max = Math.max(1, ...rows.map(r => r.reg));
+  return `<div class="section">
+    <h3 class="h2 gutter">Auditores no mês <span style="text-transform:none;letter-spacing:0;font-weight:600">só o master vê</span></h3>
+    <div class="list">${rows.map(r => `<div class="hbar" style="grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px">
+      ${audAvatar(r.n, 36)}
+      <span style="min-width:0"><span class="n" style="display:block">${esc(r.n)}</span>
+      <span class="muted" style="font-size:12.5px">${r.corr ? `${r.corr} correç${r.corr > 1 ? 'ões' : 'ão'} pedida${r.corr > 1 ? 's' : ''}${r.aprov ? ` · ${r.aprov} aprovada${r.aprov > 1 ? 's' : ''}` : ''}${r.pend ? ` · ${r.pend} pendente${r.pend > 1 ? 's' : ''}` : ''}${r.reg ? ` · ${(r.corr / r.reg * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% dos lançamentos` : ''}` : 'Nenhuma correção pedida'}</span></span>
+      <span class="val num">${int(r.reg)}<span class="muted" style="font-weight:600;font-size:12px"> lanç.</span></span>
+      <span class="bar" style="grid-column:2 / -1"><i style="width:${(r.reg / max * 100).toFixed(1)}%"></i></span></div>`).join('') || '<div class="empty">Sem lançamentos neste mês.</div>'}</div>
+    <div class="gutter muted" style="font-size:12px;margin-top:6px">Lançamentos contados pela data em que foram registrados no app.</div>
+  </div>`;
+}
+
+async function carregarXLSX() {
+  if (window.XLSX) return;
+  try { await loadScript('xlsx.full.min.js'); } catch (e) { /* arquivo local ausente: tenta pela internet */ }
+  if (!window.XLSX) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+}
+function loadScript(src) {
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Não foi possível carregar o gerador de Excel. Verifique a internet.')); document.head.appendChild(s); });
+}
+
+async function baixarRelatorio(mes) {
+  const btn = $('[data-act="relatorio"]'); if (btn) { btn.disabled = true; btn.lastChild.textContent = 'Gerando relatório…'; }
+  try {
+    if (S.data && mes + '-01' < S.data.corte && !S.mesFetched.has(mes)) {
+      if (!DEMO && !navigator.onLine) throw new Error('Para meses antigos o relatório precisa de internet.');
+      await ensureMes(mes);
+      if (!S.mesFetched.has(mes)) throw new Error('Não foi possível carregar os lançamentos de ' + mesNome(mes) + '.');
+    }
+    await carregarXLSX();
+    const X = window.XLSX;
+    const nd = daysIn(mes);
+    const vendas = merged().list.filter(v => v.data.startsWith(mes)).sort((a, b) => a.data.localeCompare(b.data) || String(a.nome).localeCompare(String(b.nome)));
+    const por = {};
+    vendas.forEach(v => { const o = por[v.loja] || (por[v.loja] = { v: 0, t: 0, dias: new Set() }); o.v += +v.vendas || 0; o.t += +v.ticket || 0; o.dias.add(v.data); });
+    const lojasRel = lojasAll().filter(l => l['Situação'] !== 'Inativo' || por[l.IdLoja]).sort((a, b) => String(a.Luc).localeCompare(String(b.Luc), 'pt-BR', { numeric: true }));
+    const abl = l => parseFloat(String(l.ABL).replace(',', '.')) || 0;
+    const head1 = ['LUC', 'Loja', 'Contrato', 'Tipo', 'Categoria', 'Segmento', 'Piso', 'ABL (m²)', 'Vendas (R$)', 'Tickets', 'Ticket médio (R$)', 'Venda por m² (R$)', 'Dias lançados', 'Dias no mês', 'Dias sem lançamento', 'Situação'];
+    const aoa = [['Relatório de vendas — ' + mesNome(mes) + ' — ' + (CFG.nomeShopping || '')], ['Gerado em ' + new Date().toLocaleString('pt-BR') + ' por ' + S.user.nome], [], head1];
+    lojasRel.forEach((l, i) => {
+      const o = por[l.IdLoja] || { v: 0, t: 0, dias: new Set() };
+      const r = 5 + i;
+      aoa.push([l.Luc, l.NomeFantasia, l.Contrato, l.Tipo, l.Categoria, l.Segmento, l.Piso, abl(l) || null, Math.round(o.v * 100) / 100, o.t,
+        { f: `IF(J${r}>0,I${r}/J${r},"")` }, { f: `IF(H${r}>0,I${r}/H${r},"")` }, o.dias.size, nd, { f: `N${r}-M${r}` }, l['Situação']]);
+    });
+    const last = 4 + lojasRel.length;
+    aoa.push(['', 'TOTAL', '', '', '', '', '', { f: `SUM(H5:H${last})` }, { f: `SUM(I5:I${last})` }, { f: `SUM(J5:J${last})` }, { f: `IF(J${last + 1}>0,I${last + 1}/J${last + 1},"")` }, { f: `IF(H${last + 1}>0,I${last + 1}/H${last + 1},"")` }, { f: `SUM(M5:M${last})` }, '', { f: `SUM(O5:O${last})` }, '']);
+    const ws1 = X.utils.aoa_to_sheet(aoa);
+    const fmt = (ws, col, z, r0, r1) => { for (let r = r0; r <= r1; r++) { const c = ws[col + r]; if (c) c.z = z; } };
+    ['I', 'K', 'L'].forEach(c => fmt(ws1, c, '#,##0.00', 5, last + 1));
+    fmt(ws1, 'H', '#,##0.00', 5, last + 1);
+    ws1['!cols'] = [8, 30, 11, 12, 22, 22, 8, 10, 15, 10, 15, 16, 13, 11, 18, 10].map(w => ({ wch: w }));
+    ws1['!autofilter'] = { ref: `A4:P${last}` };
+    const head2 = ['Data', 'LUC', 'Loja', 'Contrato', 'Vendas (R$)', 'Ticket', 'Responsável', 'Auditor', 'Registrado em', 'Código'];
+    const rows2 = [head2].concat(vendas.map(v => {
+      const l = lojaById(v.loja) || {};
+      const [y, m, d] = v.data.split('-').map(Number);
+      return [{ t: 'n', v: (Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 864e5, z: 'dd/mm/yyyy' }, l.Luc || '', l.NomeFantasia || v.nome, v.contrato || l.Contrato || '', +v.vendas || 0, +v.ticket || 0, v.resp || '', audNome(v.auditor), dtBR(v.hora || ''), v.id];
+    }));
+    const ws2 = X.utils.aoa_to_sheet(rows2);
+    fmt(ws2, 'A', 'dd/mm/yyyy', 2, rows2.length); fmt(ws2, 'E', '#,##0.00', 2, rows2.length);
+    ws2['!cols'] = [11, 8, 30, 11, 14, 8, 20, 18, 17, 10].map(w => ({ wch: w }));
+    ws2['!autofilter'] = { ref: `A1:J${rows2.length}` };
+    const wb = X.utils.book_new();
+    X.utils.book_append_sheet(wb, ws1, 'Resumo por loja');
+    X.utils.book_append_sheet(wb, ws2, 'Lançamentos');
+    X.writeFile(wb, `Vendas ${mesNome(mes)}.xlsx`);
+    toast('Relatório baixado.');
+  } catch (e) {
+    toast(e.message);
+  }
+  if (btn) { btn.disabled = false; btn.lastChild.textContent = 'Baixar relatório de ' + MESES[+mes.slice(5) - 1] + ' (Excel)'; }
+}
+
+function barChart(items, kind) {
+  const W = 340, H = 150, top = 8, bottom = 22, left = 4;
+  const max = Math.max(1, ...items.map(i => i.value));
+  const n = items.length, bw = (W - left) / n;
+  const nice = (() => { const p = Math.pow(10, Math.floor(Math.log10(max))); const m = max / p; return [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(x => m <= x) * p; })();
+  const y = v => top + (H - top - bottom) * (1 - v / nice);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de barras">`;
+  [0.5, 1].forEach(f => { s += `<line x1="0" x2="${W}" y1="${y(nice * f)}" y2="${y(nice * f)}" stroke="var(--line)" stroke-dasharray="3 3"/><text x="${W}" y="${y(nice * f) - 3}" text-anchor="end" font-size="9" fill="var(--muted)">${esc(moneyShort(nice * f))}</text>`; });
+  s += `<line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/>`;
+  items.forEach((it, i) => {
+    const x = left + i * bw, h = y(0) - y(it.value);
+    const fill = it.hl ? 'var(--brand-strong)' : 'var(--brand)';
+    s += `<g data-bar="${kind}" data-key="${it.key}" data-value="${it.value}" data-extra="${it.extra || 0}" style="cursor:pointer" opacity="${it.hl === false ? .6 : 1}">
+      <rect x="${x}" y="${top}" width="${bw}" height="${H - top - bottom}" fill="transparent"/>
+      <rect x="${x + bw * .15}" y="${y(it.value)}" width="${bw * .7}" height="${Math.max(it.value ? 1.5 : 0, h)}" rx="${Math.min(3, bw * .2)}" fill="${fill}"/>
+      ${n <= 12 || i % 5 === 0 || i === n - 1 ? `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle" font-size="9.5" fill="var(--muted)">${esc(it.label)}</text>` : ''}</g>`;
+  });
+  return s + '</svg>';
+}
+
+/* Planta baixa por piso (formas iguais às do painel do Power BI). contrato = sugestão inicial de qual loja ocupa o espaço; o master troca no app. */
+window.MAPA_PLANTA = window.MAPA_PLANTA || {"L1":{"vb":[42,137,1826,599],"corredor":["m 149.4,234.4 0.2,84.8 27.5,0.2 c 15.2,0.1 28,0 28.7,-0.2 0.6,-0.1 4.5,-3.2 8.8,-6.8 10.1,-8.8 21.8,-18.6 23.5,-20.1 l 1.5,-1.1 -0.1,-19.8 -0.1,-19.7 h -41.8 l -0.3,-16.2 c -0.3,-16.8 -0.1,-84.9 0.2,-85.4 0.1,-0.1 29.3,-0.3 64.9,-0.3 l 64.6,0.1 0.2,36.2 0.1,36.2 h -12.6 l -12.7,-0.1 -0.1,116.1 -0.1,116.1 1.4,0.1 c 0.8,0 21.6,0.1 46.3,0.2 l 45,0.1 0.8,1.2 c 1.6,2.5 11.2,15 11.7,15.4 0.3,0.2 60,0.4 132.8,0.4 h 132.1 l 3.4,3.8 c 1.8,2.1 7.5,8.2 12.6,13.7 5.1,5.4 11,11.9 13.2,14.2 2.1,2.3 4.2,4.4 4.6,4.7 0.4,0.2 4.2,0.3 8.3,0.2 l 7.6,-0.2 -0.1,-24.8 c -0.1,-13.6 0.1,-25.1 0.2,-25.6 0.4,-0.8 1.9,-0.9 23.5,-0.9 h 23.2 l 0.2,3.4 c 0.1,1.9 0.1,18.2 0.1,36.4 l -0.1,32.9 13.6,8.1 13.6,8.2 6.7,0.3 c 7.8,0.3 328.3,0.1 349.6,-0.2 l 14.5,-0.2 8.2,-7.2 c 4.6,-4 11.5,-10.2 15.6,-13.8 4.1,-3.6 11.7,-10.3 17,-15 5.3,-4.7 13,-11.4 17,-15 4.1,-3.6 9.9,-8.8 13.2,-11.6 3.2,-2.8 6.4,-5.4 7.2,-5.9 1.2,-0.6 29.8,-0.8 223.3,-0.8 h 221.9 l 8.3,-7.4 c 4.5,-4.1 10.6,-9.5 13.5,-12.1 3,-2.6 7.9,-7 11.1,-9.8 3.2,-2.8 8.7,-7.7 12.2,-11 3.6,-3.2 7,-6 7.7,-6.3 0.6,-0.2 25,-0.5 57.4,-0.5 h 56.2 l 0.1,26.1 c 0.1,63.8 -0.1,150.6 -0.3,150.9 -0.1,0.1 -28.8,0.2 -63.6,0.3 -42.8,0 -63.3,0.2 -63.6,0.5 -0.2,0.3 -6.1,5.7 -13.1,12 -7,6.3 -16.3,14.8 -20.7,18.8 -4.4,4 -10.1,9.1 -12.6,11.4 -2.6,2.3 -7.7,6.9 -11.4,10.3 -5.9,5.4 -6.9,6.2 -8.8,6.5 -1.2,0.2 -117.7,0.2 -259,0.2 l -256.8,-0.2 -1.7,-1.3 c -0.9,-0.8 -4.8,-4.1 -8.4,-7.5 -3.7,-3.4 -9.2,-8.3 -12.1,-10.9 -2.9,-2.6 -5.4,-4.9 -5.4,-5.2 0,-0.4 0,-5.6 0.1,-11.9 0,-6.2 -0.1,-11.5 -0.3,-11.8 -0.2,-0.3 -3.2,-3.2 -6.7,-6.6 l -6.3,-6.1 H 934.9 l -170.7,0 -5.5,5.6 c -3.1,3.1 -8.9,9.2 -13.1,13.6 l -7.5,7.9 -11.3,-0.1 h -11.2 l -4.4,3.9 c -2.5,2.1 -8.1,6.9 -12.5,10.7 -4.3,3.8 -10.5,9.1 -13.6,11.8 -3.1,2.8 -7.7,6.7 -10.1,8.7 -2.4,2.1 -7,6 -10.2,8.8 -3.2,2.8 -6.6,5.4 -7.4,5.9 -1.5,0.9 -5.7,0.9 -67,0.9 -48.6,0 -65.7,-0.1 -66.5,-0.6 -1.4,-0.8 -26.7,-26.1 -33.6,-33.7 -3,-3.3 -8.2,-8.8 -11.6,-12.4 l -6.1,-6.4 H 298.4 v 49.6 l -2.8,3.1 c -1.6,1.6 -3.5,3.3 -4.2,3.7 -1.1,0.6 -4,0.7 -12.5,0.8 -10.6,0.1 -11.1,0.1 -9.2,0.8 1.1,0.5 1.9,1.2 2.1,1.9 0.4,1.4 0.1,33.1 -0.4,33.5 -0.4,0.4 -25.4,0.5 -25.8,0.1 -0.2,-0.1 -0.3,-7.9 -0.3,-17.1 l 0.1,-16.9 1.2,-0.9 c 1.1,-0.9 1.8,-0.9 7.2,-0.8 3.3,0.1 6.4,0.1 6.8,-0.1 0.3,-0.2 -2.1,-0.5 -5.6,-0.6 -3.4,-0.1 -7.2,-0.2 -8.5,-0.2 -1.2,-0 -2.6,-0.2 -2.9,-0.4 -0.6,-0.3 -19.8,-27.1 -21.4,-29.8 l -0.9,-1.5 h -21.8 v 70 H 127.7 c -39.4,0 -72,0.1 -72.4,0.2 -0.6,0.2 -0.7,-10.1 -0.6,-60.8 0,-33.5 0.1,-61.1 0.4,-61.3 0.1,-0.2 40.8,-0.4 90.4,-0.5 49.6,-0 90.6,-0.1 91.1,-0.2 0.8,-0.1 0.8,-3.8 0.8,-70.1 v -70.1 l -3.8,-4.2 -3.8,-4.2 -0.1,-17.2 -0.1,-17.2 -6.5,-6.8 c -3.5,-3.7 -9.4,-10.1 -13.1,-14.1 -3.6,-4.1 -7.9,-8.6 -9.4,-10.2 l -2.6,-2.9 h -71.4 c -62.3,0 -71.6,-0.1 -71.8,-0.8 -0.4,-0.9 -0.4,-232.8 -0.1,-233.8 0.2,-0.6 7.6,-0.7 47.4,-0.7 h 47.1 z m 0,0"],"espacos":[{"id":"L1-01","d":"m 1612.9,696.6 v 27.8 h -466 v -55.5 h 466 z m 0,0","contrato":"12000","cx":1172.9,"cy":694.9,"r":26.7},{"id":"L1-02","d":"m 221,659 c 1.5,2.4 1.6,2.6 12,17 4.3,5.9 8.1,11.3 8.3,11.9 0.4,0.7 0.5,6.8 0.5,18.6 l -0.2,17.6 -19.4,0.2 c -10.7,0.2 -19.5,0.2 -19.8,0.2 -0.2,-0.1 -0.4,-54.9 -0.1,-67.3 0,-0.2 3.9,-0.4 8.7,-0.4 h 8.6 z m 0,0","contrato":"100196","cx":220.3,"cy":690.9,"r":19.1},{"id":"L1-03","d":"m 473.9,634.7 c 1.2,1.4 3.9,4.2 5.9,6.4 2.1,2.2 6.1,6.4 8.8,9.2 2.7,2.9 11.4,11.8 19.2,19.8 l 14.3,14.5 108,0.5 0.2,19.7 0.1,19.6 -177.6,-0.1 -177.7,-0.2 0.2,-17.2 c 0,-9.4 0.2,-17.3 0.4,-17.6 0.1,-0.2 3.9,-0.5 8.4,-0.5 h 8.1 l 4.4,-4.4 4.3,-4.4 v -47.7 h 170.9 z m 0,0","contrato":"100248","cx":345.2,"cy":676.4,"r":43.9},{"id":"L1-04","d":"m 1728.9,667.6 v 56.8 h -113.4 l -0.1,-55.5 h 49.3 l 2.2,-1.8 c 1.2,-1.1 5,-4.4 8.4,-7.7 3.4,-3.1 8.4,-7.6 11,-10 8.3,-7.4 19.8,-17.9 21.7,-19.8 0.3,-0.3 3.8,-3.4 7.8,-7 4,-3.5 8.5,-7.6 10,-9.1 1.5,-1.4 2.8,-2.7 2.9,-2.7 0,0 0.1,25.6 0.1,56.8 z m 0,0","contrato":"100201","cx":1691.4,"cy":688.9,"r":34.4},{"id":"L1-05","d":"m 1856.5,661 c 0.1,28.4 0.1,54.3 0.2,57.5 l 0.1,5.9 h -125.4 l 0.1,-57.5 v -57.5 h 124.9 z m 0,0","contrato":"129","cx":1787.4,"cy":665.4,"r":55.4},{"id":"L1-06","d":"m 1110.2,613 5.8,5.7 v 11.9 l -0.1,11.9 1.4,1.3 c 0.8,0.7 6.3,5.7 12.3,11 6,5.4 11.8,10.6 12.8,11.5 l 1.8,1.8 -0.1,56 -88.3,0.2 -88.4,0.1 0.1,-58.5 0.1,-58.5 h 136.8 z m 0,0","contrato":"11800","cx":1023.4,"cy":663.4,"r":55.4},{"id":"L1-07","d":"m 964.8,666 0.1,58.4 h -165.8 v -41.4 c 0,-22.8 0.1,-49.1 0.2,-58.5 l 0.1,-17.1 82.7,0.1 82.6,0.1 z m 0,0","contrato":"11702","cx":855.2,"cy":663.4,"r":55.4},{"id":"L1-08","d":"m 796.5,615.5 c 0.2,12.7 0.2,103.4 0,106.2 l -0.2,2.6 H 632.9 l 0.2,-19.4 c 0.1,-10.6 0.2,-19.5 0.2,-19.8 0.1,-0.2 5.6,-0.4 12.3,-0.4 h 12.2 l 3.8,-3.2 c 2.1,-1.8 5.4,-4.6 7.5,-6.4 2.1,-1.7 10.8,-9.2 19.4,-16.6 22.6,-19.5 25.4,-21.8 27.1,-23.1 1.6,-1.1 1.8,-1.1 12.4,-0.9 l 10.9,0.2 4,-4.1 c 2.2,-2.3 7.5,-7.8 11.8,-12.2 4.3,-4.4 8.4,-8.8 9.1,-9.6 l 1.4,-1.6 h 31.3 z m 0,0","contrato":"79","cx":748.9,"cy":675.4,"r":45.1},{"id":"L1-09","d":"m 234.7,559.5 v 39.9 l -89.6,0.1 c -49.3,0.1 -89.8,-0.1 -90,-0.3 -0.4,-0.3 -0.8,-78.1 -0.4,-79.1 0.2,-0.6 16.9,-0.7 90.2,-0.6 l 89.9,0.1 z m 0,0","contrato":"10701","cx":92.5,"cy":557.4,"r":38.2},{"id":"L1-10","d":"m 83,422 c 0.1,5.3 0.1,10.1 0.2,10.6 0.1,0.6 0.1,1.3 0.1,1.6 0.1,0.5 14.8,0.6 71.8,0.6 h 71.8 v 8.5 c 0,4.6 0.2,9.1 0.3,9.9 0.2,0.9 1.6,3 3.6,5.1 l 3.3,3.6 0.3,4.8 c 0.1,2.6 0.2,14.9 0.2,27.3 l -0.1,22.5 H 54.7 l -0.1,-52.1 -0.1,-52.1 h 28.5 z m 0,0","contrato":"321","cx":94.4,"cy":474.4,"r":40.1},{"id":"L1-11","d":"m 197,388 c 0.4,0.4 3.8,3.9 7.4,7.9 7.1,7.7 17.5,18.9 20.7,22.2 l 1.8,1.9 v 11.8 l -4.6,0.4 c -2.5,0.1 -34.2,0.3 -70.5,0.3 H 85.9 v -11.2 c 0,-8.6 -0.1,-11.2 -0.6,-11.3 -0.4,-0.1 -7.2,-0.1 -15.2,-0.2 -8,-0.1 -14.8,-0.2 -15,-0.4 -0.5,-0.5 -0.9,-20 -0.5,-21.1 0.2,-0.6 9.2,-0.8 71,-0.8 55.8,0 70.8,0.2 71.4,0.6 z m 0,0","contrato":"150","cx":106.4,"cy":407.4,"r":21.0},{"id":"L1-12","d":"m 1856.1,339.9 c 0.2,0.2 0.5,81.4 0.4,85.6 l -0.1,1.3 -57.1,-0.1 c -50.1,-0.2 -57.3,-0.1 -58.2,0.6 -0.6,0.4 -5.6,4.8 -11,9.8 -5.5,5 -14.8,13.2 -20.7,18.5 -5.9,5.2 -12.6,11.2 -14.9,13.4 -2.4,2.2 -4.8,4.1 -5.4,4.4 -0.7,0.2 -3.5,0.4 -6.3,0.4 -4.9,0 -5.2,-0 -5.5,-1.1 -0.4,-1.3 -0.4,-132.6 -0.1,-132.9 0.2,-0.3 178.7,-0.2 178.9,0.1 z m 0,0","contrato":"12802","cx":1722.9,"cy":385.6,"r":45.8},{"id":"L1-13","d":"m 1674.2,406.6 v 67 l -63.3,0.2 -63.3,0.1 -0.3,-1.8 c -0.4,-1.8 -0.4,-132 -0.1,-132.3 0.1,-0.1 28.8,-0.2 63.6,-0.2 h 63.4 z m 0,0","contrato":"13200","cx":1609.0,"cy":401.6,"r":61.1},{"id":"L1-14","d":"m 1544.3,406.8 0.1,67.1 h -63.5 c -34.9,0 -63.5,-0 -63.6,-0.1 -0.1,-0.4 -0.2,-108.6 -0.1,-119.9 l 0.2,-14.2 h 63.4 l 63.3,0 z m 0,0","contrato":"134","cx":1479.2,"cy":401.6,"r":61.1},{"id":"L1-15","d":"m 1414.2,339.8 c 0.6,0 0.9,124.8 0.4,130.7 l -0.3,3.3 -64.1,-0.1 -64.1,-0.2 v -66.8 c 0,-36.7 0.2,-66.8 0.3,-67 0.3,-0.2 126.1,-0.2 127.7,-0 z m 0,0","contrato":"13600","cx":1348.2,"cy":401.7,"r":61.1},{"id":"L1-16","d":"m 1283.2,340 c 0.2,0.1 0.4,125.9 0.2,133.2 0,0.5 -4.3,0.6 -19.7,0.6 h -19.8 l -10.9,9.6 c -10.6,9.4 -15.5,13.8 -33,29.1 -8.4,7.4 -14.2,12.5 -18.9,16.8 -1.3,1.2 -3.9,3.6 -5.8,5.1 -1.8,1.6 -4.3,3.8 -5.6,5 l -2.3,2.2 -0.3,-1.4 c -0.4,-1.8 -0.4,-200.1 -0.1,-200.4 0.3,-0.3 115.7,-0.2 116,0.1 z m 0,0","contrato":"81","cx":1222.9,"cy":395.7,"r":55.4},{"id":"L1-17","d":"m 1164.3,441.5 0.1,101.8 -47.8,0.1 c -55.2,0.1 -60.2,0 -60.7,-0.3 -0.3,-0.4 -0.6,-202.1 -0.3,-203 0.2,-0.4 14.8,-0.5 54.4,-0.5 h 54.2 z m 0,0","contrato":"100275","cx":1107.5,"cy":391.6,"r":51.6},{"id":"L1-18","d":"m 1052.6,339.8 c 0.2,0 0.3,45.8 0.3,101.8 v 101.8 h -84.9 l -0.2,-2.6 c -0.3,-3.7 -0.4,-200.6 -0.1,-200.9 0.2,-0.2 83.4,-0.2 84.9,0.1 z m 0,0","contrato":"254","cx":1009.5,"cy":381.6,"r":42.0},{"id":"L1-19","d":"m 964.6,339.8 c 0.2,0 0.3,45.8 0.3,101.8 v 101.8 l -31.1,0.1 c -33.2,0.1 -44.1,0 -44.3,-0.2 -0.2,-0.1 -0.2,-131.7 -0.2,-182.6 l 0.1,-21.1 37.4,0.1 c 20.5,0.1 37.5,0.2 37.8,0.2 z m 0,0","contrato":"14200","cx":925.3,"cy":375.5,"r":36.3},{"id":"L1-20","d":"m 886.6,339.8 c 0.2,0 0.3,45.8 0.3,101.8 v 101.8 l -45.1,-0.1 -45.2,-0.2 -11,-6.5 c -6,-3.6 -11.7,-7 -12.5,-7.5 l -1.7,-0.9 V 339.6 l 57.4,0.1 c 31.5,0.1 57.5,0.1 57.8,0.2 z m 0,0","contrato":"143","cx":827.4,"cy":395.6,"r":55.4},{"id":"L1-21","d":"m 768.5,346.6 c 0.4,9.1 0.5,105.2 0.1,106.6 l -0.2,1.1 h -49.5 l 0.1,25.6 c 0.1,23.4 0,25.6 -0.8,25.6 -0.4,0 -3.2,-0.1 -6.2,-0.1 l -5.4,-0.1 -6.9,-7.6 c -3.8,-4.2 -10,-10.9 -13.7,-14.9 -3.7,-4 -8.1,-8.7 -9.6,-10.5 l -2.9,-3.2 -17,-0.1 -16.9,-0.1 v -16.5 l 4.4,0.1 4.3,0.1 0.1,-55.9 c 0.1,-30.8 0.2,-56.2 0.3,-56.5 0.1,-0.3 20.6,-0.5 59.9,-0.5 h 59.7 z m 0,0","contrato":"199","cx":705.4,"cy":397.6,"r":57.3},{"id":"L1-22","d":"m 645.6,339.9 c 0.2,0.2 0.5,100.5 0.3,108.9 0,1.1 -0.1,1.1 -4.5,1.1 h -4.5 v 19 l -10.8,0.1 c -27.2,0.1 -63.2,0 -63.5,-0.1 -0.4,-0.4 -0.4,-128.9 0,-129.1 0.8,-0.2 82.7,-0.1 83,0.1 z m 0,0","contrato":"315","cx":602.3,"cy":379.6,"r":40.1},{"id":"L1-23","d":"m 559.2,340 c 0.4,0.3 0.4,128.4 0.1,128.8 -0.2,0.1 -19.4,0.2 -42.7,0.2 l -42.4,0.1 -0.1,-64.5 c -0,-35.5 0.2,-64.6 0.4,-64.8 0.6,-0.4 84.4,-0.2 84.7,0.1 z m 0,0","contrato":"100276","cx":516.1,"cy":381.6,"r":42.0},{"id":"L1-24","d":"m 405.3,244.4 c 0.1,52.1 0.2,94.8 0.4,94.9 0.1,0.2 14.4,0.3 31.6,0.3 17.2,0.1 31.9,0.1 32.8,0.2 l 1.3,0 v 129 l -10.1,0.1 c -26.8,0.1 -52.5,0 -52.9,-0.2 -0.2,-0.1 -3.1,-3.8 -6.2,-8 -3.1,-4.2 -6,-7.8 -6.2,-8 -0.2,-0.2 -20.9,-0.3 -46,-0.3 h -45.6 v -227.5 h 12.4 c 6.9,0 12.6,-0.2 12.8,-0.4 0.2,-0.2 0.3,-17.1 0.3,-37.4 0,-20.3 0.2,-37.1 0.4,-37.2 0.1,-0.2 17.1,-0.2 37.6,-0.1 l 37.3,0.1 z m 0,0","contrato":"1010","cx":366.4,"cy":385.5,"r":61.1},{"id":"L1-25","d":"m 194.3,149.8 c 0.5,0.3 0.6,11.6 0.8,52.4 l 0.1,51.9 20.9,0.2 20.8,0.1 -0.1,17.9 -0.2,17.9 -3.2,2.8 c -6.4,5.5 -16.9,14.4 -22.2,18.9 -2.9,2.6 -5.6,4.6 -5.9,4.6 -0.4,0.1 -12.4,0.1 -27,0.2 l -26.4,0.1 v -83.3 c 0,-45.8 0.2,-83.5 0.4,-83.6 0.4,-0.5 41.2,-0.4 42,0.1 z m 0,0","contrato":"59","cx":183.9,"cy":281.4,"r":32.5},{"id":"L1-26","d":"m 1446.4,571.1 c 0,37.9 -0.1,48.3 -0.6,48.6 -0.7,0.6 -117.9,0.9 -119.5,0.4 -0.9,-0.2 -0.9,-3.2 -0.9,-48.8 v -48.5 h 121 z m 0,0","contrato":"124","cx":1373.4,"cy":570.9,"r":47.8},{"id":"L1-27","d":"m 1532.1,552.6 c -0.1,16.2 -0.4,38.1 -0.6,48.5 l -0.3,18.9 -40.6,0.2 c -32.4,0.1 -40.7,0.1 -41,-0.4 -0.2,-0.4 -0.4,-22.2 -0.3,-48.7 v -48 l 40.7,-0.2 c 22.4,-0.1 41.1,-0.1 41.6,-0 0.9,0.2 0.9,1.4 0.5,29.8 z m 0,0","contrato":"12605","cx":1489.3,"cy":562.7,"r":40.1},{"id":"L1-28","d":"m 1322.9,571.1 c 0,38.7 -0.1,48.2 -0.6,48.7 -0.4,0.4 -10.1,0.5 -31.4,0.4 -16.9,-0.1 -31,-0.2 -31.2,-0.2 -0.3,-0.1 -0.5,-15.5 -0.4,-48.4 l 0.1,-48.4 30.9,-0.2 c 17,-0.1 31.3,-0.1 31.8,-0 0.8,0.1 0.8,2.8 0.8,48.3 z m 0,0","contrato":"","cx":1289.3,"cy":552.7,"r":30.6},{"id":"L1-29","d":"m 1688,559.5 c 0.3,1.1 0.4,35.9 0.1,36.7 -0.2,0.6 -2.6,2.9 -5.2,5.2 -2.6,2.3 -8.3,7.4 -12.6,11.3 l -7.9,7.1 -12.8,0.1 c -7.1,0.1 -18.8,0.1 -25.9,0 -7.1,-0.1 -13.3,-0.1 -13.6,-0.1 -0.5,0 -0.7,-6.3 -0.7,-30 v -30 l 38.9,-0.1 c 21.3,-0.1 39,-0.1 39.2,-0.2 0.2,-0.1 0.3,-0.1 0.4,0 z m 0,0","contrato":"19","cx":1637.4,"cy":587.4,"r":28.6},{"id":"L1-30","d":"m 1687.8,523 c 0.3,0.3 0.8,31.9 0.4,33 l -0.2,1.1 -38.9,-0.1 c -21.4,-0.1 -39.1,-0.2 -39.2,-0.2 -0.2,0 -0.4,-7.6 -0.4,-17 v -17 l 10.4,-0.1 c 11.9,-0.2 67.8,0.1 67.9,0.2 z m 0,0","contrato":"9","cx":1625.4,"cy":538.7,"r":17.2}]},"L2":{"vb":[137,34,1627,1169],"corredor":["m 246.4,261.8 c 0.3,0.3 0.4,2.2 0.5,15.6 l 0.1,6.7 15.6,-0.1 15.6,-0.1 0.1,57 0.1,57.1 1.8,0.4 c 1,0.2 20.4,0.2 43.2,0.1 l 41.4,-0.2 0.2,1.5 c 0.1,0.9 0.2,93.4 0.2,205.6 0,112.2 0.1,204.9 0.1,206.1 0.1,2 0.4,2.4 4.7,7 2.6,2.7 6.9,7.3 9.6,10.4 2.7,3 7.1,7.7 9.6,10.4 2.6,2.7 5.5,5.9 6.5,7 l 1.6,2 -0.1,9.5 -0.1,9.6 -5.1,4.4 c -2.9,2.3 -5.4,4.6 -5.7,5 -0.7,1.1 -0.6,41.9 0.2,43.5 0.7,1.3 4.8,6.4 11.9,14.4 2.4,2.7 5.4,6.4 6.9,8.2 1.4,1.9 3,3.6 3.5,3.8 0.4,0.2 10.5,0.3 22.3,0.2 L 452.8,946.5 457.5,941 c 2.6,-3.1 4.9,-5.5 5,-5.5 0.2,0 2.9,3.3 5.9,7.4 3.1,4.1 6.2,8.1 7,9 l 1.4,1.6 14.8,0.3 c 8.1,0.1 15.4,0.1 16.2,-0.1 l 1.5,-0.4 0.1,-17.8 c 0,-9.8 0.1,-17.9 0.1,-18.2 0,-0.3 2.1,-3.1 4.5,-6.1 2.5,-3.1 4.5,-5.8 4.5,-6.1 0,-0.6 -6.7,-7.1 -10.4,-10.2 l -1.8,-1.4 -21.2,-0.2 -21.3,-0.2 -0.1,-21.5 c -0.1,-19.5 -0.1,-21.6 0.7,-22.1 0.6,-0.4 12,-0.6 48.5,-0.6 H 560.5 v 35.4 l -6.9,-0.3 C 549.9,883.5 545.2,883.5 543.4,883.7 L 540,884.1 l 0.1,35.2 0,35.2 1.6,0.1 c 0.9,0 12.6,0 25.9,0 h 24.4 l 5.2,-6.4 c 2.9,-3.5 7.1,-8.6 9.3,-11.4 2.2,-2.8 5.3,-6.4 6.8,-8.1 l 2.7,-3.1 h 91 l 3.6,3.9 c 7.6,8.3 18.8,19.9 37.9,39.4 l 8.9,9.1 -0.1,22.7 c -0.1,12.5 -0.1,25.3 0,28.6 V 1035 l 35.9,0.1 35.9,0.1 0.1,44.1 L 829.5,1123.5 h 146 v -43.8 c 0,-34.6 0.1,-43.8 0.6,-43.8 0.3,0 62.7,0 138.5,-0.1 75.9,0 138.1,0.1 138.2,0.3 0.4,0.4 0.5,151.1 0.2,153.4 L 1252.9,1191 H 756 v -95.9 L 730.6,1095 h -25.4 l -3.9,2.1 c -2.2,1.1 -7.3,3.9 -11.5,6.2 l -7.5,4.2 -35.3,0.1 c -28.2,0.1 -35.5,-0.1 -36.2,-0.6 -0.4,-0.3 -2.9,-3.3 -5.6,-6.6 -2.6,-3.4 -5.5,-6.8 -6.3,-7.7 L 597.3,1091 h -44.4 l -1.6,1.6 c -0.9,0.9 -4.2,4.6 -7.4,8.2 l -5.9,6.6 -68.1,0.1 c -37.5,0.1 -70.8,0.1 -74.1,0 -3.3,-0.1 -6.9,0.1 -7.9,0.2 l -1.9,0.3 -0.1,20.8 -0.1,20.8 -5.2,4.2 -5.2,4.3 -11.5,0.5 -0.1,16.1 L 363.5,1191 h -52 v -32.5 h -13.8 l -9,-9 -0.1,-6.1 c -0.1,-6.2 -0.5,-22.8 -0.7,-26.9 -0.1,-1.2 0.1,-2.8 0.2,-3.4 0.2,-0.5 0.4,-15.6 0.4,-33.4 l 0.1,-32.4 4.5,-3.2 c 2.5,-1.7 5.8,-4 7.2,-5 1.5,-1 2.9,-1.9 3,-2 0.1,-0.1 0.2,-11.6 0.1,-25.5 l -0.1,-25.3 -4.5,-4.6 -4.6,-4.6 v -17 c 0,-15.4 -0.1,-17 -0.9,-17.9 -4.1,-4.6 -10.3,-11.6 -15.1,-17.1 L 272.9,918.5 211.3,918.4 149.8,918.2 149.6,889.4 149.5,860.5 l 13,0.1 c 7.1,0 13.1,-0.1 13.3,-0.2 0.2,-0.2 0.3,-6.2 0.2,-13.4 l -0.1,-13 H 229.5 v 34.5 l 2.4,0.1 c 1.3,0 7.8,0 14.4,0 C 252.9,868.5 258.6,868.5 259,868.5 c 0.6,0 0.8,-23.4 0.6,-208.4 C 259.6,545.5 259.4,451.4 259.2,451.1 259.1,450.6 251.8,450.5 224.9,450.5 H 190.8 L 190.9,356 191,261.5 l 8.6,-0.1 c 13.7,-0.2 46.5,0.1 46.8,0.4 z m 0,0"],"espacos":[{"id":"L2-01","d":"M 680.9,1150.4 680.8,1190.8 646.1,1190.9 611.6,1191 v -40.1 c 0.1,-22.1 0.1,-40.3 0.2,-40.5 0.1,-0.2 15.8,-0.3 34.7,-0.4 H 681 Z m 0,0","contrato":"100066","cx":645.6,"cy":1144.0,"r":34.4},{"id":"L2-02","d":"m 537,1150.5 v 40.5 h -73.2 l 0.1,-40.1 c 0,-22.1 0.1,-40.2 0.1,-40.5 C 464,1110.1 480.4,1110 500.5,1110 H 537 Z m 0,0","contrato":"337","cx":499.8,"cy":1146.0,"r":36.3},{"id":"L2-03","d":"M 461.5,1150.4 V 1191 h -95.4 l -0.2,-14.4 c -0.1,-7.9 -0.1,-14.7 0,-15 0.2,-0.4 1.6,-0.6 4.8,-0.6 h 4.6 l 6.6,-5.1 6.6,-5 v -40.7 l 36.5,-0.1 36.5,-0.1 z m 0,0","contrato":"100087","cx":423.8,"cy":1145.9,"r":36.3},{"id":"L2-04","d":"m 163.4,1106.5 c 0.4,0 0.5,-0.2 0.3,-0.6 -0.2,-0.4 0,-0.3 0.5,0.1 0.8,0.6 2.8,0.7 11.8,0.6 5.9,-0 15.4,-0.1 21.1,-0.2 11.3,-0.1 45.4,-0.1 49,0.1 1.2,0.1 10.6,0.1 20.9,0.2 10.2,0.1 18.8,0.2 19,0.5 0.2,0.2 0.4,9.9 0.4,21.4 0,15.1 0.2,21.4 0.6,22.1 0.3,0.6 2.6,3 5.1,5.5 l 4.6,4.5 6.3,0.2 6.4,0.2 v 29.5 l -79.9,0.1 L 149.5,1191 l -0.1,-17.2 c 0,-9.5 0,-18.4 0,-19.8 0,-1.4 0,-12.5 0,-24.8 l 0.1,-22.2 6.1,-0.2 c 5.1,-0.1 6.1,-0.2 6,-0.9 -0.2,-0.6 -0.1,-0.6 0.4,-0.1 0.3,0.3 0.9,0.6 1.3,0.6 z m 0,0","contrato":"82","cx":189.4,"cy":1147.5,"r":40.1},{"id":"L2-05","d":"M 753.5,1144.2 V 1191 h -70 v -40.4 c 0,-22.2 0.2,-40.6 0.4,-41 0.5,-0.8 19.2,-11 21.2,-11.6 0.9,-0.2 12.1,-0.5 25,-0.5 L 753.5,1097.5 Z m 0,0","contrato":"204","cx":717.5,"cy":1131.5,"r":34.4},{"id":"L2-06","d":"m 597.4,1094.6 c 7.9,9.4 11.5,14.2 11.8,15.8 0.4,2.2 0.3,78.4 -0.1,79.7 -0.2,0.8 -2.3,0.9 -34.9,0.9 H 539.5 v -81.3 l 1.1,-1.6 c 0.6,-0.8 3.8,-4.4 7.1,-8.1 l 6,-6.6 H 596.5 Z m 0,0","contrato":"100203","cx":573.5,"cy":1127.5,"r":34.4},{"id":"L2-07","d":"m 297.9,1037.9 c 0,0.2 -1.9,1.6 -4.2,3.1 -2.3,1.5 -5,3.4 -5.8,4.1 l -1.6,1.3 0.2,28.8 c 0.2,20.6 0,28.8 -0.3,29.1 -0.8,0.4 -135.2,0.6 -136,0.1 -0.5,-0.2 -0.6,-8.1 -0.6,-33.2 0,-18.1 0.1,-33.1 0.4,-33.2 0.4,-0.5 148.1,-0.5 148.1,0 z m 0,0","contrato":"100082","cx":181.5,"cy":1069.5,"r":32.5},{"id":"L2-08","d":"m 1752.5,1113.5 v 77.5 h -497 v -77.4 c 0,-51.2 0.1,-77.5 0.5,-77.7 0.2,-0.1 112.1,-0.1 248.5,0 l 248,0.1 z m 0,0","contrato":"20102","cx":1333.5,"cy":1111.8,"r":74.5},{"id":"L2-09","d":"m 272.2,921.6 c 0.7,0.6 2.4,2.4 3.6,4 3.3,4 10.9,12.6 13.7,15.8 L 292,943.9 v 14.2 c 0,7.8 0.1,15.6 0.4,17.3 0.3,3.1 0.3,3.2 4.8,7.9 L 301.5,988 301.4,1011.4 301.2,1034.8 225.4,1034.9 149.5,1035 v -56.9 c 0,-31.3 0.1,-57.1 0.4,-57.2 C 150,920.6 177.4,920.5 210.6,920.5 h 60.4 z m 0,0","contrato":"217","cx":205.5,"cy":976.5,"r":55.4},{"id":"L2-10","d":"m 510.4,900.1 c 2.7,2.6 5,4.8 5.1,5.1 0.1,0.2 -0.4,1.1 -1.1,1.8 -2.2,2.3 -6.4,7.8 -7.2,9.2 -0.6,1.2 -0.8,4.2 -0.7,17.5 0.1,8.9 0.1,16.5 0.1,16.9 -0.1,0.8 -1.4,0.8 -13.7,0.8 -7.5,0 -14,-0.1 -14.5,-0.2 -0.8,-0.2 -4.6,-4.8 -10.5,-12.8 -1.5,-2.1 -3,-4 -3.3,-4.1 -0.4,-0.2 -0.6,-6.2 -0.6,-19.6 V 895.5 h 41.5 z m 0,0","contrato":"100181","cx":484.0,"cy":915.5,"r":21.0},{"id":"L2-11","d":"M 1752.4,941.1 1752.5,1033.5 H 973 l -0.1,43.8 L 972.8,1121 902.4,1121.1 832,1121.2 l -0.1,-7 C 831.8,1110.4 831.8,1090.5 831.8,1070 v -37.2 l -36.1,0.1 -36.2,0 0.1,-28.2 0.1,-28.2 -3.2,-3.1 C 754.6,971.6 750.9,967.8 748,964.8 745.1,961.7 735.1,951.3 725.6,941.6 L 708.5,924 v -37.4 c 0,-20.6 0.1,-37.6 0.4,-37.8 0.1,-0.2 235,-0.3 521.8,-0.2 L 1752.2,848.8 Z m 0,0","contrato":"205","cx":900.5,"cy":954.6,"r":103.1},{"id":"L2-12","d":"M 705.9,885.9 706,923 h -88.2 l -0.1,-36.8 -0.1,-36.8 1.1,-0.4 c 0.6,-0.2 19.7,-0.4 44.1,-0.4 l 43,0.1 z m 0,0","contrato":"100303","cx":653.6,"cy":884.6,"r":36.3},{"id":"L2-13","d":"m 614.9,849.1 c 0.4,0.5 0.6,11.6 0.5,37.2 L 615.2,922.8 612,926.7 c -1.8,2.2 -5.1,6.2 -7.5,9 -2.4,2.8 -5.7,6.9 -7.4,9.1 -1.8,2.2 -4,4.9 -5,5.9 l -1.8,1.9 h -48.4 l 0.3,-2.3 C 542.4,948.9 542.5,934 542.5,917.1 V 886.2 h 9.4 c 5.2,0 9.8,-0.1 10.3,-0.4 C 562.9,885.6 563,884.2 563,867 v -18.5 h 25.7 c 20.4,0 25.8,0.1 26.2,0.6 z m 0,0","contrato":"17","cx":575.9,"cy":914.5,"r":34.4},{"id":"L2-14","d":"m 461.4,890.8 0.1,42 -4.8,5.6 C 454.1,941.4 451.5,944 450.9,944.2 449,944.7 411,944.6 410.1,944 c -0.5,-0.2 -2.8,-2.8 -5.1,-5.6 -2.3,-2.8 -6,-7.1 -8.2,-9.6 -2.2,-2.5 -5,-5.8 -6.1,-7.2 L 388.5,918.9 v -41.2 l 2.9,-2.5 c 1.6,-1.3 4,-3.3 5.4,-4.3 1.4,-1.1 2.6,-2.2 2.9,-2.7 0.2,-0.5 0.3,-5 0.3,-10 l 0.1,-9.1 6.6,-0.2 C 410.2,848.8 424.1,848.8 437.2,848.8 h 24 z m 0,0","contrato":"100294","cx":424.5,"cy":890.8,"r":34.4},{"id":"L2-15","d":"m 256.5,785.3 c 0.2,0.2 0.6,18.6 0.8,40.8 l 0.4,40.4 -13,-0.1 c -9.5,-0.1 -12.8,-0.3 -12.8,-0.8 0,-0.3 0.1,-8 0.1,-17.2 L 232.1,831.8 H 173.8 l -0.1,12.5 c -0,6.9 -0.1,12.9 -0.1,13.4 0,0.8 -0.9,0.9 -11.2,0.9 -6.2,0 -11.6,-0.1 -12,-0.3 C 149.6,857.9 149.5,854.2 149.5,822 c 0,-19.8 0.1,-36.1 0.4,-36.1 0.2,-0.2 22.2,-0.4 48.9,-0.6 26.7,-0.2 48.6,-0.4 48.6,-0.4 0.3,-0.4 8.8,0.1 9.1,0.4 z m 0,0","contrato":"100147","cx":171.5,"cy":806.7,"r":22.9},{"id":"L2-16","d":"M 461.2,763.1 V 846.2 h -61.9 l -3.6,-3.8 c -1.9,-2.1 -6.7,-7.1 -10.6,-11.2 -3.9,-4.1 -9.4,-10.1 -12.4,-13.4 L 367.5,811.9 V 680.1 l 7.6,-0.2 c 4.2,-0.1 25.2,-0.1 46.9,-0.1 h 39.2 z m 0,0","contrato":"336","cx":413.5,"cy":725.8,"r":45.8},{"id":"L2-17","d":"m 257,730.8 c 0,28.1 -0.1,51.2 -0.4,51.3 -0.2,0.2 -24.4,0.4 -53.8,0.6 L 149.5,783.1 v -51.5 c 0,-28.3 0.1,-51.6 0.2,-51.7 0.1,-0.1 24.3,-0.2 53.8,-0.2 L 257,679.6 Z m 0,0","contrato":"100313","cx":199.5,"cy":729.6,"r":49.7},{"id":"L2-18","d":"M 531.3,248.1 531.2,450.2 H 367.8 L 367.6,422.9 367.5,395.4 324.4,395.6 281.2,395.6 281.1,338.6 281,281.5 h -15.8 c -8.6,0 -15.8,-0.1 -15.8,-0.4 -0.1,-3.7 -0.4,-22 -0.4,-22.2 -0.1,-0.1 -13.1,-0.2 -28.9,-0.2 L 191.2,258.8 191.1,152.4 191,46 h 340.3 z m 0,0","contrato":"100","cx":385.0,"cy":190.0,"r":139.3},{"id":"L2-19","d":"m 645,1038.2 c -7.4,-0.2 -6.9,-0.1 -9.4,-2.8 -2,-2.3 -12.2,-14.6 -14.1,-17.1 l -1.5,-2 5.7,-5.6 c 6.3,-6.2 11.9,-11.1 13,-11.5 0.9,-0.3 9.9,-0.5 26.1,-0.4 l 12.3,0.1 2.3,3.4 c 1.2,1.9 4.5,6.6 7.3,10.5 2.8,3.9 5.3,7.5 5.7,8.1 l 0.6,1 -1.9,1.7 c -1.1,0.9 -3.1,2.6 -4.5,3.8 -1.4,1.2 -4.6,3.8 -7,5.9 -2.4,2.1 -4.9,4 -5.5,4.3 -2.1,0.9 -12.4,1.1 -28.9,0.7 z m 0,0","contrato":"294","cx":646.0,"cy":1016.8,"r":19.1},{"id":"L2-20","d":"m 300,537.2 c 0.1,-2.9 0.2,-11.2 0.2,-18.5 0.1,-7.3 0.2,-15.2 0.2,-17.4 l 0.1,-4.1 h 25.3 l 0.1,22.4 c 0.1,12.3 0.1,22.5 0,22.5 -0,0 -6,0.1 -13.1,0.2 l -13.1,0.1 z m 0,0","contrato":"324","cx":311.9,"cy":509.2,"r":13.4},{"id":"L2-21","d":"m 300.8,780.6 c -2.6,-0.1 -4.7,-0.2 -4.7,-0.2 -0,-0 -0.1,-9.3 -0.1,-20.6 v -20.6 l 2.1,-0.1 c 1.2,-0.1 7.8,-0.1 14.8,-0.1 h 12.6 l 0.1,0.7 c 0.2,1.6 0.6,18 0.6,29.1 l -0,11.9 h -9.1 c -5,0 -9.7,0 -10.4,0.1 -0.7,0 -3.4,0 -5.9,-0.1 z m 0,0","contrato":"100126","cx":310.0,"cy":752.9,"r":15.3},{"id":"L2-22","d":"m 298.6,828.9 c -1.2,-0.1 -2.2,-0.1 -2.2,-0.2 -0.2,-0.2 -0.2,-9.7 -0.1,-26.2 l 0.1,-15.1 0.7,-0.1 c 0.4,-0 7,-0.1 14.8,-0.2 l 14.1,-0.1 0.1,2.7 c 0.5,12.9 0.6,22.8 0.5,32 l -0.1,7.2 -12.8,-0 c -7.1,-0 -13.8,-0.1 -14.9,-0.1 z m 0,0","contrato":"100314","cx":310.2,"cy":801.1,"r":15.3}]},"L3":{"vb":[184,34,1599,1149],"corredor":["M 271.6,62.4 271.8,79.2 285.6,79.4 299.5,79.5 V 133 h 10.4 c 7.8,0 10.6,0.1 10.9,0.6 0.4,0.4 0.5,14.1 0.5,41.1 0,22.2 0,43.2 0.1,46.6 L 321.5,227.5 l 4.1,-0.2 c 4.6,-0.2 3.6,-0.9 10.4,6.7 16.9,18.9 20.7,23.2 24.4,27.4 2.3,2.7 6.4,7.2 9,10.1 2.7,2.9 7.1,7.9 9.9,11 2.8,3.1 5.5,6.2 6.1,6.8 2.6,2.3 2.4,-1.9 2.5,79.5 0,41.8 0.1,76.1 0.3,76.2 0.1,0.2 4.5,0.2 9.7,0.3 5.1,0 9.6,0.2 9.9,0.4 0.2,0.2 0.4,81.4 0.5,180.2 0,99 0.1,180.8 0.1,181.9 0,2.1 2.2,5.5 8.9,13.8 1.4,1.8 4.2,5.1 6.1,7.6 l 3.4,4.4 v 41.4 c -0.1,22.8 0,44.1 0,47.5 L 427,928.5 705.1,928.6 983.2,928.8 v 85.5 L 743.9,1014.4 504.5,1014.5 l -0.1,39.1 -0.1,39.1 -44.5,0.1 -44.5,0.1 -0.1,17.1 -0.1,17.2 -4.2,4.2 -4.2,4.2 -6.9,0.2 -6.9,0.2 -0.1,16.8 c -0.1,9.2 -0.2,17 -0.3,17.3 -0.2,0.3 -6,0.5 -19.2,0.5 L 354.2,1170.8 354.1,1153.9 354,1137.1 l -2.1,-0.3 c -1.2,-0.2 -3.7,-0.3 -5.6,-0.2 l -3.4,0.1 L 334.2,1128 v -57.4 c 0,-31.6 0.1,-70.4 0.4,-86.4 0.2,-15.9 0.4,-35.4 0.4,-43.2 v -14.2 l -7.4,-7.6 C 323.5,915.1 318.2,909.8 315.9,907.2 c -2.3,-2.4 -6.1,-6.4 -8.5,-8.9 l -4.3,-4.4 -53.3,0.1 L 196.5,894.1 V 834.5 h 25 V 812 l 18.9,-0.1 c 10.4,-0.1 20,-0.1 21.4,-0.1 l 2.5,-0.1 0.5,22.5 19.9,0.1 L 304.5,834.5 V 443 H 237 V 45.5 h 34.5 z"],"espacos":[{"id":"L3-01","d":"m 504.4,1132.9 c 0.1,20.7 -0,37.7 -0.2,37.7 -0.2,0.1 -24.8,0.1 -54.8,0.1 L 395,1170.8 l 0.1,-16.2 0.1,-16.2 5.5,0.1 5.6,0.1 5.3,-4.7 c 5.2,-4.6 5.3,-4.7 5.6,-7.3 0.2,-1.4 0.3,-8.9 0.1,-16.5 -0.1,-7.6 -0.1,-14.1 0,-14.4 0.2,-0.5 9.1,-0.6 43.5,-0.5 L 504.2,1095.2 Z","contrato":"","cx":453.0,"cy":1131.1,"r":36.3},{"id":"L3-02","d":"m 983.2,1017.3 c 0.2,0.4 0.3,35.1 0.3,76.9 v 76.1 l -2.2,0.2 c -1.2,0.1 -108.4,0.2 -238.3,0.1 H 506.9 l -0.1,-76.8 c -0.1,-42.2 0,-76.8 0.1,-77.1 0.1,-0.2 107.2,-0.4 238.1,-0.4 216.4,0 237.9,0.1 238.2,0.8 z","contrato":"","cx":584.7,"cy":1092.5,"r":74.5},{"id":"L3-03","d":"m 331.7,1017.3 c 0.2,0.4 0.3,25.6 0.3,56 V 1128.5 l 4.3,4.6 c 2.4,2.5 4.8,4.9 5.2,5.2 0.5,0.3 2.9,0.7 5.4,0.8 l 4.6,0.1 -0.1,15.5 c 0,10.6 -0.2,15.6 -0.6,15.8 -0.3,0.2 -35.2,0.3 -77.6,0.2 L 196.2,1170.8 196.4,1168 c 0,-1.5 0.1,-36.1 0.1,-76.9 l 0.1,-74.1 4.4,-0.2 c 2.4,-0.1 32.8,-0.2 67.4,-0.3 57.5,-0.1 63.1,-0.1 63.4,0.7 z","contrato":"100240","cx":262.2,"cy":1082.6,"r":64.9},{"id":"L3-04","d":"m 332.5,957.4 c 0,11.5 -0.1,29.1 -0.4,39 L 331.9,1014.5 H 196.5 v -77.4 l 2.1,-0.2 c 1.2,-0.1 31.8,-0.2 68,-0.2 L 332.5,936.5 Z","contrato":"100054","cx":234.5,"cy":974.5,"r":38.2},{"id":"L3-05","d":"m 305.9,900.1 c 1.9,2 8.4,8.8 14.5,15.1 6.2,6.3 11.5,12.1 11.9,12.9 0.4,0.8 0.7,2.4 0.6,3.5 L 332.8,933.8 322,934 c -5.9,0.1 -36.6,0.3 -68.1,0.4 L 196.5,934.6 V 896.5 h 106.1 z","contrato":"","cx":214.5,"cy":914.5,"r":19.1},{"id":"L3-06","d":"M 1771.2,927.9 V 1021 h -120 l -120,0.1 -0.1,-18.5 L 1531,984.1 h -47.6 c -26.2,0 -47.9,0 -48.2,-0.1 -0.5,0 -0.6,-4.9 -0.8,-21.9 L 1434.2,940.2 l -24.1,0.2 -24.1,0.2 -0.1,-7.9 c -0.2,-23.6 -0.3,-97.5 -0.1,-97.8 0.1,-0.2 86.9,-0.3 192.8,-0.2 L 1771.2,834.8 Z","contrato":"205","cx":1599.7,"cy":926.6,"r":89.8},{"id":"L3-07","d":"M 1383.4,888.6 1383.5,942.5 h 48.5 v 21.2 c 0,11.7 0,21.4 -0.1,21.6 0,0.2 0.2,0.6 0.7,0.8 0.3,0.2 22.1,0.4 48.3,0.4 H 1528.5 l 0.1,16.6 c 0,9.1 0.1,17.2 0.2,17.9 0.1,0.7 0.1,1.6 0.1,1.9 0.1,0.5 24.8,0.6 121.2,0.8 l 121.1,0.1 0.1,73.6 0.1,73.6 -392.6,-0.1 -392.6,-0.1 -0.2,-11.7 c -0.3,-14.1 -0.4,-323.6 -0.1,-324.1 0.1,-0.2 89.6,-0.3 198.8,-0.2 L 1383.2,834.8 Z","contrato":"20102","cx":1153.7,"cy":1000.6,"r":160.4},{"id":"L3-08","d":"m 983.4,880.3 0.1,45.6 -12.2,0.3 c -13.1,0.4 -139.1,0.3 -140.1,-0.1 -0.5,-0.2 -0.6,-9.5 -0.6,-45.9 L 830.6,834.5 906.9,834.6 983.2,834.8 Z","contrato":"","cx":874.5,"cy":878.5,"r":43.9},{"id":"L3-09","d":"m 828.3,880.1 c 0.1,32.6 -0.1,45.5 -0.5,45.8 -0.6,0.4 -45.3,0.6 -48.4,0.2 L 777.5,925.9 V 834.5 l 25.4,0.1 L 828.2,834.8 Z","contrato":"","cx":801.5,"cy":858.5,"r":24.8},{"id":"L3-10","d":"m 775.2,835.4 c 0.4,1.3 0.2,89.4 -0.1,90 C 774.8,925.9 728.2,926.5 715.9,926.1 L 709.5,925.9 V 834.5 h 32.7 c 30.8,0 32.8,0.1 33,0.9 z","contrato":"","cx":741.5,"cy":866.5,"r":32.5},{"id":"L3-11","d":"m 707.2,835.4 c 0.4,1.4 0.3,89.3 -0.1,89.9 -0.2,0.4 -9.5,0.6 -33.6,0.8 L 640.2,926.2 640.1,880.4 640,834.5 h 33.4 c 31.4,0 33.5,0.1 33.8,0.9 z","contrato":"","cx":672.0,"cy":866.5,"r":32.5},{"id":"L3-12","d":"m 637.4,880.3 -0.1,45.8 -31.1,0.1 c -17.1,0.1 -31.4,-0.1 -31.8,-0.2 -0.5,-0.3 -0.7,-9.4 -0.8,-45.2 C 573.5,856 573.6,835.6 573.7,835.1 573.9,834.6 579.8,834.5 605.8,834.5 h 31.8 z","contrato":"","cx":603.5,"cy":864.5,"r":30.6},{"id":"L3-13","d":"m 571.2,835.3 c 0.2,0.4 0.3,21 0.3,45.8 V 926 l -19.6,0.1 c -22.8,0.1 -45.4,0 -46.2,-0.4 -0.5,-0.1 -0.6,-10.3 -0.6,-45 0,-24.6 0.1,-45.1 0.3,-45.5 0.2,-0.6 4.8,-0.8 32.9,-0.8 29.3,0 32.6,0.1 32.9,0.8 z","contrato":"","cx":537.1,"cy":866.5,"r":32.5},{"id":"L3-14","d":"m 502.7,836.3 c 0.5,2.6 0.2,89.2 -0.3,89.5 -0.2,0.1 -16.8,0.3 -36.8,0.3 L 429.2,926.2 429.1,880.4 429,834.5 h 73.4 z","contrato":"","cx":465.0,"cy":870.5,"r":36.3},{"id":"L3-15","d":"m 502.6,786.9 c 0,16.8 0.1,33.6 0.1,37.6 l 0.1,7.2 -9,0.4 c -9.7,0.5 -63.5,0.1 -64.8,-0.4 -0.4,-0.1 -2.4,-2.4 -4.4,-4.9 -2,-2.6 -5.9,-7.6 -8.8,-11.1 l -5.1,-6.5 -0.1,-25.8 c -0.1,-14.1 0,-26 0.1,-26.4 C 410.9,756.6 419.8,756.5 456.8,756.5 h 45.8 z","contrato":"","cx":446.6,"cy":792.5,"r":36.3},{"id":"L3-16","d":"m 302,766.4 c 0,5.4 0.1,22.5 0.1,37.9 l 0.1,28 L 267.2,832.1 267.1,820.8 267,809.5 243.1,809.6 219.2,809.8 219.1,820.9 219,832 h -22.5 v -74.9 l 1.6,-0.2 c 0.9,-0.1 24.6,-0.2 52.8,-0.2 L 302,756.5 Z","contrato":"","cx":222.5,"cy":782.5,"r":26.7},{"id":"L3-17","d":"m 502.5,669.1 c 0,0.3 0,19.5 0.1,42.5 0,23 -0.1,42 -0.3,42.2 -0.4,0.4 -88.9,0.8 -90.7,0.4 L 410.5,754 v -42.4 c 0,-23.3 0.1,-42.6 0.4,-42.7 0.1,-0.2 20.8,-0.4 46,-0.4 36.2,0 45.6,0.1 45.6,0.6 z","contrato":"","cx":452.5,"cy":710.5,"r":42.0},{"id":"L3-18","d":"m 302.1,678.1 c 0.3,13.3 0.3,72.2 0,74.5 l -0.2,1.9 H 196.5 L 196.4,712 c -0.1,-23.4 -0,-42.8 0,-43 0.2,-0.4 18.2,-0.5 52.9,-0.5 h 52.7 z","contrato":"","cx":238.3,"cy":710.5,"r":42.0},{"id":"L3-19","d":"m 571.2,244.2 v 198.5 L 480.6,442.9 389.9,443 390,367.6 c 0,-41.5 0.1,-75.8 0,-76.2 0,-0.5 -1.8,-2.8 -3.9,-5 C 381.2,281.2 378.1,277.8 374,273 c -1.8,-2.1 -5.4,-6.1 -8.1,-9 -2.6,-2.9 -6.3,-7.1 -8.2,-9.2 -1.9,-2.2 -5.7,-6.5 -8.5,-9.5 C 344,239.6 334.6,228.9 332.6,226.4 331.5,225.1 331.2,225 327.4,225 H 323.5 L 323.4,177.9 323.2,130.8 312.5,130.9 301.8,131.1 301.9,104 302.1,77 H 274 V 61.6 c 0,-8.5 0.1,-15.6 0.4,-15.8 0.1,-0.2 67,-0.3 148.6,-0.2 L 571.2,45.8 Z","contrato":"100167","cx":448.0,"cy":167.6,"r":118.4}]},"L4":{"vb":[138,34,1627,1169],"corredor":["M 226.4,64.4 226.5,82.5 h 2.1 c 1.2,0.1 7.5,0 14,0 L 254.5,82.4 v 1.4 c 0,0.8 0.1,12.2 0.1,25.4 l 0.1,24 10.5,0.5 0.1,2 v 2 l 2.8,0.2 c 1.5,0.1 3.8,0.1 5.2,0 2.4,-0.2 2.4,-0.4 2.6,-1.8 0.1,-0.9 0.1,-1.8 0.1,-2.1 C 276,133.6 290.6,133.5 347.1,133.5 c 39.1,0 71.6,0.1 72.2,0.3 1,0.3 1.1,0.6 0.8,2 -0.2,1.4 -0.1,1.7 0.9,1.9 0.6,0.1 7.1,0.2 14.4,0.1 L 448.6,137.8 448.7,91.9 448.8,46 h 82.5 l 0.1,55.6 c 0.1,30.6 0,56 -0.2,56.5 -0.2,0.8 -3.3,0.9 -56.2,0.9 h -56 l 0.2,55.1 c 0,30.3 0.2,67.4 0.4,82.4 0.2,15 0.4,37.2 0.5,49.5 l 0.2,22.2 -55,0.5 v 311 h 48 l 48,0.1 0.1,84.3 L 461.5,848.5 h 2.4 c 1.3,0 69.2,0 150.9,0 119.7,0 148.7,0.1 149.1,0.6 0.7,0.8 0.9,240.7 0.2,241.1 -0.2,0.1 -6.8,0.3 -14.7,0.4 l -14.2,0.1 -0.1,-73.6 L 735,943.4 541.4,943.6 347.9,943.8 l -0.1,216 h -16.5 l -0.5,31 -13.4,0.1 L 304,1191 l -0.1,-10.9 c 0,-6 -0.1,-12.9 -0.1,-15.4 l -0.1,-4.5 -5.9,-0.1 -5.9,-0.2 0.2,-107.9 0.1,-107.9 -2.8,-0.3 C 287.9,943.6 256,943.5 218.5,943.6 c -39.6,0 -68.3,-0.2 -68.6,-0.4 -0.2,-0.2 -0.4,-54.8 -0.3,-131.8 l 0.1,-131.4 54.9,-0.1 c 30.1,-0.1 54.9,-0.2 55,-0.3 0.1,-0.1 0.1,-51.7 0,-114.6 L 259.5,450.5 H 190.8 L 190.9,343.2 191,236 l 9.9,-0.1 c 5.4,-0 24.1,-0.1 41.4,-0.1 17.4,-0.1 31.9,-0.1 32.6,-0.1 L 275.9,235.5 275.8,198.1 c -0.1,-20.6 -0.1,-37.5 -0.2,-37.6 0,-0.1 -16.1,-0.1 -35.7,-0.1 -19.6,0.1 -38.6,0.1 -42.2,-0.1 L 191,159.9 V 46.1 l 17.6,0 L 226.2,46.2 Z"],"espacos":[{"id":"L4-01","d":"m 732.5,946.9 c 0,0.5 0.1,33.5 0.1,73.4 l 0.1,72.5 15.6,0.1 15.6,0.1 0.3,1.4 c 0.2,0.8 0.2,22.7 0.2,48.9 l -0.1,47.5 -215.5,0.1 -215.5,0.1 0.1,-13.4 c 0,-7.4 0.1,-13.8 0.1,-14.4 0.1,-0.9 0.4,-1 8.2,-1 H 349.8 L 349.9,1054.4 350,946.5 535.1,946.4 c 101.8,-0.1 187.9,-0.2 191.2,-0.2 5.5,-0.1 6.1,0 6.1,0.8 z","contrato":"","cx":471.2,"cy":1066.1,"r":116.5},{"id":"L4-02","d":"m 289.5,947.1 c 0.2,0.3 0.4,48.8 0.4,107.6 0.1,58.9 0.2,107.2 0.4,107.5 0.1,0.2 2.5,0.4 5.6,0.3 L 301.2,1162.2 v 28.5 l -75.9,0.1 L 149.5,1191 v -122.1 c 0,-67.2 0.1,-122.3 0.2,-122.4 0.1,-0.1 31.6,-0.1 69.9,-0.1 54.4,0 69.6,0.2 69.9,0.7 z","contrato":"","cx":219.5,"cy":1014.3,"r":66.9},{"id":"L4-03","d":"m 1752.2,848.9 c 0.2,0.2 0.3,77.2 0.3,171.1 V 1190.8 l -96,0.1 -96,0.1 V 1038.8 L 1348,1038.6 1347.9,944 c -0.1,-79 0.1,-94.7 0.6,-95.1 0.9,-0.6 403.3,-0.6 403.6,0 z","contrato":"","cx":1637.9,"cy":960.5,"r":108.7},{"id":"L4-04","d":"m 1344.9,849.1 c 0.5,0.4 0.6,22.5 0.6,96.2 V 1041 H 1558 v 150 H 766.5 v -171.2 l 0.1,-171.2 h 288.9 c 224,0 289,0.1 289.4,0.6 z","contrato":"","cx":938.5,"cy":1018.5,"r":164.3},{"id":"L4-05","d":"M 531.1,347.9 C 531.1,349.7 531.2,373.5 531.2,400.8 v 49.5 h -163.5 l -0.1,-39.6 -0.1,-39.6 6.1,-0.2 c 3.4,-0.1 15.8,-0.1 27.5,-0.1 H 422.5 l 0.1,-12.5 0.1,-12.5 28,-0.4 c 15.4,-0.2 32.1,-0.4 37.2,-0.5 5.1,-0.1 16.8,-0.2 26.1,-0.3 l 16.8,-0.2 z","contrato":"158","cx":471.5,"cy":396.4,"r":51.6},{"id":"L4-06","d":"M 531.1,238.6 C 531.2,240.9 531.2,265 531.2,292.2 v 49.5 l -7,0.3 c -3.9,0.2 -28.2,0.5 -54.1,0.7 -45.8,0.4 -47.1,0.4 -47.3,-0.6 -0.4,-1.1 -0.8,-26.9 -1.2,-72.8 L 421.4,234.5 h 109.5 z","contrato":"13","cx":473.4,"cy":286.5,"r":51.6},{"id":"L4-07","d":"m 273.2,163.6 c 0.1,0.6 0.2,16.5 0.1,35.3 l -0.1,34.2 -40.8,-0 c -22.4,0 -40.9,-0.1 -41.1,-0.1 C 191.1,233 191,217.1 191,197.8 V 162.5 h 82 z","contrato":"100260","cx":225.0,"cy":196.5,"r":34.4},{"id":"L4-08","d":"m 531.1,161.6 c 0.3,0.8 0.3,69.3 -0.1,69.9 -0.4,0.6 -6.4,0.8 -47.9,0.9 -26,0.1 -50.6,0 -54.5,-0.2 L 421.5,231.9 V 161.5 h 54.8 c 30.1,0 54.8,0.1 54.8,0.1 z","contrato":"12","cx":455.5,"cy":195.5,"r":34.4},{"id":"L4-09","d":"M 446.2,46.8 C 446.4,47.2 446.5,67.3 446.5,91.5 v 44 H 423 l -0.2,-1.1 c -0.2,-0.6 -0.4,-1.6 -0.4,-2.1 -0.1,-1 -0.6,-1 -36.6,-1.1 -20.1,-0.1 -36.8,-0.2 -37.1,-0.3 -0.4,-0.2 -0.6,-11.4 -0.6,-42 -0.1,-23 0,-42 0.1,-42.2 0.2,-0.2 20.8,-0.4 49,-0.5 43.9,-0.1 48.7,0 49,0.7 z","contrato":"332","cx":388.0,"cy":86.0,"r":40.1},{"id":"L4-10","d":"m 345.5,88.5 c 0,33.6 -0.1,42.5 -0.6,42.5 -0.3,0 -16.1,0 -35.1,0 -18.9,0 -34.9,0.1 -35.6,0.3 -0.9,0.2 -1.1,0.6 -1.1,2.1 l 0.1,1.9 -2.4,0.1 c -2.8,0.2 -3.4,-0.3 -2.9,-2.4 0.2,-1.2 0.1,-1.3 -1.8,-1.7 -1.2,-0.2 -3.6,-0.2 -5.4,-0.1 L 257.2,131.2 257.1,106.5 c -0.1,-13.6 -0.2,-25.1 -0.2,-25.4 -0.1,-0.6 -2.4,-0.8 -14.1,-0.8 l -14,-0.1 L 228.7,63.1 228.6,46 H 345.5 Z","contrato":"100306","cx":296.6,"cy":86.0,"r":40.1}]}};
+
+/* ============================ Lojista (Com21), análises e mapa ============================ */
+const baseContrato = c => String(c == null ? '' : c).split('-')[0].trim();
+const variacao = (a, b) => (b ? (a / b - 1) * 100 : null);
+const pctTxt = (p, casas = 1) => p == null || !isFinite(p) ? '—' : (p > 0 ? '+' : p < 0 ? '−' : '') + Math.abs(p).toLocaleString('pt-BR', { maximumFractionDigits: casas }) + '%';
+const deltaTag = (p, lab, inverso) => p == null || !isFinite(p) ? '' : `<span class="d ${(inverso ? p <= 0 : p >= 0) ? 'up' : 'down'}">${p >= 0 ? '▲' : '▼'} ${Math.abs(p).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% ${lab}</span>`;
+const somaObj = o => Object.values(o || {}).reduce((s, v) => s + (+v || 0), 0);
+const totaisMes = o => { const r = {}; for (const k in (o || {})) r[k] = o[k][0]; return r; };
+const ablNum = l => parseFloat(String((l && l.ABL) || '').replace(',', '.')) || 0;
+const partesDe = l => String((l && l.Partes) || '').split(';').map(x => x.trim()).filter(Boolean).slice(0, 3);
+const tituloCase = s => String(s || '').toLowerCase().replace(/(^|[\s/(-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+
+async function loadAnal(force) {
+  if (!veAnalises() || S.analBusy) return;
+  if (!force && S.anal && Date.now() - (S.analAt || 0) < 20 * 60e3) return;
+  if (!DEMO && !navigator.onLine) { if (force) toast('Sem internet.'); return; }
+  S.analBusy = true; S.analErr = '';
+  if (force) refresh();
+  const eu = S.user.id;
+  try {
+    const r = await api('analises', force ? { forcar: true } : {});
+    if (!S.user || S.user.id !== eu) { S.analBusy = false; return; }
+    delete r.ok;
+    S.anal = r; S.analAt = Date.now();
+    KV.set('anal', { r, at: S.analAt });
+  } catch (e) { S.analErr = e.message; }
+  S.analBusy = false;
+  refresh();
+}
+
+/* contrato -> lojas do app (ativas primeiro) */
+let lojaContratoCache = { ver: -1, map: null };
+function lojasPorContrato() {
+  if (lojaContratoCache.ver === S.ver && lojaContratoCache.map) return lojaContratoCache.map;
+  const m = new Map();
+  lojasAll().forEach(l => {
+    const c = baseContrato(l.Contrato); if (!c) return;
+    if (!m.has(c)) m.set(c, []);
+    m.get(c).push(l);
+  });
+  m.forEach(arr => arr.sort((a, b) => (a['Situação'] === 'Inativo') - (b['Situação'] === 'Inativo') || (partesDe(b).length - partesDe(a).length)));
+  lojaContratoCache = { ver: S.ver, map: m };
+  return m;
+}
+const lojaDoContrato = c => (lojasPorContrato().get(c) || [])[0] || null;
+function ablContrato(c) {
+  const ls = (lojasPorContrato().get(c) || []);
+  const at = ls.filter(l => l['Situação'] !== 'Inativo');
+  return (at.length ? at : ls).reduce((s, l) => s + ablNum(l), 0);
+}
+function nomeContrato(c) {
+  const l = lojaDoContrato(c);
+  if (l) return l.NomeFantasia;
+  const k = S.anal && S.anal.contratos[c];
+  return k ? tituloCase(k.nome) : 'Contrato ' + c;
+}
+
+/* dados do Com21 de um mês, com o mesmo período quando o mês ainda está incompleto */
+function com21Mes(m) {
+  const A = S.anal; if (!A) return null;
+  const parcial = !!(A.comp && A.comp.mes === m && A.comp.ate < daysIn(m));
+  return {
+    cur: totaisMes(A.mensal[m]),
+    raw: A.mensal[m] || {},
+    ly: parcial ? A.comp.ly : totaisMes(A.mensal[addMonth(m, -12)]),
+    pm: parcial ? A.comp.ant : totaisMes(A.mensal[addMonth(m, -1)]),
+    parcial, ate: parcial ? A.comp.ate : daysIn(m)
+  };
+}
+function mesesCom21() { return S.anal ? Object.keys(S.anal.mensal).sort() : []; }
+function mesAnalise() {
+  const ms = mesesCom21();
+  let m = S.ui.anMes;
+  if (!m || (ms.length && !ms.includes(m) && S.ui.painelAba !== 'mapa')) m = S.anal && S.anal.ultima ? S.anal.ultima.slice(0, 7) : today().slice(0, 7);
+  return m;
+}
+
+/* ---------- Gráfico de barras em pares (ano atual × ano anterior) ---------- */
+function pairChart(items) {
+  const W = 340, H = 160, top = 8, bottom = 22;
+  const max = Math.max(1, ...items.map(i => Math.max(i.a || 0, i.b || 0)));
+  const nice = (() => { const p = Math.pow(10, Math.floor(Math.log10(max))); const m = max / p; return [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(x => m <= x) * p; })();
+  const y = v => top + (H - top - bottom) * (1 - v / nice);
+  const bw = W / items.length;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico comparativo">`;
+  [0.5, 1].forEach(f => { s += `<line x1="0" x2="${W}" y1="${y(nice * f)}" y2="${y(nice * f)}" stroke="var(--line)" stroke-dasharray="3 3"/><text x="${W}" y="${y(nice * f) - 3}" text-anchor="end" font-size="9" fill="var(--muted)">${esc(moneyShort(nice * f))}</text>`; });
+  s += `<line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/>`;
+  items.forEach((it, i) => {
+    const x = i * bw, w = bw * 0.36;
+    s += `<g data-bar="par" data-key="${esc(it.key)}" data-value="${it.a || 0}" data-extra="${it.b || 0}" style="cursor:pointer">
+      <rect x="${x}" y="${top}" width="${bw}" height="${H - top - bottom}" fill="transparent"/>
+      <rect x="${x + bw * 0.12}" y="${y(it.b || 0)}" width="${w}" height="${Math.max(it.b ? 1.5 : 0, y(0) - y(it.b || 0))}" rx="2" fill="var(--line)"/>
+      <rect x="${x + bw * 0.12 + w}" y="${y(it.a || 0)}" width="${w}" height="${Math.max(it.a ? 1.5 : 0, y(0) - y(it.a || 0))}" rx="2" fill="${it.hl ? 'var(--brand-strong)' : 'var(--brand)'}"/>
+      <text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle" font-size="9.5" fill="var(--muted)">${esc(it.label)}</text></g>`;
+  });
+  return s + '</svg>';
+}
+
+function semCom21Html(titulo) {
+  return `<div class="gutter section" style="display:grid;gap:12px">
+    ${S.analBusy ? '<div class="loading">Carregando dados do Com21…</div>' : S.analErr ? `<div class="alert bad"><div>${esc(S.analErr)}</div></div>` : `<div class="empty" style="padding:24px 8px">${ICON.chart}<div>${esc(titulo)}</div></div>`}
+    ${isMaster() && !S.analBusy ? `<button class="btn primary" data-act="importar">${ICON.sync}Importar relatório do Com21</button>` : ''}
+    ${!S.analBusy ? `<button class="btn" data-act="analRecarregar">${ICON.sync}Buscar dados de novo</button>` : ''}
+  </div>`;
+}
+
+/* ---------- Painel > Lojista (Com21) ---------- */
+VIEWS.analises = () => {
+  if (!S.anal && !S.analBusy && !S.analErr) loadAnal();
+  const A = S.anal;
+  const vazio = !A || !Object.keys(A.mensal || {}).length;
+  const head = `${topbar({ title: 'Painel', sub: 'Vendas declaradas no Com21', actions: `<button class="icon-btn" data-act="analRecarregar" aria-label="Atualizar análises" title="Atualizar análises">${ICON.chart}</button>` })}
+  <main><div class="wrap"><div class="gutter" style="padding-top:14px">${painelAbas()}</div>`;
+  if (vazio) return { html: head + semCom21Html(A ? 'Ainda não há vendas do Com21 na planilha.' : 'Carregando…') + `</div></main>${navbar('painel')}` };
+
+  const ms = mesesCom21();
+  const m = ms.includes(mesAnalise()) ? mesAnalise() : ms[ms.length - 1];
+  const D = com21Mes(m);
+  const lim = +A.limite || +cfg('div_limite') || 5;
+  const tot = somaObj(D.cur), tLy = somaObj(D.ly), tPm = somaObj(D.pm);
+  const per = D.parcial ? ` (1 a ${D.ate})` : '';
+  // SSS: mesmas lojas com venda nos dois períodos
+  let sA = 0, sB = 0, nS = 0;
+  for (const c in ((A.sss || {})[m] || {})) { const x = A.sss[m][c]; sA += x[0]; sB += x[1]; nS++; }
+  // venda por m²
+  let vM = 0, aM = 0;
+  for (const c in D.cur) { const a = ablContrato(c); if (a > 0 && D.cur[c] > 0) { vM += D.cur[c]; aM += a; } }
+  const nDecl = Object.values(D.cur).filter(v => v > 0).length;
+  // auditoria × lojista
+  const cz = (A.cruz || {})[m] || {};
+  let au = 0, lo = 0, diasCz = 0;
+  const div = Object.keys(cz).map(c => { const [a, b, n, nd] = cz[c]; au += a; lo += b; diasCz += n; return { c, a, b, n, nd, p: b ? (a - b) / b * 100 : (a ? 100 : 0) }; })
+    .sort((x, y) => Math.abs(y.p) - Math.abs(x.p) || y.nd - x.nd);
+  const acima = div.filter(x => Math.abs(x.p) > lim || x.nd > 0);
+  const divTotal = lo ? (au - lo) / lo * 100 : null;
+  // 13 meses
+  const serie = []; for (let i = 12; i >= 0; i--) { const mm = addMonth(m, -i); serie.push({ key: mm, label: MESES[+mm.slice(5) - 1].slice(0, 3), a: somaObj(totaisMes(A.mensal[mm])), b: somaObj(totaisMes(A.mensal[addMonth(mm, -12)])), hl: mm === m }); }
+  // dia da semana
+  const dw = Array.from({ length: 7 }, () => ({ s: 0, n: 0 }));
+  Object.keys(A.diario).forEach(k => { if (k.startsWith(m)) { const w = new Date(k + 'T12:00:00').getDay(); dw[w].s += A.diario[k]; dw[w].n++; } });
+  const dwItems = [1, 2, 3, 4, 5, 6, 0].map(w => ({ label: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][w], value: dw[w].n ? dw[w].s / dw[w].n : 0, key: String(w), extra: dw[w].n }));
+  // ranking
+  const by = S.ui.anRank || 'vendas';
+  const linhas = Object.keys(D.cur).filter(c => D.cur[c] > 0).map(c => {
+    const a = ablContrato(c);
+    return { c, nome: nomeContrato(c), v: D.cur[c], m2: a ? D.cur[c] / a : null, cr: (D.ly[c] || 0) > 0 ? variacao(D.cur[c], D.ly[c]) : null, loja: lojaDoContrato(c) };
+  });
+  const rk = linhas.filter(r => by === 'vendas' ? true : by === 'm2' ? r.m2 != null : r.cr != null)
+    .sort((x, y) => by === 'vendas' ? y.v - x.v : by === 'm2' ? y.m2 - x.m2 : y.cr - x.cr);
+  const valR = r => by === 'vendas' ? r.v : by === 'm2' ? r.m2 : r.cr;
+  const maxR = Math.max(1, ...rk.map(r => Math.abs(valR(r))));
+  const mais = S.ui.anMais || {};
+  // por ramo
+  const ramo = {};
+  for (const c in D.cur) {
+    const k = S.anal.contratos[c]; const nm = tituloCase((k && k.ramo) || 'Sem ramo');
+    const o = ramo[nm] || (ramo[nm] = { v: 0, ly: 0 }); o.v += D.cur[c]; o.ly += D.ly[c] || 0;
+  }
+  const ramos = Object.entries(ramo).filter(([, o]) => o.v > 0).sort((x, y) => y[1].v - x[1].v);
+  // curva ABC
+  const ord = linhas.slice().sort((x, y) => y.v - x.v);
+  let acc = 0; const abc = { A: [], B: [], C: [] };
+  ord.forEach(r => { acc += r.v; const sh = tot ? acc / tot : 1; (sh <= 0.8 || !abc.A.length ? abc.A : sh <= 0.95 ? abc.B : abc.C).push(r); });
+  // altas e quedas (lojas com venda relevante no ano anterior)
+  const comp = linhas.filter(r => r.cr != null && (D.ly[r.c] || 0) >= 5000).sort((x, y) => y.cr - x.cr);
+  const altas = comp.slice(0, 5), quedas = comp.slice(-5).reverse().filter(r => r.cr < 0);
+  // contratos do Com21 sem loja no app
+  const semLoja = linhas.filter(r => !r.loja).sort((x, y) => y.v - x.v);
+  const ultTxt = A.ultima ? dBR(A.ultima) : '—';
+  const rowLink = r => r.loja ? `data-loja="${esc(r.loja.IdLoja)}" data-lojames="${m}"` : '';
+
+  const html = head + `
+    <div class="gutter section" style="display:grid;gap:12px">
+      <div class="month-nav">
+        <button class="cal-nav" data-act="anMes" data-mes="${addMonth(m, -1)}" ${m <= ms[0] ? 'disabled' : ''} aria-label="Mês anterior">${ICON.left}</button>
+        <strong>${esc(mesNome(m))}${D.parcial ? ` <span class="muted" style="font-weight:600;font-size:13px">até dia ${D.ate}</span>` : ''}</strong>
+        <button class="cal-nav" data-act="anMes" data-mes="${addMonth(m, 1)}" ${m >= ms[ms.length - 1] ? 'disabled' : ''} aria-label="Próximo mês">${ICON.right}</button>
+      </div>
+      <div class="kpis">
+        <div class="kpi wide"><span class="l">Vendas declaradas pelos lojistas</span><span class="v num">${money(tot)}</span>${deltaTag(variacao(tot, tLy), 'vs. ' + MESES[+m.slice(5) - 1] + '/' + (+m.slice(0, 4) - 1) + per)}${deltaTag(variacao(tot, tPm), 'vs. mês anterior' + per)}</div>
+        <div class="kpi"><span class="l">SSS (mesmas lojas)</span><span class="v num">${pctTxt(variacao(sA, sB))}</span><span class="d muted">${nS} lojas nos mesmos dias do ano anterior</span></div>
+        <div class="kpi"><span class="l">Venda por m²</span><span class="v num">${aM ? money(vM / aM) : '—'}</span><span class="d muted">${aM ? int(aM) + ' m² com ABL cadastrada' : 'cadastre a ABL das lojas'}</span></div>
+        <div class="kpi"><span class="l">Lojas que declararam</span><span class="v num">${nDecl}</span><span class="d muted">com venda no mês</span></div>
+        <div class="kpi"><span class="l">Auditoria × lojista</span><span class="v num">${divTotal == null ? '—' : pctTxt(divTotal)}</span><span class="d ${acima.length ? 'down' : 'muted'}">${diasCz ? `${acima.length} loja${acima.length === 1 ? '' : 's'} fora do limite de ${String(lim).replace('.', ',')}%` : 'sem dias para comparar'}</span></div>
+      </div>
+      <div class="muted" style="font-size:12.5px">Com21 até ${ultTxt}${S.analAt ? ' · atualizado ' + new Date(S.analAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : ''}${S.analBusy ? ' · atualizando…' : ''}.${D.parcial ? ' Mês incompleto: as comparações usam o mesmo período (1 a ' + D.ate + ').' : ''} SSS compara só as lojas que venderam nos dois períodos.</div>
+      ${isMaster() ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn" data-act="importar">${ICON.sync}Importar Com21</button><button class="btn" data-act="faixas">${ICON.chart}Limites</button></div>` : ''}
+    </div>
+    <div class="gutter section">
+      <h3 class="h2">Últimos 13 meses</h3>
+      <div class="card chart"><div class="tip num" id="tipPar"><span style="display:inline-block;width:10px;height:10px;background:var(--brand);border-radius:2px"></span> ${esc(m.slice(0, 4))} e anteriores &nbsp; <span style="display:inline-block;width:10px;height:10px;background:var(--line);border-radius:2px"></span> mesmo mês do ano anterior. Toque num mês.</div>${pairChart(serie)}</div>
+    </div>
+    <div class="section">
+      <h3 class="h2 gutter">Auditoria × lojista <span style="text-transform:none;letter-spacing:0;font-weight:600">nos dias lançados pelos dois</span></h3>
+      <div class="list">${div.slice(0, mais.div ? 200 : 8).map(x => { const l = lojaDoContrato(x.c); const ruim = Math.abs(x.p) > lim || x.nd > 0; return `<button class="row" style="grid-template-columns:1fr auto" ${l ? `data-act="comparar" data-id="${esc(l.IdLoja)}" data-mes="${m}"` : ''}>
+        <div><div class="t">${esc(nomeContrato(x.c))}</div><div class="s">Auditoria ${moneyShort(x.a)} · lojista ${moneyShort(x.b)} · ${x.n} dia${x.n === 1 ? '' : 's'}${x.nd ? ` · <b style="color:var(--bad)">${x.nd} com diferença</b>` : ''}</div></div>
+        <div class="v num"><span class="status ${ruim ? 'st-no' : 'st-ok'}">${pctTxt(x.p)}</span></div></button>`; }).join('') || '<div class="empty">Nenhum dia com lançamento da auditoria e do lojista neste mês.</div>'}
+      ${div.length > 8 ? `<button class="more" data-act="anMais" data-k="div">${mais.div ? 'Mostrar menos' : 'Ver todas as ' + div.length + ' lojas'}</button>` : ''}</div>
+      <div class="gutter muted" style="font-size:12px;margin-top:6px">Diferença = (auditoria − lojista) ÷ lojista, somando só os dias que existem nos dois. Um dia conta como "com diferença" quando passa de ${String(lim).replace('.', ',')}%. Toque para ver dia a dia.</div>
+    </div>
+    <div class="section">
+      <div class="gutter" style="display:grid;gap:10px;margin-bottom:10px">
+        <h3 class="h2" style="margin:0">Ranking de lojas</h3>
+        <div class="seg">${[['vendas', 'Vendas'], ['m2', 'R$ por m²'], ['cresc', 'Cresc. a/a']].map(([k, l]) => `<button data-anrank="${k}" aria-pressed="${by === k}">${l}</button>`).join('')}</div>
+      </div>
+      <div class="list">${rk.slice(0, mais.rank ? 300 : 10).map((r, i) => { const v = valR(r); return `<button class="hbar" ${rowLink(r)}><span class="n"><span class="rank num">${i + 1}</span>${esc(r.nome)}</span><span class="val num">${by === 'vendas' ? moneyShort(v) : by === 'm2' ? money(v) : pctTxt(v)}</span><span class="bar"><i style="width:${(Math.abs(v) / maxR * 100).toFixed(1)}%;${by === 'cresc' && v < 0 ? 'background:var(--bad)' : ''}"></i></span></button>`; }).join('') || '<div class="empty">Sem dados.</div>'}
+      ${rk.length > 10 ? `<button class="more" data-act="anMais" data-k="rank">${mais.rank ? 'Mostrar só as 10 primeiras' : 'Ver todas as ' + rk.length + ' lojas'}</button>` : ''}</div>
+      ${by === 'm2' ? '<div class="gutter muted" style="font-size:12px;margin-top:6px">Só lojas com ABL (m²) no cadastro.</div>' : by === 'cresc' ? `<div class="gutter muted" style="font-size:12px;margin-top:6px">Comparado com ${MESES[+m.slice(5) - 1]} de ${+m.slice(0, 4) - 1}${per}.</div>` : ''}
+    </div>
+    <div class="section">
+      <h3 class="h2 gutter">Altas e quedas sobre o ano anterior</h3>
+      <div class="list">${altas.concat(quedas).map(r => `<button class="row" style="grid-template-columns:1fr auto" ${rowLink(r)}><div><div class="t">${esc(r.nome)}</div><div class="s">${moneyShort(r.v)} · antes ${moneyShort(D.ly[r.c])}</div></div><div class="v num ${r.cr >= 0 ? 'up' : 'down'}">${pctTxt(r.cr)}</div></button>`).join('') || '<div class="empty">Sem lojas para comparar com o ano anterior.</div>'}</div>
+    </div>
+    <div class="section">
+      <h3 class="h2 gutter">Por ramo de atividade</h3>
+      <div class="list">${ramos.slice(0, mais.ramo ? 99 : 8).map(([n, o]) => `<div class="hbar"><span class="n">${esc(n)}</span><span class="val num">${moneyShort(o.v)} <span class="muted" style="font-weight:600">${tot ? Math.round(o.v / tot * 100) : 0}%</span>${o.ly ? ` <span class="${o.v >= o.ly ? 'up' : 'down'}" style="font-size:12px">${pctTxt(variacao(o.v, o.ly), 0)}</span>` : ''}</span><span class="bar"><i style="width:${(o.v / (ramos[0][1].v || 1) * 100).toFixed(1)}%"></i></span></div>`).join('')}
+      ${ramos.length > 8 ? `<button class="more" data-act="anMais" data-k="ramo">${mais.ramo ? 'Mostrar menos' : 'Ver os ' + ramos.length + ' ramos'}</button>` : ''}</div>
+    </div>
+    <div class="gutter section">
+      <h3 class="h2">Curva ABC</h3>
+      <div class="kpis">${['A', 'B', 'C'].map(k => `<div class="kpi"><span class="l">Curva ${k}</span><span class="v num">${abc[k].length} lojas</span><span class="d muted">${tot ? Math.round(abc[k].reduce((s, r) => s + r.v, 0) / tot * 100) : 0}% das vendas</span></div>`).join('')}</div>
+      <div class="muted" style="font-size:12.5px;margin-top:8px">A = lojas que somam 80% das vendas; B = os 15% seguintes; C = os últimos 5%.</div>
+      <div class="list" style="margin-top:10px;border-radius:12px">${['A', 'B', 'C'].map(k => abc[k].slice(0, mais.abc ? 999 : (k === 'A' ? 8 : 4)).map(r => `<button class="hbar" ${rowLink(r)}><span class="n"><span class="rank num abc-${k}">${k}</span>${esc(r.nome)}</span><span class="val num">${moneyShort(r.v)} <span class="muted" style="font-weight:600">${tot ? (r.v / tot * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : 0}%</span></span></button>`).join('')).join('')}
+      <button class="more" data-act="anMais" data-k="abc">${mais.abc ? 'Mostrar menos' : 'Ver todas as ' + ord.length + ' lojas'}</button></div>
+    </div>
+    <div class="gutter section">
+      <h3 class="h2">Média por dia da semana</h3>
+      <div class="card chart"><div class="tip num" id="tipDow">Toque num dia.</div>${barChart(dwItems, 'dow')}</div>
+    </div>
+    ${isMaster() && semLoja.length ? `<div class="section"><h3 class="h2 gutter">No Com21, mas sem loja no app <span>${semLoja.length}</span></h3>
+      <div class="list">${semLoja.slice(0, mais.sem ? 99 : 5).map(r => { const k = A.contratos[r.c] || {}; return `<div class="row" style="grid-template-columns:1fr auto"><div><div class="t">${esc(tituloCase(k.nome || r.c))}</div><div class="s">Contrato ${esc(r.c)} · LUC ${esc(k.luc || '—')}</div></div><div class="v num">${moneyShort(r.v)}</div></div>`; }).join('')}
+      ${semLoja.length > 5 ? `<button class="more" data-act="anMais" data-k="sem">${mais.sem ? 'Mostrar menos' : 'Ver todos'}</button>` : ''}</div>
+      <div class="gutter muted" style="font-size:12px;margin-top:6px">Para ligar, preencha o Contrato no cadastro da loja (o número do Com21).</div></div>` : ''}
+  </div></main>
+  ${navbar('painel')}`;
+  return {
+    html,
+    mount() {
+      $$('[data-bar]').forEach(b => b.addEventListener('click', () => {
+        const kind = b.dataset.bar, key = b.dataset.key;
+        $$('[data-bar="' + kind + '"]').forEach(x => x.setAttribute('opacity', x === b ? '1' : '.55'));
+        if (kind === 'par') $('#tipPar').textContent = `${mesNome(key)}: ${money(+b.dataset.value)} · ano anterior ${money(+b.dataset.extra)} (${pctTxt(variacao(+b.dataset.value, +b.dataset.extra))})`;
+        if (kind === 'dow') $('#tipDow').textContent = `${DOW[+key]}: média de ${money(+b.dataset.value)} (${b.dataset.extra} dia${+b.dataset.extra === 1 ? '' : 's'})`;
+      }));
+    }
+  };
+};
+
+/* ---------- Loja: cartão com o Com21 ---------- */
+function cardCom21Loja(l, mes) {
+  const c = baseContrato(l.Contrato);
+  if (!S.anal) { loadAnal(); return ''; }
+  if (!c) return `<div class="gutter section"><div class="muted" style="font-size:12.5px">Sem contrato no cadastro: não dá para comparar com o Com21.</div></div>`;
+  const D = com21Mes(mes);
+  const lojista = D.cur[c];
+  const cz = ((S.anal.cruz || {})[mes] || {})[c];
+  const lim = +S.anal.limite || 5;
+  const p = cz && cz[1] ? (cz[0] - cz[1]) / cz[1] * 100 : null;
+  const partes = D.raw[c] && partesDe(l).length ? partesDe(l).map((n, i) => `${n} ${moneyShort(D.raw[c][i + 1])}`).join(' · ') : '';
+  if (lojista == null && !cz) return `<div class="gutter section"><div class="card" style="padding:12px 14px;display:grid;gap:4px"><b>Lojista (Com21)</b><span class="muted" style="font-size:13px">Sem vendas declaradas em ${esc(mesNome(mes))}${S.anal.ultima ? ' (Com21 até ' + dBR(S.anal.ultima) + ')' : ''}.</span></div></div>`;
+  return `<div class="gutter section"><div class="card" style="padding:14px;display:grid;gap:8px">
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>Lojista (Com21)</b><span class="muted" style="font-size:12px">até ${esc(dBR(S.anal.ultima))}</span></div>
+    <div class="num" style="font-size:22px;font-weight:800">${money(lojista || 0)}${deltaTag(variacao(lojista || 0, D.ly[c]), 'vs. ano ant.' + (D.parcial ? ' (mesmo período)' : ''))}</div>
+    ${partes ? `<div class="muted" style="font-size:12.5px">${esc(partes)}</div>` : ''}
+    ${cz ? `<div style="font-size:13.5px">Nos <b>${cz[2]}</b> dias lançados pelos dois: auditoria <b>${money(cz[0])}</b> × lojista <b>${money(cz[1])}</b> <span class="status ${Math.abs(p) > lim || cz[3] ? 'st-no' : 'st-ok'}" style="margin-left:4px">${pctTxt(p)}</span>${cz[3] ? `<br><span style="color:var(--bad);font-size:12.5px">${cz[3]} dia${cz[3] > 1 ? 's' : ''} com diferença acima de ${String(lim).replace('.', ',')}%</span>` : ''}</div>` : '<div class="muted" style="font-size:12.5px">Nenhum dia com lançamento dos dois para comparar.</div>'}
+    <button class="btn" data-act="comparar" data-id="${esc(l.IdLoja)}" data-mes="${mes}">${ICON.cal}Comparar dia a dia</button>
+  </div></div>`;
+}
+/* o que a loja paga no mês e o ponto de equilíbrio */
+/* ---------- Projeção do mês pela auditoria (dia da semana) ----------
+   Dias lançados entram com o valor real; dias com motivo de loja fechada valem zero;
+   os outros dias em que a loja abre são estimados pela média do mesmo dia da semana
+   (no mês; se ainda não houver, nas 6 semanas anteriores; por último, a média do mês). */
+const DIAS_SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+function projecaoMesLoja(l, mes, todas, mots) {
+  const nd = daysIn(mes), hoje = today();
+  if (mes > hoje.slice(0, 7)) return null;
+  const real = new Map(); todas.forEach(v => { const d = v.data.slice(0, 10); if (d.startsWith(mes)) real.set(d, (real.get(d) || 0) + (+v.vendas || 0)); });
+  if (!real.size) return null;
+  const fechadoDia = new Set(mots.filter(m => /fechad|não abriu/i.test(m.motivo || '')).map(m => (m.motivo.match(/(\d{2})\/(\d{2})\/(\d{4})/) ? m.motivo.replace(/.*?(\d{2})\/(\d{2})\/(\d{4}).*/, '$3-$2-$1') : m.data.slice(0, 10))));
+  const dow = d => new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)).getDay();
+  const soma = Array(7).fill(0), n = Array(7).fill(0);
+  real.forEach((v, d) => { soma[dow(d)] += v; n[dow(d)]++; });
+  const ini = mes + '-01', antes = addDays(ini, -42), s2 = Array(7).fill(0), n2 = Array(7).fill(0);
+  todas.forEach(v => { const d = v.data.slice(0, 10); if (d >= antes && d < ini) { s2[dow(d)] += +v.vendas || 0; n2[dow(d)]++; } });
+  const mediaMes = Array.from(real.values()).reduce((a, b) => a + b, 0) / real.size;
+  const media = w => n[w] ? soma[w] / n[w] : n2[w] ? s2[w] / n2[w] : mediaMes;
+  let total = 0, lancado = 0, est = 0, nEst = 0, nFech = 0;
+  for (let k = 1; k <= nd; k++) {
+    const d = mes + '-' + pad(k);
+    if (real.has(d)) { total += real.get(d); lancado += real.get(d); continue; }
+    if (!lojaEsperada(l, d) && l['Situação'] !== 'Inativo') continue;
+    if (fechadoDia.has(d)) { nFech++; continue; }
+    const e = media(dow(d)); total += e; est += e; nEst++;
+  }
+  if (!nEst) return null;   // mês todo lançado: não há o que projetar
+  return { total, lancado, est, nLanc: real.size, nEst, nFech, medias: [1, 2, 3, 4, 5, 6, 0].map(w => ({ w, v: media(w), n: n[w], fonte: n[w] ? 'mes' : n2[w] ? 'antes' : 'media' })) };
+}
+function cardProjMes(l, mes, todas, mots) {
+  const P = projecaoMesLoja(l, mes, todas, mots); if (!P) return '';
+  const c = baseContrato(l.Contrato || ''); const A = veAnalises() ? S.anal : null;
+  let cmp = '';
+  if (A && c) {
+    const ly = (((A.mensal || {})[addMonth(mes, -12)] || {})[c] || [0])[0];
+    if (ly > 0) cmp += `<div style="font-size:13px">Mesmo mês de ${addMonth(mes, -12).slice(0, 4)} (lojista): ${money(ly)} ${deltaTag(variacao(P.total, ly), '')}</div>`;
+    // ponto de equilíbrio com o aluguel mínimo do último mês faturado
+    const pct = (A.perc || {})[c] > 0 ? +A.perc[c] : null;
+    const mf = Object.keys(A.fat || {}).filter(m => m <= mes && A.fat[m][c] && A.fat[m][c][6] > 0).sort().pop();
+    if (pct && mf) cmp += `<div>${avisoPE(P.total, A.fat[mf][c][6] / (pct / 100), true)}</div>`;
+  }
+  return `<div class="gutter section"><div class="card" style="padding:14px;display:grid;gap:6px">
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>Projeção de ${esc(mesNome(mes).toLowerCase())}</b><span class="muted" style="font-size:12px">pela auditoria</span></div>
+    <div class="num" style="font-size:22px;font-weight:800">${money(P.total)}</div>
+    <div class="muted" style="font-size:12.5px">${money(P.lancado)} lançados em ${P.nLanc} dia${P.nLanc > 1 ? 's' : ''} + ${money(P.est)} estimados para ${P.nEst} dia${P.nEst > 1 ? 's' : ''} sem lançamento${P.nFech ? ` (${P.nFech} dia${P.nFech > 1 ? 's' : ''} fechado${P.nFech > 1 ? 's' : ''} contam zero)` : ''}.</div>
+    ${cmp}
+    <details><summary class="muted" style="font-size:12.5px;cursor:pointer">Média por dia da semana usada</summary>
+      <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:6px;text-align:center;font-size:11.5px">${P.medias.map(x => `<div style="border:1px solid var(--line);border-radius:8px;padding:4px 2px"><div class="muted">${DIAS_SEM[x.w]}</div><b class="num" style="font-size:11px">${moneyShort(x.v).replace('R$ ', '')}</b><div class="muted" style="font-size:10px">${x.fonte === 'mes' ? x.n + '×' : x.fonte === 'antes' ? '6 sem.' : 'média'}</div></div>`).join('')}</div>
+      <div class="muted" style="font-size:11.5px;margin-top:4px">"3×" = média de 3 dias lançados no mês; "6 sem." = sem esse dia no mês ainda, usa as 6 semanas anteriores.</div>
+    </details>
+  </div></div>`;
+}
+/* aviso do ponto de equilíbrio: quanto faltou para alcançar ou quanto passou (em % do ponto e em R$).
+   futuro = true para projeção ("faltam", "deve passar") */
+function avisoPE(v, pe, futuro) {
+  if (!(pe > 0) || v == null) return '';
+  const dif = v - pe, pc = Math.abs(dif) / pe * 100;
+  const pct = pc < 1 && dif !== 0 ? fmtPP(Math.round(pc * 10) / 10) : fmtPP(Math.round(pc));
+  if (dif >= 0) return `<span class="pe pe-ok">${ICON.check}<span>${futuro ? 'Deve passar' : 'Passou'} o ponto de equilíbrio em <b>${pct}</b> (${money(dif)} a mais)</span></span>`;
+  return `<span class="pe pe-no">${ICON.x}<span>${futuro ? 'Faltam' : 'Faltaram'} <b>${pct}</b> (${money(-dif)}) para alcançar o ponto de equilíbrio</span></span>`;
+}
+function cardAluguelLoja(c, mes) {
+  const A = S.anal; if (!A || !c) return '';
+  // mês sem faturamento importado ainda: mostra o último mês faturado da loja
+  if (!(((A.fat || {})[mes] || {})[c])) { const ms = Object.keys(A.fat || {}).filter(m => m <= mes && A.fat[m][c]).sort(); if (!ms.length) return ''; mes = ms[ms.length - 1]; }
+  const f = A.fat[mes][c];
+  if (!(f[0] > 0)) return '';
+  const outros = Math.max(0, Math.round((f[0] - f[6] - f[7] - f[3] - f[4]) * 100) / 100);
+  const D = com21Mes(mes); const v = D.cur[c] > 0 ? D.cur[c] : null; const pct = (A.perc || {})[c] > 0 ? +A.perc[c] : null;
+  const pe = pct && f[6] > 0 ? f[6] / (pct / 100) : null; const fechado = v && !D.parcial;
+  const cel = (r, x) => `<div><span>${r}</span>${x ? money(x) : '—'}</div>`;
+  return `<div class="gutter section"><div class="card" style="padding:14px;display:grid;gap:8px">
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>O que a loja paga</b><span class="muted" style="font-size:12px">${esc(mesNome(mes))}</span></div>
+    <div class="alug-g num" style="grid-template-columns:1fr 1fr">${cel('Aluguel mínimo', f[6])}${cel('Aluguel percentual', f[7])}${cel('Condomínio', f[3])}${cel('Fundo de promoção', f[4])}${outros > 0 ? cel('Outras cobranças', outros) : ''}${cel('Boleto inteiro', f[0])}</div>
+    <div class="alug-s">${fechado ? `Custo de ocupação (boleto ÷ vendas): <b>${fmtPP(f[0] / v * 100)}</b><br>` : ''}${pe ? `Ponto de equilíbrio: <b>${money(pe)}</b> em vendas (aluguel mínimo ÷ ${fmtPP(pct)})${fechado ? `<br>${avisoPE(v, pe)}` : ''}` : f[6] > 0 ? '<span class="muted">Sem % de aluguel definido: ponto de equilíbrio não calculado.</span>' : ''}</div>
+    ${encargosLojaHtml(c, mes)}
+    ${isMaster() ? `<button class="btn" data-act="percEditar" data-c="${esc(c)}">${ICON.edit}${pct ? 'Alterar o % de aluguel' : 'Informar o % de aluguel'}</button>` : ''}
+  </div></div>`;
+}
+function encargosLojaHtml(c, mes) {
+  const A = S.anal || {}; const E = ((A.enc || {})[mes] || {})[c]; if (!E) return '';
+  const it = Object.keys(E).map(i => Object.assign({ v: E[i] }, (A.encargos || [])[i])).filter(x => x.nome).sort((a, b) => b.v - a.v);
+  if (!it.length) return '';
+  const es = encSel();
+  return `<details ${es.length ? 'open' : ''}><summary class="muted" style="font-size:13px;cursor:pointer">Ver por encargo (${it.length})</summary>
+    <div style="display:grid;gap:3px;margin-top:6px;font-size:13px">${it.map(x => `<div style="display:flex;justify-content:space-between;gap:8px${es.includes(x.nome) ? ';font-weight:700;color:var(--brand)' : ''}"><span>${esc(x.nome)} <span class="muted" style="font-size:11.5px">${esc(x.grupo)}</span></span><span class="num">${money(x.v)}</span></div>`).join('')}</div></details>`;
+}
+
+/* ---------- Comparar dia a dia (auditoria × Com21) ---------- */
+VIEWS.comparar = (p) => {
+  const l = lojaById(p.id);
+  if (!l) return { html: topbar({ title: 'Comparar', backBtn: true }) + '<div class="empty">Loja não encontrada.</div>' };
+  const c = baseContrato(l.Contrato);
+  S.lojCache = S.lojCache || {};
+  const dados = S.lojCache[c];
+  if (!dados && !(S.lojBusy || {})[c]) {
+    S.lojBusy = Object.assign({}, S.lojBusy, { [c]: true });
+    api('lojistaContrato', { contrato: c }).then(r => { S.lojCache[c] = r; }).catch(e => { S.lojCache[c] = { erro: e.message }; }).finally(() => { S.lojBusy[c] = false; refresh(); });
+  }
+  const mes = p.mes || today().slice(0, 7);
+  const lim = (S.anal && +S.anal.limite) || +cfg('div_limite') || 5;
+  const M = merged();
+  let corpo = '';
+  if (!dados) corpo = '<div class="loading">Buscando os dados do Com21…</div>';
+  else if (dados.erro) corpo = `<div class="gutter"><div class="alert bad"><div>${esc(dados.erro)}</div></div></div>`;
+  else {
+    const loj = {}; dados.lojista.forEach(x => { if (x[0].startsWith(mes)) loj[x[0]] = x; });
+    const partes = partesDe(l);
+    let sa = 0, sl = 0;
+    const linhas = [];
+    for (let d = daysIn(mes); d >= 1; d--) {
+      const k = mes + '-' + pad(d);
+      if (k > today()) continue;
+      const au = k in dados.auditoria ? dados.auditoria[k] : (lojasPorContrato().get(c) || []).reduce((s, x) => { const v = M.byLojaData.get(x.IdLoja + '|' + k); return v ? (s || 0) + (+v.vendas || 0) : s; }, null);
+      const lo = loj[k] ? loj[k][1] : null;
+      if (au == null && lo == null) continue;
+      const pd = au != null && lo != null ? (lo ? (au - lo) / lo * 100 : (au ? 100 : 0)) : null;
+      if (pd != null) { sa += au; sl += lo; }
+      linhas.push(`<div class="row" style="grid-template-columns:1fr auto">
+        <div><div class="t">${esc(diaLongo(k))}</div><div class="s">Auditoria ${au == null ? '<b>sem lançamento</b>' : money(au)} · lojista ${lo == null ? '<b>não declarou</b>' : money(lo)}${lo != null && partes.length ? '<br>' + partes.map((n, i) => n + ' ' + money(loj[k][i + 2])).join(' · ') : ''}</div></div>
+        <div class="v">${pd == null ? '<span class="status" style="background:var(--soft);color:var(--muted)">—</span>' : `<span class="status ${Math.abs(pd) > lim ? 'st-no' : 'st-ok'}">${pctTxt(pd)}</span>`}</div></div>`);
+    }
+    corpo = `<div class="gutter section"><div class="kpis">
+        <div class="kpi"><span class="l">Auditoria</span><span class="v num">${money(sa)}</span><span class="d muted">dias com os dois</span></div>
+        <div class="kpi"><span class="l">Lojista</span><span class="v num">${money(sl)}</span><span class="d muted">mesmos dias</span></div>
+        <div class="kpi wide"><span class="l">Diferença</span><span class="v num">${sl ? pctTxt((sa - sl) / sl * 100) : '—'}</span><span class="d muted">limite aceitável por dia: ${String(lim).replace('.', ',')}%</span></div></div></div>
+      <div class="list">${linhas.join('') || '<div class="empty">Sem dados neste mês.</div>'}</div>`;
+  }
+  const html = `${topbar({ title: l.NomeFantasia, sub: 'Auditoria × lojista (Com21)', backBtn: true })}
+  <main><div class="wrap">
+    <div class="gutter section"><div class="month-nav">
+      <button class="cal-nav" data-act="lojaMes" data-mes="${addMonth(mes, -1)}" aria-label="Mês anterior">${ICON.left}</button>
+      <strong>${esc(mesNome(mes))}</strong>
+      <button class="cal-nav" data-act="lojaMes" data-mes="${addMonth(mes, 1)}" ${mes >= today().slice(0, 7) ? 'disabled' : ''} aria-label="Próximo mês">${ICON.right}</button></div></div>
+    ${corpo}
+  </div></main>`;
+  return { html };
+};
+
+/* ---------- Mapa de calor ---------- */
+const lucNorm = s => String(s || '').toUpperCase().replace(/[+\s]/g, '').replace(/^0+(?=[0-9A-Z])/, '');
+function lojaPorLuc(luc) {
+  const n = lucNorm(luc); if (!n) return null;
+  const cand = lojasAll().filter(l => { const x = lucNorm(l.Luc); return x === n || (x.startsWith(n) && !/[0-9]/.test(x.charAt(n.length))) || x.split('/')[0] === n; });
+  cand.sort((a, b) => (a['Situação'] === 'Inativo') - (b['Situação'] === 'Inativo') || ehEventual(a) - ehEventual(b) || partesDe(b).length - partesDe(a).length);
+  return cand[0] || null;
+}
+function contratoPorLuc(luc) {
+  if (!S.anal) return '';
+  const n = lucNorm(luc); if (!n) return '';
+  let best = '', dt = '';
+  for (const [c, k] of Object.entries(S.anal.contratos)) { if (lucNorm(k.luc) === n && k.ultima > dt) { best = c; dt = k.ultima; } }
+  return best;
+}
+/* espaços de um piso: os da planta + os quiosques desenhados pelo master */
+/* espaços de um piso: os da planta (menos os retirados) + os desenhados pelo master.
+   comRetirados = true devolve também os retirados (com retirado: true) */
+function espacosDoPiso(p, comRetirados) {
+  const P = window.MAPA_PLANTA || {};
+  const ext = ((S.data && S.data.mapaExtra) || []).filter(x => x.piso === p);
+  const oculto = new Set(ext.filter(x => x.oculto).map(x => x.id));
+  const ex = ext.filter(x => x.extra !== false && /-9\d\d$/.test(x.id)).map(x => {
+    const w = x.w || x.lado, h = x.h || x.lado;
+    return { id: x.id, extra: true, contrato: '', cx: x.x, cy: x.y, w, h, r: Math.min(w, h) / 2, d: `M${x.x - w / 2} ${x.y - h / 2}h${w}v${h}h${-w}z`, retirado: oculto.has(x.id) };
+  });
+  const orig = ((P[p] || {}).espacos || []).map(e => oculto.has(e.id) ? Object.assign({}, e, { retirado: true }) : e);
+  return orig.concat(ex).filter(e => comRetirados || !e.retirado);
+}
+/* linhas da aba Mapa por espaço, em ordem de "Desde" ('' = desde sempre) */
+function mapaLinhas() {
+  const o = {};
+  ((S.data && S.data.mapa) || []).forEach(r => { (o[r.Espaco] = o[r.Espaco] || []).push(r); });
+  Object.values(o).forEach(a => a.sort((x, y) => String(x.Desde || '').localeCompare(String(y.Desde || ''))));
+  return o;
+}
+function linhaNoMes(arr, m) { let r = null; (arr || []).forEach(x => { if (!x.Desde || x.Desde <= m) r = x; }); return r; }
+function resolverEspaco(e, linhas, mes) {
+  const m = mes || today().slice(0, 7);
+  let r = linhaNoMes((linhas || mapaLinhas())[e.id], m);
+  if (r && r.Rotulo === 'Sugestao') r = null;
+  if (r) {
+    if (r.IdLoja) { const l = lojaById(r.IdLoja); if (l) return { loja: l, contrato: baseContrato(l.Contrato), nome: l.NomeFantasia, escolhido: true }; }
+    if (r.Contrato) return { loja: lojaDoContrato(r.Contrato), contrato: r.Contrato, nome: nomeContrato(r.Contrato), escolhido: true };
+    return { vazio: true, nome: r.Rotulo || 'Disponível', escolhido: true };
+  }
+  // sugestão: o contrato marcado na planta
+  const c = e.contrato;
+  if (!c) return { vazio: true, nome: 'Disponível' };
+  const l = lojaDoContrato(c);
+  if (l) return { loja: l, contrato: c, nome: l.NomeFantasia };
+  if (S.anal && S.anal.contratos[c]) return { contrato: c, nome: nomeContrato(c) };
+  return { nome: 'Contrato ' + c, semLoja: true, contrato: c };
+}
+const MET = {
+  vendas: { nome: 'Vendas', ks: ['mapa_vendas_verm', 'mapa_vendas_verde'], fmt: v => kShort(v).replace('mi', 'M').replace('k', 'K'), unid: v => moneyShort(v) },
+  m2: { nome: 'R$ por m²', ks: ['mapa_m2_verm', 'mapa_m2_verde'], fmt: v => int(v), unid: v => money(v) + '/m²' },
+  cresc: { nome: 'Cresc. a/a', ks: ['mapa_cresc_verm', 'mapa_cresc_verde'], fmt: v => pctTxt(v, 0), unid: v => pctTxt(v) },
+  div: { nome: 'Divergência', ks: ['mapa_div_verm', 'mapa_div_verde'], fmt: v => pctTxt(v, 0).replace('+', ''), unid: v => pctTxt(v).replace('+', ''), inverso: true }
+};
+function faixa(met, v) {
+  if (v == null || !isFinite(v)) return 'na';
+  const [kr, kg] = MET[met].ks; const r = +cfg(kr), g = +cfg(kg);
+  if (MET[met].inverso) return v <= g ? 'ok' : v > r ? 'bad' : 'mid';
+  return v < r ? 'bad' : v >= g ? 'ok' : 'mid';
+}
+function legendaFaixas(met) {
+  const [kr, kg] = MET[met].ks; const r = +cfg(kr), g = +cfg(kg);
+  const f = met === 'vendas' ? moneyShort : met === 'm2' ? (v => money(v)) : (v => String(v).replace('.', ',') + '%');
+  const it = MET[met].inverso
+    ? [['ok', 'até ' + f(g)], ['mid', f(g) + ' a ' + f(r)], ['bad', 'acima de ' + f(r)]]
+    : [['bad', 'abaixo de ' + f(r)], ['mid', f(r) + ' a ' + f(g)], ['ok', f(g) + ' ou mais']];
+  return it.concat([['na', 'sem dados / disponível']]).map(([k, t]) => `<span><i class="hm-${k}"></i>${esc(t)}</span>`).join('');
+}
+/* valor de um espaço: fonte 'com21' (lojista) ou 'aud' (auditoria) */
+/* loja inativa (ou contrato sem loja) sem nenhuma venda no mês: o espaço aparece vago */
+function temVendaNoMes(r, m) {
+  const c = r.contrato;
+  if (S.anal && c && ((((S.anal.mensal || {})[m] || {})[c] || [])[0] > 0)) return true;
+  const ids = c ? (lojasPorContrato().get(c) || []).map(l => l.IdLoja) : r.loja ? [r.loja.IdLoja] : [];
+  const o = (S.data && S.data.mensal[m]) || {};
+  return ids.some(id => o[id] && o[id][0] > 0);
+}
+function vagoSeSaiu(r, m) {
+  if (r.vazio) return r;
+  const saiu = r.loja ? r.loja['Situação'] === 'Inativo' : true;
+  if (saiu && !temVendaNoMes(r, m)) return { vazio: true, nome: 'Vago (era ' + r.nome + ')', era: r, escolhido: r.escolhido };
+  return r;
+}
+function valoresEspaco(res, m, fonte) {
+  const out = { vendas: null, m2: null, cresc: null, div: null };
+  if (!res || res.vazio || (!res.contrato && !res.loja)) return out;
+  const c = res.contrato;
+  const abl = c ? ablContrato(c) : ablNum(res.loja);
+  if (fonte === 'aud') {
+    const ids = c ? (lojasPorContrato().get(c) || []).map(l => l.IdLoja) : [res.loja.IdLoja];
+    const tot = mm => { const o = (S.data && S.data.mensal[mm]) || {}; let s = null; ids.forEach(id => { if (o[id]) s = (s || 0) + o[id][0]; }); return s; };
+    out.vendas = tot(m);
+    const fechado = m < today().slice(0, 7);
+    const ly = tot(addMonth(m, -12));
+    if (out.vendas != null && fechado && ly) out.cresc = variacao(out.vendas, ly);
+  } else if (S.anal && c) {
+    const D = com21Mes(m);
+    out.vendas = c in D.cur ? D.cur[c] : null;
+    if (out.vendas != null && D.ly[c]) out.cresc = variacao(out.vendas, D.ly[c]);
+  }
+  if (out.vendas != null && abl > 0) out.m2 = out.vendas / abl;
+  if (S.anal && c) { const cz = ((S.anal.cruz || {})[m] || {})[c]; if (cz && cz[1]) out.div = Math.abs(cz[0] - cz[1]) / cz[1] * 100; }
+  return out;
+}
+
+VIEWS.mapa = () => {
+  const P = window.MAPA_PLANTA;
+  if (!S.anal && !S.analBusy && !S.analErr) loadAnal();
+  const pisos = P ? Object.keys(P) : [];
+  const piso = pisos.includes(S.ui.mapaPiso) ? S.ui.mapaPiso : pisos[0];
+  const met = S.ui.mapaMet || 'vendas';
+  let fonte = S.ui.mapaFonte || (S.anal && S.anal.ultima ? 'com21' : 'aud');
+  if (met === 'div') fonte = 'com21';
+  const ms = fonte === 'com21' ? mesesCom21() : Object.keys((S.data && S.data.mensal) || {}).sort();
+  let m = S.ui.anMes || (fonte === 'com21' && S.anal && S.anal.ultima ? S.anal.ultima.slice(0, 7) : today().slice(0, 7));
+  if (ms.length && !ms.includes(m)) m = ms[ms.length - 1];
+  const edit = S.ui.mapaEdit && isMaster();
+  const head = `${topbar({ title: 'Painel', sub: 'Mapa de calor por piso' })}
+  <main><div class="wrap"><div class="gutter" style="padding-top:14px">${painelAbas()}</div>`;
+  if (!P) return { html: head + '<div class="empty">Planta não encontrada no app.</div></div></main>' + navbar('painel') };
+  const F = P[piso];
+  const linhasMapa = mapaLinhas();
+  const itens = espacosDoPiso(piso).map(e => { const r = vagoSeSaiu(resolverEspaco(e, linhasMapa, m), m); const vals = valoresEspaco(r, m, fonte); return { e, r, vals, v: vals[met] }; });
+  // rótulo só no maior pedaço de cada loja
+  const chave = it => it.r.loja ? 'L' + it.r.loja.IdLoja : it.r.contrato ? 'C' + it.r.contrato : 'E' + it.e.id;
+  const maior = {};
+  itens.forEach(it => { const k = chave(it); if (!maior[k] || it.e.r > maior[k].e.r) maior[k] = it; });
+  const zoom = S.ui.mapaZoom || 1;
+  const sel = S.ui.mapaSel ? itens.find(it => it.e.id === S.ui.mapaSel) : null;
+  let svg = `<svg viewBox="${F.vb.join(' ')}" class="planta${edit && S.ui.mapaTool ? ' planta-ed' : ''}" data-piso="${esc(piso)}" style="width:${zoom * 100}%" role="img" aria-label="Planta do piso ${esc(piso)}">`;
+  F.corredor.forEach(c => { svg += `<path d="${c}" class="hm-corr"/>`; });
+  itens.forEach(it => {
+    const { e } = it;
+    const fx = edit ? (it.r.vazio ? 'na' : it.r.semLoja ? 'na' : 'edit') : (it.r.vazio ? 'na' : faixa(met, it.v));
+    svg += `<g data-esp="${e.id}" ${e.extra ? 'data-extra="1"' : ''} style="cursor:${edit && S.ui.mapaTool === 'move' && e.extra ? 'move' : 'pointer'}"><path d="${e.d}" class="hm-${fx}${sel && sel.e.id === e.id ? ' hm-sel' : ''}${edit && S.ui.mapaTool === 'move' && e.extra ? ' hm-movel' : ''}"/></g>`;
+  });
+  if (edit && S.ui.mapaTool === 'move') itens.forEach(({ e }) => { if (e.extra) svg += `<circle class="hm-alca" data-alca="${e.id}" cx="${e.cx + e.w / 2}" cy="${e.cy + e.h / 2}" r="${Math.max(9, Math.min(F.vb[2], F.vb[3]) * 0.012)}"/>`; });
+  // rótulos por cima de todas as formas (no ponto mais "dentro" de cada uma)
+  itens.forEach(it => {
+    const { e } = it;
+    const lab = edit ? (it.r.vazio ? 'Vago' : it.r.nome) : (it.v == null || maior[chave(it)] !== it ? '' : MET[met].fmt(it.v));
+    if (!lab) return;
+    const larg = e.r * 2;
+    const txt = edit ? lab.slice(0, Math.max(3, Math.floor(larg / 11))) : lab;
+    const fs = Math.min(edit ? 22 : 30, larg / (txt.length * 0.62 + 0.3), e.r * 1.3);
+    if (fs >= (edit ? 8 : 14)) svg += `<text x="${e.cx}" y="${e.cy + fs * 0.36}" font-size="${fs.toFixed(1)}" class="hm-txt">${esc(txt)}</text>`;
+    else if (!edit) svg += `<g class="hm-tag"><rect x="${e.cx - txt.length * 4.2 - 5}" y="${e.cy - 9}" width="${txt.length * 8.4 + 10}" height="18" rx="3"/><text x="${e.cx}" y="${e.cy + 4.5}" font-size="13" class="hm-txt">${esc(txt)}</text></g>`;
+  });
+  svg += '</svg>';
+  const alertas = isMaster() ? alertasMapa() : '';
+  const lista = itens.filter(it => !it.r.vazio && maior[chave(it)] === it).sort((a, b) => (b.v == null ? -Infinity : b.v) - (a.v == null ? -Infinity : a.v));
+  const vagos = itens.filter(it => it.r.vazio).length;
+  const selHtml = sel ? (() => {
+    const r = sel.r, v = sel.vals;
+    return `<div class="card" style="padding:14px;display:grid;gap:8px;border-left:6px solid var(--hm-${r.vazio ? 'na' : faixa(met, sel.v)})">
+      <div style="display:flex;justify-content:space-between;gap:8px"><div><b style="font-size:16px">${esc(r.nome)}</b><div class="muted" style="font-size:12.5px">Espaço ${esc(sel.e.id)}${r.loja ? ' · LUC ' + esc(r.loja.Luc) : ''}${r.contrato ? ' · contrato ' + esc(r.contrato) : ''}${r.escolhido ? ' · escolhido pelo master' : ''}</div>${historicoEspaco(sel.e, linhasMapa)}</div><button class="icon-btn" data-act="mapaFechar" aria-label="Fechar">${ICON.x}</button></div>
+      ${r.vazio ? '<span class="muted">Espaço sem loja.</span>' : `<div class="kpis" style="grid-template-columns:1fr 1fr">${Object.keys(MET).map(k => `<div class="kpi" style="padding:10px"><span class="l">${MET[k].nome}</span><span class="v num" style="font-size:17px">${v[k] == null ? '—' : MET[k].unid(v[k])}</span></div>`).join('')}</div>`}
+      <div style="display:grid;grid-template-columns:${r.loja && isMaster() ? '1fr 1fr' : '1fr'};gap:8px">
+        ${r.loja ? `<button class="btn" data-loja="${esc(r.loja.IdLoja)}" data-lojames="${m}">${ICON.store}Abrir loja</button>` : ''}
+        ${isMaster() ? `<button class="btn" data-act="mapaTrocar" data-id="${esc(sel.e.id)}">${ICON.edit}Trocar loja</button>` : ''}
+      </div></div>`;
+  })() : '';
+  const html = head + `
+    <div class="gutter section" style="display:grid;gap:10px">
+      <div class="seg">${pisos.map(p => `<button data-mpiso="${p}" aria-pressed="${p === piso}">${p}</button>`).join('')}</div>
+      <div class="seg" style="font-size:12.5px">${Object.keys(MET).map(k => `<button data-mmet="${k}" aria-pressed="${met === k}">${MET[k].nome}</button>`).join('')}</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        ${met === 'div' ? '<span class="muted" style="font-size:12.5px">Divergência compara auditoria × lojista</span>' : `<div class="seg" style="flex:1;min-width:220px;font-size:12.5px">${[['com21', 'Lojista (Com21)'], ['aud', 'Auditoria']].map(([k, l]) => `<button data-mfonte="${k}" aria-pressed="${fonte === k}">${l}</button>`).join('')}</div>`}
+      </div>
+      <div class="month-nav">
+        <button class="cal-nav" data-act="anMes" data-mes="${addMonth(m, -1)}" ${ms.length && m <= ms[0] ? 'disabled' : ''} aria-label="Mês anterior">${ICON.left}</button>
+        <strong>${esc(mesNome(m))}${fonte === 'com21' && S.anal && S.anal.comp && S.anal.comp.mes === m && S.anal.comp.ate < daysIn(m) ? ` <span class="muted" style="font-weight:600;font-size:13px">até dia ${S.anal.comp.ate}</span>` : ''}</strong>
+        <button class="cal-nav" data-act="anMes" data-mes="${addMonth(m, 1)}" ${ms.length && m >= ms[ms.length - 1] ? 'disabled' : ''} aria-label="Próximo mês">${ICON.right}</button>
+      </div>
+      ${fonte === 'com21' && !S.anal ? `<div class="alert warn"><div>${S.analBusy ? 'Carregando os dados do Com21…' : 'Sem dados do Com21 neste aparelho ainda.'}</div></div>` : ''}
+      ${alertas}
+      ${edit ? `<div class="alert warn"><div><b>Modo edição.</b> ${{ draw: 'Arraste o dedo na planta para desenhar o espaço. Um toque só cria um quiosque quadrado.', move: 'Arraste um espaço desenhado para mudar de lugar. Puxe a bolinha do canto para mudar o tamanho.' }[S.ui.mapaTool] || 'Toque num espaço para escolher a loja que fica nele ou para tirá-lo do mapa.'}</div></div>` : ''}
+    </div>
+    <div class="planta-wrap gutter"><div class="planta-scroll">${svg}</div>
+      <div class="planta-zoom"><span class="muted" style="font-size:12px;align-self:center;margin-right:auto">Toque numa loja para ver os números</span>${[[1, '1×'], [1.7, '2×'], [2.6, '3×']].map(([z, l]) => `<button data-act="mapaZoom" data-z="${z}" aria-pressed="${zoom === z}" aria-label="Zoom ${l}">${l}</button>`).join('')}</div></div>
+    <div class="gutter" style="display:grid;gap:10px;padding-top:10px">
+      ${edit ? '' : `<div class="legend hm-legend">${legendaFaixas(met)}</div>`}
+      ${selHtml}
+      ${isMaster() ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn ${edit ? 'primary' : ''}" data-act="mapaEdit">${ICON.edit}${edit ? 'Concluir edição' : 'Escolher lojas'}</button><button class="btn" data-act="faixas">${ICON.chart}Faixas de cor</button></div>
+        ${edit ? ferramentasPlanta(piso) : ''}` : ''}
+    </div>
+    <div class="section">
+      <h3 class="h2 gutter">Lojas do ${esc(piso)} <span>${lista.length}${vagos ? ' · ' + vagos + ' espaço' + (vagos > 1 ? 's' : '') + ' vago' + (vagos > 1 ? 's' : '') : ''}</span></h3>
+      <div class="list">${lista.map(it => `<button class="row" style="grid-template-columns:auto 1fr auto;gap:12px" data-esp="${it.e.id}"><span class="hm-dot hm-${faixa(met, it.v)}"></span><div><div class="t">${esc(it.r.nome)}</div><div class="s">${it.r.loja ? 'LUC ' + esc(it.r.loja.Luc) : it.r.contrato ? 'Contrato ' + esc(it.r.contrato) : 'sem loja ligada'}</div></div><div class="v num">${it.v == null ? '—' : esc(MET[met].unid(it.v))}</div></button>`).join('')}</div>
+    </div>
+  </div></main>
+  ${navbar('painel')}`;
+  return { html, mount() { if (edit && S.ui.mapaTool) ligarEditorPlanta(); } };
+};
+
+/* ---------- Escolher a loja de um espaço (master) ---------- */
+VIEWS.mapaEspaco = (p) => {
+  const P = window.MAPA_PLANTA || {};
+  let e = null; Object.keys(P).forEach(pp => espacosDoPiso(pp).forEach(x => { if (x.id === p.id) e = x; }));
+  if (!e || !isMaster()) return { html: topbar({ title: 'Espaço', backBtn: true }) + '<div class="empty">Espaço não encontrado.</div>' };
+  const mAtual = today().slice(0, 7);
+  const r = resolverEspaco(e);
+  const sug = resolverEspaco(e, {});
+  const piso = p.id.slice(0, 2);
+  const hist = linhasEspaco(e.id).slice().reverse();
+  const desde = S.ui.espDesde == null ? mAtual : S.ui.espDesde;
+  const optsDesde = [mAtual]; for (let i = 1; i <= 24; i++) optsDesde.push(addMonth(mAtual, -i));
+  const ls = lojasAll().slice().sort((a, b) => (a['Situação'] === 'Inativo') - (b['Situação'] === 'Inativo') || ((a.Piso === piso) ? 0 : 1) - ((b.Piso === piso) ? 0 : 1) || String(a.Luc).localeCompare(String(b.Luc), 'pt-BR', { numeric: true }));
+  const contratosLivres = S.anal ? Object.keys(S.anal.contratos).filter(c => !lojaDoContrato(c)).sort((a, b) => (S.anal.contratos[b].ultima || '').localeCompare(S.anal.contratos[a].ultima || '')) : [];
+  const opt = (val, t, s, on) => `<button class="row" style="grid-template-columns:1fr auto" data-act="escolher" data-val="${esc(val)}" data-busca="${esc(norm(t + ' ' + s))}"><div><div class="t">${esc(t)}</div><div class="s">${esc(s)}</div></div><div class="v">${on ? '<span class="status st-ok">Atual</span>' : ''}</div></button>`;
+  const html = `${topbar({ title: 'Espaço ' + p.id, sub: 'Qual loja fica aqui?', backBtn: true })}
+  <main><div class="wrap">
+    <div class="gutter section" style="display:grid;gap:8px">
+      <div class="card" style="padding:12px 14px"><b>Agora:</b> ${esc(r.nome)}${r.escolhido ? '' : ' <span class="muted">(sugestão pelo contrato da planta)</span>'}<div class="muted" style="font-size:12.5px">${e.extra ? 'Quiosque desenhado pelo master' : e.contrato ? 'Contrato na planta: ' + esc(e.contrato) : 'Espaço sem contrato na planta'}</div>
+        <div style="display:grid;grid-template-columns:${e.extra ? '1fr 1fr' : '1fr'};gap:8px;margin-top:8px">
+          <button class="btn" data-act="mapaOcultar" data-id="${esc(e.id)}">${ICON.x}${S.ui.ocultarConf === e.id ? 'Toque de novo: tirar' : 'Tirar do mapa'}</button>
+          ${e.extra ? `<button class="btn" data-act="mapaExtraDel" data-id="${esc(e.id)}" style="color:var(--bad)">${S.ui.apagarConf === e.id ? 'Toque de novo: apagar' : 'Apagar de vez'}</button>` : ''}</div>
+        <div class="muted" style="font-size:12px;margin-top:6px">"Tirar do mapa" esconde o espaço e guarda a loja dele: dá para devolver depois em "Espaços retirados".${e.extra ? ' "Apagar de vez" some com o espaço e com o histórico de lojas dele.' : ''}</div></div>
+      <div class="field" style="margin:0"><label for="espDesde">A troca vale a partir de</label>
+        <select class="input" id="espDesde"><option value="" ${desde === '' ? 'selected' : ''}>Sempre (corrige o histórico todo)</option>${optsDesde.map(k => `<option value="${k}" ${k === desde ? 'selected' : ''}>${esc(mesNome(k))}</option>`).join('')}</select>
+        <div class="hint">Os meses anteriores continuam mostrando quem estava no espaço.</div></div>
+      ${hist.length ? `<div class="card" style="padding:10px 14px;display:grid;gap:6px"><b style="font-size:13.5px">Trocas registradas</b>${hist.map(h => `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px"><span>${h.Desde ? 'Desde ' + esc(mesNome(h.Desde)) : 'Desde sempre'}: <b>${esc(h.IdLoja ? (lojaById(h.IdLoja) || {}).NomeFantasia || h.IdLoja : h.Contrato ? nomeContrato(h.Contrato) : h.Rotulo === 'Sugestao' ? 'sugestão da planta' : h.Rotulo || 'Disponível')}</b></span><button class="btn" style="min-height:32px;padding:4px 10px;font-size:12.5px" data-act="mapaRemover" data-id="${esc(e.id)}" data-desde="${esc(h.Desde || '')}">Remover</button></div>`).join('')}</div>` : ''}
+      <div class="search" style="padding:0"><input id="espBusca" type="search" placeholder="Buscar loja, LUC ou contrato…" value="${esc(S.ui.espBusca || '')}" autocomplete="off"></div>
+      <div id="espErr"></div>
+    </div>
+    <div class="list" id="espOpts">
+      ${opt('', 'Usar a sugestão da planta', sug.nome, !r.escolhido)}
+      ${opt('V:Disponível', 'Disponível (espaço vago)', 'fica cinza no mapa', r.escolhido && r.vazio && r.nome === 'Disponível')}
+      ${opt('V:Expansão', 'Expansão / obra', 'fica cinza no mapa', r.escolhido && r.vazio && r.nome === 'Expansão')}
+      ${ls.map(l => opt('L:' + l.IdLoja, l.NomeFantasia, `LUC ${l.Luc} · ${l.Piso || '—'}${l.Contrato ? ' · contrato ' + l.Contrato : ''}${l['Situação'] === 'Inativo' ? ' · inativa' : ''}`, r.escolhido && r.loja && r.loja.IdLoja === l.IdLoja)).join('')}
+      ${contratosLivres.length ? `<div class="group-h"><span>Só no Com21 (sem cadastro no app)</span></div>` + contratosLivres.map(c => { const k = S.anal.contratos[c]; return opt('C:' + c, tituloCase(k.nome), `Contrato ${c} · LUC ${k.luc} · último dado ${dBR(k.ultima)}`, r.escolhido && !r.loja && r.contrato === c); }).join('') : ''}
+    </div>
+  </div></main>`;
+  return { html, mount() { filtrarEscolhas(); } };
+};
+function filtrarEscolhas() {
+  const q = norm(S.ui.espBusca || '');
+  $$('#espOpts [data-busca]').forEach(b => { b.hidden = !!q && !b.dataset.busca.includes(q) && b.dataset.val !== ''; });
+}
+async function escolherEspaco(id, val) {
+  if (!DEMO && !navigator.onLine) { $('#espErr').innerHTML = '<div class="alert bad">Alterar o mapa precisa de internet.</div>'; return; }
+  const m = val === '' ? { Rotulo: 'Sugestao' } : val.startsWith('L:') ? { IdLoja: val.slice(2) } : val.startsWith('C:') ? { Contrato: val.slice(2) } : { Rotulo: val.slice(2) };
+  m.Piso = id.slice(0, 2);
+  m.Desde = $('#espDesde') ? $('#espDesde').value : today().slice(0, 7);
+  $$('#espOpts button').forEach(b => { b.disabled = true; });
+  try {
+    const r = await api('salvarMapa', { mudancas: { [id]: m } });
+    S.ui.espDesde = null;
+    if (S.data) S.data.mapa = r.mapa;
+    S.ver++; await persist();
+    S.ui.espBusca = '';
+    toast('Mapa atualizado.');
+    back();
+  } catch (e) { $('#espErr').innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; $$('#espOpts button').forEach(b => { b.disabled = false; }); }
+}
+
+/* ---------- Faixas de cor e limites (master) ---------- */
+VIEWS.faixas = () => {
+  if (!isMaster()) return VIEWS.painel();
+  const campo = (k, rot, hint) => `<div class="field"><label for="cf_${k}">${rot}</label><input class="input num" id="cf_${k}" data-fx="${k}" inputmode="decimal" value="${esc(String(cfg(k)).replace('.', ','))}">${hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
+  const bloco = (met, t, a, b, hint) => `<div class="card" style="padding:14px;display:grid;gap:10px"><b>${t}</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${a}${b}</div><div class="hm-legend legend" style="margin:0">${legendaFaixas(met)}</div>${hint ? `<div class="hint muted" style="font-size:12.5px">${hint}</div>` : ''}</div>`;
+  const html = `${topbar({ title: 'Faixas de cor e limites', backBtn: true })}
+  <main class="form-main"><div class="wrap gutter" style="display:grid;gap:14px;padding-top:14px">
+    <div class="muted" style="font-size:13.5px">Defina a partir de quando cada loja fica <b style="color:var(--hm-bad)">vermelha</b>, <b style="color:#b8860b">amarela</b> ou <b style="color:var(--hm-ok)">verde</b> no mapa. Vale para todas as lojas e para todos que veem o mapa.</div>
+    ${bloco('vendas', 'Vendas do mês (R$)', campo('mapa_vendas_verm', 'Vermelho abaixo de'), campo('mapa_vendas_verde', 'Verde a partir de'))}
+    ${bloco('m2', 'Venda por m² no mês (R$/m²)', campo('mapa_m2_verm', 'Vermelho abaixo de'), campo('mapa_m2_verde', 'Verde a partir de'))}
+    ${bloco('cresc', 'Crescimento sobre o mesmo mês do ano anterior (%)', campo('mapa_cresc_verm', 'Vermelho abaixo de'), campo('mapa_cresc_verde', 'Verde a partir de'), 'Use número negativo para queda (ex.: -5).')}
+    ${bloco('div', 'Divergência auditoria × lojista (%)', campo('mapa_div_verde', 'Verde até'), campo('mapa_div_verm', 'Vermelho acima de'), 'Aqui quanto menor, melhor.')}
+    <div class="card" style="padding:14px;display:grid;gap:10px"><b>Análises</b>${campo('div_limite', 'Diferença aceitável por dia entre auditoria e lojista (%)', 'Dias acima disso aparecem como "com diferença" nas análises e na comparação dia a dia.')}
+      ${campo('abl_total', 'ABL total do shopping (m²)', 'Usada na taxa de ocupação do Resumo: ABL das lojas fixas ativas ÷ ABL total.')}
+      ${campo('cto_limite', 'Custo de ocupação: vermelho acima de (% das vendas)', 'Boleto inteiro da loja (aluguel mínimo, percentual, condomínio, fundo de promoção e outras cobranças) ÷ vendas.')}
+      ${campo('aviso_dias', 'Avisar quando um relatório ficar sem importar por mais de (dias)', 'Vale para Com21, fluxo e faturamento. O aviso aparece para o master no Resumo.')}</div>
+    <div id="fxErr"></div>
+  </div></main>
+  <div class="formbar"><button class="btn" data-act="back">Cancelar</button><button class="btn primary" data-act="saveFaixas">${ICON.check}Salvar</button></div>`;
+  return { html, form: true };
+};
+async function saveFaixas() {
+  if (!DEMO && !navigator.onLine) { $('#fxErr').innerHTML = '<div class="alert bad">Precisa de internet.</div>'; return; }
+  const valores = {}; let erro = '';
+  $$('[data-fx]').forEach(i => { const v = i.value.trim().replace(/\./g, '').replace(',', '.'); if (!/^-?\d+(\.\d+)?$/.test(v)) erro = 'Use apenas números.'; valores[i.dataset.fx] = +v; });
+  const par = (a, b, msg) => { if (!erro && valores[a] > valores[b]) erro = msg; };
+  par('mapa_vendas_verm', 'mapa_vendas_verde', 'Vendas: o limite do vermelho deve ser menor que o do verde.');
+  par('mapa_m2_verm', 'mapa_m2_verde', 'Venda por m²: o limite do vermelho deve ser menor que o do verde.');
+  par('mapa_cresc_verm', 'mapa_cresc_verde', 'Crescimento: o limite do vermelho deve ser menor que o do verde.');
+  par('mapa_div_verde', 'mapa_div_verm', 'Divergência: o limite do verde deve ser menor que o do vermelho.');
+  if (erro) { $('#fxErr').innerHTML = `<div class="alert bad">${esc(erro)}</div>`; return; }
+  const btn = $('[data-act="saveFaixas"]'); btn.disabled = true;
+  try {
+    const r = await api('salvarConfig', { valores });
+    if (S.data) S.data.config = r.config;
+    if (S.anal) S.anal.limite = r.config.div_limite;
+    S.ver++; await persist();
+    toast('Faixas salvas.');
+    back();
+    if (S.anal && valores.div_limite !== undefined) loadAnal(true);
+  } catch (e) { $('#fxErr').innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; btn.disabled = false; }
+}
+
+/* ---------- Importar o relatório do Com21 (master) ---------- */
+const nrmCab = s => norm(s).replace(/[^a-z0-9]/g, '');
+const CAB_COM21 = ['datadavenda', 'numerodocontrato', 'loja', 'nomefantasia', 'tipodeloja', 'ramodeatividade', 'vendas1', 'vendas2', 'vendas3', 'vendastotais'];
+function numBR(v) {
+  if (typeof v === 'number') return v;
+  let s = String(v == null ? '' : v).replace(/[^\d,.-]/g, '');
+  if (!s) return 0;
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  const n = parseFloat(s); return isNaN(n) ? 0 : n;
+}
+function ymdCom21(v) {
+  if (typeof v === 'number' && v > 20000 && v < 80000) { const d = new Date(Math.round((v - 25569) * 864e5)); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
+  const s = String(v == null ? '' : v).trim();
+  let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (m) return m[3] + '-' + pad(m[2]) + '-' + pad(m[1]);
+  m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[0] : '';
+}
+async function lerArquivoCom21(file) {
+  if (!file) return;
+  S.imp = { lendo: true, nome: file.name }; render();
+  try {
+    await carregarXLSX();
+    const buf = await file.arrayBuffer();
+    const wb = window.XLSX.read(buf, { type: 'array', raw: /\.csv$/i.test(file.name) });
+    let rows = null, pos = null;
+    for (const nome of wb.SheetNames) {
+      const aoa = window.XLSX.utils.sheet_to_json(wb.Sheets[nome], { header: 1, raw: true, defval: '' });
+      for (let i = 0; i < Math.min(15, aoa.length); i++) {
+        const cab = aoa[i].map(nrmCab);
+        if (cab.includes('datadavenda') && cab.includes('vendastotais')) { pos = CAB_COM21.map(c => cab.indexOf(c)); rows = aoa.slice(i + 1); break; }
+      }
+      if (rows) break;
+    }
+    if (!rows) throw new Error('Não encontrei as colunas "Data da Venda" e "Vendas Totais". Use o relatório de vendas totais do Com21.');
+    const linhas = []; let ign = 0;
+    rows.forEach(r => {
+      const g = k => pos[k] < 0 ? '' : r[pos[k]];
+      const d = ymdCom21(g(0)), c = String(g(1) == null ? '' : g(1)).trim();
+      if (!d || !c) { if (r.some(x => x !== '' && x != null)) ign++; return; }
+      const v1 = numBR(g(6)), v2 = numBR(g(7)), v3 = numBR(g(8));
+      const tot = pos[9] < 0 || g(9) === '' ? v1 + v2 + v3 : numBR(g(9));
+      linhas.push([d, c, String(g(2)).trim(), String(g(3)).trim(), String(g(4)).trim(), String(g(5)).trim(), v1, v2, v3, Math.round(tot * 100) / 100]);
+    });
+    if (!linhas.length) throw new Error('O arquivo não tem linhas de venda.');
+    const ds = linhas.map(l => l[0]).sort();
+    const contratos = Array.from(new Set(linhas.map(l => l[1])));
+    S.imp = { nome: file.name, linhas, ign, de: ds[0], ate: ds[ds.length - 1], contratos, total: linhas.reduce((s, l) => s + l[9], 0) };
+  } catch (e) { S.imp = { erro: e.message }; }
+  render();
+}
+async function enviarImportacao() {
+  const I = S.imp; if (!I || !I.linhas || I.enviando) return;
+  if (!DEMO && !navigator.onLine) return toast('Importar precisa de internet.');
+  I.enviando = true; I.feito = 0; render();
+  const TAM = 8000;
+  try {
+    for (let i = 0; i < I.linhas.length; i += TAM) {
+      await api('importarLojista', { linhas: I.linhas.slice(i, i + TAM), inicio: i === 0, ultima: i + TAM >= I.linhas.length, de: I.de, ate: I.ate, contratos: I.contratos, totalLinhas: I.linhas.length });
+      I.feito = Math.min(I.linhas.length, i + TAM);
+      const b = $('#impProg'); if (b) { b.style.width = (I.feito / I.linhas.length * 100).toFixed(0) + '%'; $('#impProgTxt').textContent = int(I.feito) + ' de ' + int(I.linhas.length) + ' linhas enviadas'; }
+    }
+    S.imp = { ok: `${int(I.linhas.length)} linhas importadas (${dBR(I.de)} a ${dBR(I.ate)}).` };
+    toast('Vendas do Com21 importadas.');
+    loadAnal(true);
+  } catch (e) { I.enviando = false; I.erroEnvio = e.message + (I.feito ? ` (${int(I.feito)} linhas já tinham sido enviadas; importe o arquivo de novo para completar)` : ''); }
+  render();
+}
+async function importarColado() {
+  if (!DEMO && !navigator.onLine) return toast('Precisa de internet.');
+  const btn = $('[data-act="impColado"]'); if (btn) { btn.disabled = true; btn.lastChild.textContent = 'Processando…'; }
+  try {
+    const r = await api('importarColado');
+    S.imp = { ok: `${int(r.linhas)} linhas importadas da aba Com21_Colar (${dBR(r.de)} a ${dBR(r.ate)}).` };
+    loadAnal(true);
+  } catch (e) { S.imp = { erro: e.message }; }
+  render();
+}
+VIEWS.importar = () => {
+  if (!isMaster()) return VIEWS.painel();
+  const I = S.imp || {};
+  const html = `${topbar({ title: 'Importar dados', backBtn: true })}
+  <main><div class="wrap gutter" style="display:grid;gap:14px;padding-top:14px">
+    ${I.ok ? `<div class="alert ok"><div>${esc(I.ok)}</div></div>` : ''}
+    ${I.erro ? `<div class="alert bad"><div>${esc(I.erro)}</div></div>` : ''}
+    <div class="card" style="padding:16px;display:grid;gap:12px">
+      <b>Vendas do Com21</b>
+      <div class="muted" style="font-size:13.5px">Escolha o relatório de vendas totais (.xlsx) exportado do Com21, com as colunas Data da Venda, Numero Do Contrato, Loja, Nome Fantasia, Vendas1, Vendas2, Vendas3 e Vendas Totais. Pode ser de um mês ou de vários.</div>
+      <label class="btn primary" style="position:relative">${ICON.plus}Escolher arquivo<input type="file" id="impArq" accept=".xlsx,.xls,.csv" style="position:absolute;inset:0;opacity:0"></label>
+      ${I.lendo ? `<div class="loading">Lendo ${esc(I.nome)}…</div>` : ''}
+      ${I.linhas ? `<div class="kpis">
+        <div class="kpi wide"><span class="l">${esc(I.nome)}</span><span class="v num">${dBR(I.de)} a ${dBR(I.ate)}</span></div>
+        <div class="kpi"><span class="l">Linhas</span><span class="v num">${int(I.linhas.length)}</span>${I.ign ? `<span class="d muted">${I.ign} ignoradas</span>` : ''}</div>
+        <div class="kpi"><span class="l">Contratos</span><span class="v num">${int(I.contratos.length)}</span></div>
+        <div class="kpi wide"><span class="l">Vendas totais no arquivo</span><span class="v num">${money(I.total)}</span></div></div>
+        <div class="alert warn"><div>As vendas desses contratos entre ${dBR(I.de)} e ${dBR(I.ate)} que já estiverem na planilha serão <b>substituídas</b> pelas do arquivo. O resto fica como está.</div></div>
+        ${I.erroEnvio ? `<div class="alert bad"><div>${esc(I.erroEnvio)}</div></div>` : ''}
+        ${I.enviando ? `<div class="bar"><i id="impProg" style="width:${I.feito ? (I.feito / I.linhas.length * 100).toFixed(0) : 2}%"></i></div><div class="muted num" id="impProgTxt" style="font-size:13px">Enviando…</div>`
+          : `<button class="btn primary" data-act="impEnviar">${ICON.check}Enviar para a planilha</button>`}` : ''}
+    </div>
+    <div class="card" style="padding:16px;display:grid;gap:10px">
+      <b>Vendas do Com21, colando na planilha</b>
+      <div class="muted" style="font-size:13.5px">Abra a planilha, vá na aba <b>Com21_Colar</b>, cole o relatório a partir da célula A1 (com ou sem o cabeçalho) e toque no botão abaixo. A aba é limpa depois de processar.</div>
+      <button class="btn" data-act="impColado">${ICON.sync}Processar a aba Com21_Colar</button>
+    </div>
+    <div class="card" style="padding:16px;display:grid;gap:10px">
+      <b>Fluxo de visitantes</b>
+      <div class="muted" style="font-size:13.5px">Relatório "Fluxo por dia" (.xls ou .xlsx). Os dias do arquivo substituem os que já estavam na planilha.</div>
+      <label class="btn primary" style="position:relative">${ICON.plus}Escolher arquivo de fluxo<input type="file" id="impFluxo" accept=".xlsx,.xls,.csv" style="position:absolute;inset:0;opacity:0"></label>
+      <button class="btn" data-act="impColadoTipo" data-tipo="fluxo">${ICON.sync}Processar a aba Fluxo_Colar</button>
+    </div>
+    <div class="card" style="padding:16px;display:grid;gap:10px">
+      <b>Faturamento</b>
+      <div class="muted" style="font-size:13.5px">Relatório de faturamento RMD (.xls ou .xlsx). Só entram cobranças <b>emitidas ou baixadas</b>; as canceladas ficam de fora. Os meses de referência do arquivo substituem os que já estavam na planilha.</div>
+      <label class="btn primary" style="position:relative">${ICON.plus}Escolher arquivo de faturamento<input type="file" id="impFat" accept=".xlsx,.xls,.csv" style="position:absolute;inset:0;opacity:0"></label>
+      <button class="btn" data-act="impColadoTipo" data-tipo="faturamento">${ICON.sync}Processar a aba Faturamento_Colar</button>
+    </div>
+    ${I.enviando && I.tipo ? `<div class="loading">Enviando ${esc(I.nome)}…</div>` : ''}
+    <div class="muted" style="font-size:12.5px">Os dados ficam nas abas <b>Vendas_Lojista</b>, <b>Fluxo</b> e <b>Faturamento</b>. O cinema, a Littera e a Fini entram pelo total; no cinema o app guarda também bilheteria (Vendas1), bomboniere (Vendas2) e publicidade (Vendas3).</div>
+  </div></main>`;
+  return { html };
+};
+
+/* ---------- Juntar as lojas do cinema (master) ---------- */
+function cinemaSeparado() {
+  return lojasAll().filter(l => /^20102-/.test(String(l.Contrato).trim()) && l['Situação'] !== 'Inativo');
+}
+VIEWS.cinema = () => {
+  const ps = cinemaSeparado();
+  const n = merged().list.filter(v => ps.some(l => l.IdLoja === v.loja)).length;
+  const html = `${topbar({ title: 'Cinema numa loja só', backBtn: true })}
+  <main><div class="wrap gutter" style="display:grid;gap:14px;padding-top:14px">
+    ${ps.length ? `<div class="card" style="padding:16px;display:grid;gap:10px">
+      <div>Hoje o cinema está em <b>${ps.length} lojas</b>: ${ps.map(l => esc(l.NomeFantasia)).join(', ')}.</div>
+      <div>O app vai:</div>
+      <ul style="margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px">
+        <li>criar a loja <b>Cine Show</b> (LUC 201, contrato 20102), com os campos Bilheteria, Bomboniere e Publicidade no lançamento;</li>
+        <li>somar os lançamentos antigos por dia (cada parte no seu campo) na loja nova${n ? ` (${int(n)} lançamentos carregados neste aparelho; os demais são somados na planilha)` : ''};</li>
+        <li>guardar os lançamentos originais na aba <b>Dados_Arquivo</b>;</li>
+        <li>deixar as ${ps.length} lojas antigas inativas.</li>
+      </ul>
+      <div class="alert warn"><div>Faça quando ninguém estiver lançando o cinema. Não dá para desfazer pelo app (os originais ficam guardados na aba Dados_Arquivo).</div></div>
+      <div id="cineErr"></div>
+      <button class="btn primary" data-act="cinemaGo">${ICON.check}Juntar agora</button></div>` : '<div class="alert ok"><div>O cinema já está numa loja só.</div></div>'}
+  </div></main>`;
+  return { html };
+};
+async function unificarCinema() {
+  if (!DEMO && !navigator.onLine) { $('#cineErr').innerHTML = '<div class="alert bad">Precisa de internet.</div>'; return; }
+  if (S.queue.some(q => q.type === 'venda' && cinemaSeparado().some(l => l.IdLoja === q.venda.Loja))) { $('#cineErr').innerHTML = '<div class="alert bad">Há lançamentos do cinema na fila deste aparelho. Sincronize antes.</div>'; return; }
+  const btn = $('[data-act="cinemaGo"]'); btn.disabled = true; btn.lastChild.textContent = 'Juntando… (pode levar até 1 minuto)';
+  try {
+    const r = await api('unificarCinema');
+    S.lojaFetched = new Set(); S.mesFetched = new Set();
+    toast(r.jaFeito ? 'O cinema já estava unificado.' : `Pronto: ${int(r.lancamentos)} lançamentos viraram ${int(r.dias)} dias em ${r.loja.NomeFantasia}.`);
+    await sync({ full: true, quiet: false });
+    back();
+  } catch (e) { $('#cineErr').innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; btn.disabled = false; btn.lastChild.textContent = 'Juntar agora'; }
+}
+
+/* ============================ Resumo do shopping (sócios) ============================ */
+const MES_CURTO = m => MESES[+m.slice(5) - 1].slice(0, 3) + '/' + m.slice(2, 4);
+const sinal = ok => `<span class="sem ${ok == null ? 'na' : ok ? 'ok' : 'bad'}" aria-label="${ok == null ? 'sem comparação' : ok ? 'bom' : 'atenção'}"></span>`;
+const fmtPP = v => v == null || !isFinite(v) ? '—' : v.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
+
+/* atributos de um contrato para os filtros (tipo de loja e segmento) */
+function attrContrato(c) {
+  const k = (S.anal && S.anal.contratos[c]) || {};
+  const l = lojaDoContrato(c);
+  return { tipo: tituloCase(k.tipo || (l && l.Tipo) || 'Sem tipo'), seg: tituloCase(k.ramo || (l && l.Segmento) || 'Sem segmento'), nome: nomeContrato(c) };
+}
+function filtroAtivo() { return !!(S.ui.rTipo || S.ui.rSeg || S.ui.rLoja); }
+function passaFiltro(c) {
+  if (S.ui.rLoja) return c === S.ui.rLoja;
+  const a = attrContrato(c);
+  return (!S.ui.rTipo || a.tipo === S.ui.rTipo) && (!S.ui.rSeg || a.seg === S.ui.rSeg);
+}
+const somaFiltro = (o, idx) => { let s = 0; for (const c in (o || {})) if (passaFiltro(c)) s += idx == null ? (+o[c] || 0) : (+o[c][idx] || 0); return s; };
+
+/* IPCA acumulado em 12 meses até m (ou até o último mês publicado antes de m) */
+function ipca12(m) {
+  const ind = (S.anal && S.anal.ind) || {};
+  let fim = m; for (let i = 0; i < 3 && !(ind[fim] && ind[fim].IPCA != null); i++) fim = addMonth(fim, -1);
+  if (!(ind[fim] && ind[fim].IPCA != null)) return null;
+  let f = 1, n = 0;
+  for (let i = 0; i < 12; i++) { const x = ind[addMonth(fim, -i)]; if (x && x.IPCA != null) { f *= 1 + x.IPCA / 100; n++; } }
+  return n === 12 ? { v: (f - 1) * 100, mes: fim, mesV: ind[fim].IPCA } : null;
+}
+/* último número da Abrasce informado até o mês m */
+function abrasce(m, campo) {
+  const ind = (S.anal && S.anal.ind) || {};
+  const ms = Object.keys(ind).filter(k => k <= m && ind[k][campo] != null).sort();
+  const k = ms[ms.length - 1];
+  return k ? { v: ind[k][campo], mes: k } : null;
+}
+
+function resumoMes(m) {
+  const A = S.anal; const r = {};
+  const D = com21Mes(m);
+  r.parcial = D.parcial; r.ate = D.ate;
+  r.vendas = somaFiltro(D.cur); r.vendasLy = somaFiltro(D.ly);
+  r.temVendas = Object.keys(D.cur).length > 0;
+  // fluxo (do shopping todo): mesmo período quando o mês ainda não acabou
+  const fl = A.fluxo || {};
+  let ateF = 0; for (let d = 1; d <= daysIn(m); d++) if (fl[m + '-' + pad(d)] != null) ateF = d;
+  const somaF = (mm, ate) => { let s = 0, n = 0; for (let d = 1; d <= Math.min(ate, daysIn(mm)); d++) { const v = fl[mm + '-' + pad(d)]; if (v != null) { s += v; n++; } } return n ? s : null; };
+  r.fluxo = ateF ? somaF(m, ateF) : null; r.fluxoLy = ateF ? somaF(addMonth(m, -12), ateF) : null; r.ateF = ateF;
+  r.fluxoParcial = ateF && ateF < daysIn(m);
+  // mesmos dias da semana: cada dia comparado com o de 52 semanas antes (tira o efeito de ter mais ou menos fins de semana)
+  let fa = 0, fb = 0, np = 0;
+  for (let d = 1; d <= ateF; d++) { const k = m + '-' + pad(d); const v = fl[k], w = fl[addDays(k, -364)]; if (v != null && w != null) { fa += v; fb += w; np++; } }
+  r.fluxoSemana = fb && np >= ateF * 0.8 ? variacao(fa, fb) : null;
+  // faturamento (só emitidas e baixadas)
+  const F = (A.fat || {})[m] || {}, Fly = (A.fat || {})[addMonth(m, -12)] || {};
+  r.temFat = Object.keys(F).length > 0;
+  r.fat = somaFiltro(F, 0); r.receb = somaFiltro(F, 1); r.fatLy = somaFiltro(Fly, 0);
+  // inadimplência: só cobranças já vencidas na data do relatório, por tipo
+  const In = (A.inad || {})[m] || {};
+  r.inadTipo = [0, 1, 2].map(i => { let v = 0, ab = 0; for (const c in In) if (passaFiltro(c)) { v += In[c][i * 2]; ab += In[c][i * 2 + 1]; } return { venc: v, aberto: ab, pct: v ? ab / v * 100 : null }; });
+  let aV = 0; for (const c in In) if (passaFiltro(c)) aV += In[c][6];
+  r.aVencer = aV;
+  const vt = r.inadTipo.reduce((s, x) => s + x.venc, 0), at = r.inadTipo.reduce((s, x) => s + x.aberto, 0);
+  r.inad = vt ? at / vt * 100 : null; r.inadAberto = at;
+  // SSS (mesmas lojas, mesmos dias), SSR (aluguel mesmas lojas) e SAR (aluguel mesma área)
+  let a1 = 0, b1 = 0, n1 = 0; const SS = (A.sss || {})[m] || {};
+  for (const c in SS) if (passaFiltro(c)) { a1 += SS[c][0]; b1 += SS[c][1]; n1++; }
+  r.sss = b1 ? variacao(a1, b1) : null; r.sssN = n1;
+  // o aluguel percentual é faturado depois: até dois meses após a referência, compara só o aluguel mínimo
+  r.aluguelParcial = !!(A.fatAte && addMonth(m, 2) > A.fatAte);
+  const ia = r.aluguelParcial ? 6 : 5;
+  let a2 = 0, b2 = 0, n2 = 0;
+  for (const c in F) if (passaFiltro(c) && F[c][ia] > 0 && Fly[c] && Fly[c][ia] > 0) { a2 += F[c][ia]; b2 += Fly[c][ia]; n2++; }
+  r.ssr = b2 ? variacao(a2, b2) : null; r.ssrN = n2;
+  const Sa = (A.sar || {})[m] || {}, Sb = (A.sar || {})[addMonth(m, -12)] || {};
+  const lucOk = filtroAtivo() ? new Set(Object.keys(A.contratos).filter(passaFiltro).map(c => String(A.contratos[c].luc || '').toUpperCase().replace(/^0+(?=\w)/, ''))) : null;
+  let a3 = 0, b3 = 0, n3 = 0;
+  const is = r.aluguelParcial ? 1 : 0;
+  for (const l in Sa) if ((!lucOk || lucOk.has(l)) && Sa[l][is] > 0 && Sb[l] && Sb[l][is] > 0) { a3 += Sa[l][is]; b3 += Sb[l][is]; n3++; }
+  r.sar = b3 ? variacao(a3, b3) : null; r.sarN = n3;
+  // custo de ocupação: boleto inteiro da loja (aluguel, condomínio, fundo de promoção e outras cobranças) ÷ vendas,
+  // só contratos com os dois e só com o mês de vendas fechado
+  let oc = 0, vv = 0;
+  for (const c in F) { if (!passaFiltro(c)) continue; const v = D.cur[c]; if (v > 0 && F[c][0] > 0) { oc += F[c][0]; vv += v; } }
+  r.cto = vv && !r.parcial ? oc / vv * 100 : null;
+  r.pago = [6, 7, 3, 4].map(i => somaFiltro(F, i));
+  // ocupação (ABL das lojas fixas ativas ÷ ABL total)
+  r.ocup = null;
+  if (!filtroAtivo() && A.ablTotal > 0) {
+    const abl = lojasAll().filter(l => l['Situação'] !== 'Inativo' && !ehEventual(l)).reduce((s, l) => s + ablNum(l), 0);
+    r.ocup = Math.min(100, abl / A.ablTotal * 100);
+  }
+  // venda por m² e por visitante
+  let vm = 0, am = 0; for (const c in D.cur) { if (!passaFiltro(c)) continue; const a = ablContrato(c); if (a > 0 && D.cur[c] > 0) { vm += D.cur[c]; am += a; } }
+  r.m2 = am ? vm / am : null;
+  // venda por visitante: os mesmos dias nos dois (até onde há vendas E fluxo)
+  r.porVisit = null;
+  if (r.temVendas && ateF && !filtroAtivo()) {
+    const lim = Math.min(ateF, r.parcial ? r.ate : daysIn(m)); let sv = 0, sf = 0;
+    for (let d = 1; d <= lim; d++) { const k = m + '-' + pad(d); sv += (A.diario || {})[k] || 0; sf += fl[k] || 0; }
+    r.porVisit = sf ? sv / sf : null;
+  }
+  r.ipca = ipca12(m);
+  r.cresc = r.temVendas && r.vendasLy ? variacao(r.vendas, r.vendasLy) : null;
+  const real = v => v != null && r.ipca ? ((1 + v / 100) / (1 + r.ipca.v / 100) - 1) * 100 : null;
+  r.real = real(r.cresc); r.sssReal = real(r.sss); r.ssrReal = real(r.ssr); r.sarReal = real(r.sar);
+  r.fluxoCresc = r.fluxo && r.fluxoLy ? variacao(r.fluxo, r.fluxoLy) : null;
+  r.fatCresc = r.fatLy ? variacao(r.fat, r.fatLy) : null;
+  r.ab = { vendas: abrasce(m, 'AbrasceVendas'), vm2: abrasce(m, 'AbrasceVendasM2'), fluxo: abrasce(m, 'AbrasceFluxo'), ocup: abrasce(m, 'AbrasceOcupacao'), inad: abrasce(m, 'AbrasceInadimplencia') };
+  return r;
+}
+
+function mesesResumo() {
+  const A = S.anal; if (!A) return [];
+  const s = new Set(Object.keys(A.mensal || {}).concat(Object.keys(A.fat || {})));
+  Object.keys(A.fluxo || {}).forEach(d => s.add(d.slice(0, 7)));
+  return Array.from(s).filter(m => m <= today().slice(0, 7)).sort();
+}
+
+async function atualizarResumo() {
+  if (!DEMO && !navigator.onLine) return toast('Sem internet.');
+  S.resumoMsg = 'Atualizando…'; refresh();
+  let aviso = '';
+  try { const r = await api('atualizarIndicadores'); if (r.ipca === 'erro') aviso = r.erro; } catch (e) { aviso = e.message; }
+  await loadAnal(true);
+  sync({ full: true });
+  S.resumoMsg = '';
+  toast(aviso ? 'Dados atualizados. IPCA: ' + aviso : 'Dados atualizados.');
+  refresh();
+}
+
+VIEWS.resumo = () => {
+  if (!S.anal && !S.analBusy && !S.analErr) loadAnal();
+  const A = S.anal;
+  const head = `${topbar({ title: 'Painel', sub: 'Resumo do shopping' })}
+  <main><div class="wrap"><div class="gutter" style="padding-top:14px">${painelAbas()}</div>`;
+  const ms = mesesResumo();
+  if (!A || !ms.length) return { html: head + semCom21Html(A ? 'Ainda não há dados de vendas, fluxo ou faturamento. Importe os relatórios.' : 'Carregando…') + `</div></main>${navbar('painel')}` };
+  let m = S.ui.rMes || (A.ultima ? A.ultima.slice(0, 7) : ms[ms.length - 1]);
+  if (!ms.includes(m)) m = ms[ms.length - 1];
+  // opções dos filtros
+  const cs = new Set(Object.keys((A.mensal || {})[m] || {}).concat(Object.keys((A.fat || {})[m] || {})));
+  const tipos = new Set(), segs = new Set(); const lojasOpt = [];
+  cs.forEach(c => { const a = attrContrato(c); tipos.add(a.tipo); segs.add(a.seg); lojasOpt.push([c, a.nome]); });
+  lojasOpt.sort((x, y) => x[1].localeCompare(y[1], 'pt-BR'));
+  const sel = (id, rot, val, opts) => `<label class="field" style="gap:4px;margin:0;min-width:0"><span style="font-size:12px;font-weight:700;color:var(--muted)">${rot}</span><select class="input" id="${id}" style="min-height:42px;font-size:14px;padding:6px 10px"><option value="">Todos</option>${opts.map(([v, t]) => `<option value="${esc(v)}" ${v === val ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+  const R = resumoMes(m);
+  const filt = filtroAtivo();
+  const per = R.parcial ? ` (1 a ${R.ate})` : '';
+  const lyTxt = MES_CURTO(addMonth(m, -12));
+  const kpi = (rot, val, linhas, ok, wide) => `<div class="kpi${wide ? ' wide' : ''}"><span class="l">${sinal(ok)}${rot}</span><span class="v num">${val}</span>${linhas}</div>`;
+  const ab = R.ab;
+  const okV = R.real == null ? (R.cresc == null ? null : R.cresc >= 0) : ab.vendas ? R.real >= ab.vendas.v : R.real >= 0;
+  const okF = R.fluxoCresc == null ? null : ab.fluxo ? R.fluxoCresc >= ab.fluxo.v : R.fluxoCresc >= 0;
+  const okFat = R.fatCresc == null ? null : R.ipca ? R.fatCresc >= R.ipca.v : R.fatCresc >= 0;
+  const okI = R.inad == null ? null : ab.inad ? R.inad <= ab.inad.v : R.inad <= 5;
+  const okO = R.ocup == null ? null : ab.ocup ? R.ocup >= ab.ocup.v : R.ocup >= 95;
+  const okC = R.cto == null ? null : R.cto <= (A.ctoLimite || 12);
+  const capa = `<div class="kpis">
+    ${kpi('Vendas' + per, R.temVendas ? moneyShort(R.vendas) : '—', `${deltaTag(R.cresc, 'vs. ' + lyTxt)}${R.real != null ? `<span class="d ${R.real >= 0 ? 'up' : 'down'}">${pctTxt(R.real)} acima da inflação</span>` : ''}`, okV)}
+    ${kpi('Visitantes' + (R.fluxoParcial ? ` (1 a ${R.ateF})` : ''), R.fluxo == null ? '—' : int(R.fluxo), `${deltaTag(R.fluxoCresc, 'vs. ' + lyTxt)}${R.fluxoSemana != null ? `<span class="d muted">${pctTxt(R.fluxoSemana)} nos mesmos dias da semana</span>` : ''}${filt ? '<span class="d muted">shopping todo</span>' : ''}`, okF)}
+    ${kpi('Aluguel e encargos', R.temFat ? moneyShort(R.fat) : '—', `${deltaTag(R.fatCresc, 'vs. ' + lyTxt)}<span class="d muted">faturado no mês</span>`, okFat)}
+    ${kpi('Inadimplência', fmtPP(R.inad), `<span class="d muted">${ab.inad ? 'Abrasce ' + fmtPP(ab.inad.v) : 'das cobranças vencidas'}</span>`, okI)}
+    ${kpi('Ocupação', R.ocup == null ? '—' : fmtPP(R.ocup), `<span class="d muted">${filt ? 'shopping todo' : !A.ablTotal ? (isMaster() ? 'defina a ABL total em Limites' : 'ABL total não definida') : ab.ocup ? 'Abrasce ' + fmtPP(ab.ocup.v) : 'da ABL total'}</span>`, okO)}
+    ${kpi('Custo de ocupação', fmtPP(R.cto), `<span class="d muted">${R.parcial ? 'aparece com o mês de vendas fechado' : 'boleto ÷ vendas · limite ' + fmtPP(A.ctoLimite || 12)}</span>`, okC)}
+  </div>`;
+  // shopping × mercado
+  const barra = (rot, nos, eles, unid, inverso) => {
+    if (nos == null && eles == null) return '';
+    const max = Math.max(Math.abs(nos || 0), Math.abs(eles ? eles.v : 0), 1);
+    const okk = nos == null || !eles ? null : inverso ? nos <= eles.v : nos >= eles.v;
+    const w = v => (Math.abs(v) / max * 100).toFixed(0) + '%';
+    const lab = v => unid === 'pp' ? fmtPP(v) : pctTxt(v);
+    return `<div class="cmp"><div class="cmp-t">${rot}</div>
+      <div class="cmp-r"><span>${filt ? 'Seleção' : 'Shopping'}</span><span class="cmp-b"><i class="${okk == null ? '' : okk ? 'ok' : 'bad'}" style="width:${nos == null ? 0 : w(nos)}"></i></span><b class="num">${nos == null ? '—' : lab(nos)}</b></div>
+      <div class="cmp-r"><span>Abrasce</span><span class="cmp-b"><i class="ref" style="width:${eles ? w(eles.v) : 0}"></i></span><b class="num">${eles ? lab(eles.v) : '—'}</b></div>
+      ${eles ? `<div class="muted" style="font-size:11.5px">Abrasce de ${MES_CURTO(eles.mes)}</div>` : ''}</div>`;
+  };
+  const mercado = [
+    barra('Vendas, crescimento real sobre o ano anterior', R.real, ab.vendas),
+    filt ? '' : barra('Visitantes, crescimento sobre o ano anterior', R.fluxoCresc, ab.fluxo),
+    filt ? '' : barra('Ocupação', R.ocup, ab.ocup, 'pp'),
+    barra('Inadimplência', R.inad, ab.inad, 'pp', true)
+  ].join('');
+  // funil
+  const fun = [];
+  if (!filt && R.fluxo != null) fun.push(['Visitantes', int(R.fluxo), R.fluxoParcial ? `dias 1 a ${R.ateF}` : 'no mês', 100]);
+  if (R.temVendas) fun.push(['Vendas das lojas', moneyShort(R.vendas), R.porVisit ? money(R.porVisit) + ' por visitante' : R.m2 ? money(R.m2) + ' por m²' : '', 86]);
+  if (R.temFat) fun.push(['Faturado pelo shopping', moneyShort(R.fat), R.temVendas && !R.parcial && !filt && R.vendas ? fmtPP(R.fat / R.vendas * 100) + ' das vendas (tudo que foi cobrado)' : '', 72]);
+  if (R.temFat) fun.push(['Recebido até hoje', moneyShort(R.receb), R.fat ? fmtPP(R.receb / R.fat * 100) + ' do faturado' : '', 58]);
+  const funil = fun.map(([t, v, s, w]) => `<div class="fun" style="width:${w}%"><span>${t}</span><b class="num">${v}</b><small>${esc(s)}</small></div>`).join('');
+  // destaques (respeitam o filtro)
+  const D = com21Mes(m);
+  const linhasV = Object.keys(D.cur).filter(c => passaFiltro(c) && D.cur[c] > 0).map(c => ({ c, nome: nomeContrato(c), v: D.cur[c], cr: (D.ly[c] || 0) >= 5000 ? variacao(D.cur[c], D.ly[c]) : null, loja: lojaDoContrato(c) }));
+  const top = linhasV.slice().sort((x, y) => y.v - x.v).slice(0, 5);
+  const comp = linhasV.filter(x => x.cr != null).sort((x, y) => y.cr - x.cr);
+  const F = (A.fat || {})[m] || {};
+  const aberto = Object.keys(F).filter(c => passaFiltro(c) && F[c][0] - F[c][1] > 1).map(c => ({ c, nome: nomeContrato(c), v: F[c][0] - F[c][1], loja: lojaDoContrato(c) })).sort((x, y) => y.v - x.v).slice(0, 5);
+  const link = x => x.loja ? `data-loja="${esc(x.loja.IdLoja)}" data-lojames="${m}"` : '';
+  const lista = (tit, arr, val) => arr.length ? `<div class="section"><h3 class="h2 gutter">${tit}</h3><div class="list">${arr.map(x => `<button class="row" style="grid-template-columns:1fr auto" ${link(x)}><div><div class="t">${esc(x.nome)}</div></div><div class="v num">${val(x)}</div></button>`).join('')}</div></div>` : '';
+  const ip = R.ipca;
+  const html = head + `
+    <div class="gutter section" style="display:grid;gap:12px">
+      <div class="month-nav">
+        <button class="cal-nav" data-act="rMes" data-mes="${addMonth(m, -1)}" ${m <= ms[0] ? 'disabled' : ''} aria-label="Mês anterior">${ICON.left}</button>
+        <strong>${esc(mesNome(m))}</strong>
+        <button class="cal-nav" data-act="rMes" data-mes="${addMonth(m, 1)}" ${m >= ms[ms.length - 1] ? 'disabled' : ''} aria-label="Próximo mês">${ICON.right}</button>
+      </div>
+      <div class="filtros3">${sel('rTipo', 'Tipo de loja', S.ui.rTipo || '', Array.from(tipos).sort().map(x => [x, x]))}${sel('rSeg', 'Segmento', S.ui.rSeg || '', Array.from(segs).sort().map(x => [x, x]))}${sel('rLoja', 'Loja', S.ui.rLoja || '', lojasOpt)}</div>
+      ${filt ? `<button class="btn" data-act="rLimpar" style="justify-self:start;min-height:36px;padding:6px 12px;font-size:13px">${ICON.x}Limpar filtros</button>` : ''}
+      ${capa}
+      <div class="muted" style="font-size:12px">${ip ? `IPCA de ${MES_CURTO(ip.mes)}: ${fmtPP(ip.mesV)} · 12 meses: ${fmtPP(ip.v)}. ` : 'IPCA ainda não carregado: toque em Atualizar. '}${R.parcial ? 'Vendas do mês até o dia ' + R.ate + ', comparadas com os mesmos dias do ano anterior. ' : ''}Bolinha verde: melhor que a Abrasce (ou que a inflação, no faturamento). Faturamento considera só cobranças emitidas ou baixadas.${S.analAt ? ' Atualizado em ' + new Date(S.analAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) + '.' : ''}</div>
+      ${fontesHtml()}
+      <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:10px" class="no-print"><button class="btn" data-act="resumoAtualizar" ${S.resumoMsg || S.analBusy ? 'disabled' : ''}>${ICON.sync}${S.resumoMsg || (S.analBusy ? 'Atualizando…' : 'Atualizar informações')}</button><button class="btn" data-act="imprimir">${ICON.hist}Salvar em PDF</button></div>
+    </div>
+    <div class="gutter section"><h3 class="h2">Crescimento sobre ${esc(mesNome(addMonth(m, -12)).toLowerCase())}</h3>
+      <div class="kpis">
+        ${[['Ano -1', 'vendas totais, todas as lojas', R.cresc, R.real, ''], ['SSS', 'vendas, mesmas lojas e mesmos dias', R.sss, R.sssReal, R.sssN + ' lojas'], ['SSR', (R.aluguelParcial ? 'só aluguel mínimo (percentual ainda não faturado)' : 'aluguel mínimo + percentual') + ', mesmas lojas', R.ssr, R.ssrReal, R.ssrN + ' lojas'], ['SAR', (R.aluguelParcial ? 'só aluguel mínimo' : 'aluguel mínimo + percentual') + ', mesma área (LUC)', R.sar, R.sarReal, R.sarN + ' espaços']]
+          .map(([t, sub, v, rv, n]) => `<div class="kpi"><span class="l">${sinal(v == null ? null : (rv == null ? v : rv) >= 0)}${t}</span><span class="v num">${pctTxt(v)}</span><span class="d ${rv == null ? 'muted' : rv >= 0 ? 'up' : 'down'}">${v == null ? 'sem dados no mês' : rv == null ? 'real: sem IPCA' : 'real ' + pctTxt(rv)}</span><span class="d muted">${sub}${n ? ' · ' + n : ''}</span></div>`).join('')}
+      </div>
+      <div class="muted" style="font-size:12px;margin-top:6px">Real = descontada a inflação (IPCA 12 meses). SSS compara só os dias em que a loja operava nos dois anos: quem abriu ou fechou no meio do mês entra com os mesmos dias.</div></div>
+    ${R.temFat ? `<div class="gutter section"><h3 class="h2">Inadimplência por tipo</h3><div class="list" style="border-radius:12px">
+      ${[['Empreendedores', 'aluguel e afins'], ['Condomínio', 'encargos, água, energia'], ['Fundo de promoção', '']].map(([t, sub], i) => { const x = R.inadTipo[i]; return `<div class="row" style="grid-template-columns:1fr auto"><div><div class="t">${t}</div><div class="s">${x.venc ? moneyShort(x.aberto) + ' em aberto de ' + moneyShort(x.venc) + ' vencidos' : 'nada vencido ainda'}${sub ? ' · ' + sub : ''}</div></div><div class="v num"><span class="status ${x.pct == null ? '' : x.pct > ((ab.inad && ab.inad.v) || 5) ? 'st-no' : 'st-ok'}">${fmtPP(x.pct)}</span></div></div>`; }).join('')}
+      </div><div class="muted" style="font-size:12px;margin-top:6px">Só cobranças emitidas ou baixadas e já vencidas na data do relatório importado.${R.aVencer ? ' A vencer: ' + moneyShort(R.aVencer) + '.' : ''}</div></div>` : ''}
+    ${mercado ? `<div class="gutter section"><h3 class="h2">Shopping × mercado</h3><div class="card" style="padding:14px;display:grid;gap:14px">${mercado}</div>
+      ${!Object.values(A.ind || {}).some(x => x.AbrasceVendas != null || x.AbrasceOcupacao != null) ? `<div class="muted" style="font-size:12.5px;margin-top:6px">Sem números da Abrasce ainda.${isMaster() ? ' Cadastre em Conta > Indicadores da Abrasce.' : ''}</div>` : ''}</div>` : ''}
+    ${funil ? `<div class="gutter section"><h3 class="h2">Do visitante ao caixa</h3><div class="card" style="padding:14px;display:grid;gap:8px;justify-items:center">${funil}</div></div>` : ''}
+    ${lista('Maiores vendas', top, x => moneyShort(x.v))}
+    ${lista('Maiores altas e quedas', comp.slice(0, 3).concat(comp.slice(-3).reverse().filter(x => x.cr < 0 && !comp.slice(0, 3).includes(x))), x => `<span class="${x.cr >= 0 ? 'up' : 'down'}">${pctTxt(x.cr)}</span>`)}
+    ${lista('Maiores valores em aberto no mês', aberto, x => moneyShort(x.v))}
+  </div></main>
+  ${navbar('painel')}`;
+  return { html };
+};
+
+/* ---------- Indicadores da Abrasce (master digita todo mês) ---------- */
+VIEWS.abrasce = () => {
+  if (!isMaster()) return VIEWS.painel();
+  if (!S.anal && !S.analBusy) loadAnal();
+  const ind = (S.anal && S.anal.ind) || {};
+  const m = S.ui.abMes || addMonth(today().slice(0, 7), -1);
+  const x = ind[m] || {};
+  const campos = [['AbrasceVendas', 'Vendas: crescimento sobre o ano anterior (%)'], ['AbrasceVendasM2', 'Vendas por m²: crescimento (%)'], ['AbrasceFluxo', 'Visitantes: crescimento (%)'], ['AbrasceOcupacao', 'Taxa de ocupação (%)'], ['AbrasceInadimplencia', 'Inadimplência (%)']];
+  const opts = []; for (let i = 0; i < 18; i++) { const k = addMonth(today().slice(0, 7), -i); opts.push(k); }
+  const salvos = Object.keys(ind).filter(k => campos.some(([c]) => ind[k][c] != null)).sort().reverse();
+  const html = `${topbar({ title: 'Indicadores da Abrasce', backBtn: true })}
+  <main class="form-main"><div class="wrap gutter" style="display:grid;gap:14px;padding-top:14px">
+    <div class="muted" style="font-size:13.5px">Digite os números divulgados pela Abrasce para comparar com o shopping no Resumo. Deixe em branco o que não foi divulgado. Os números valem até você cadastrar um mês mais novo. O IPCA vem sozinho do Banco Central.</div>
+    <div class="field"><label for="abMes">Mês</label><select class="input" id="abMes">${opts.map(k => `<option value="${k}" ${k === m ? 'selected' : ''}>${esc(mesNome(k))}</option>`).join('')}</select></div>
+    ${campos.map(([c, t]) => `<div class="field"><label for="ab_${c}">${t}</label><input class="input num" id="ab_${c}" data-ab="${c}" inputmode="decimal" placeholder="ex.: 2,6" value="${x[c] == null ? '' : String(x[c]).replace('.', ',')}"></div>`).join('')}
+    <div class="field"><label for="abFonte">Fonte (opcional)</label><input class="input" id="abFonte" placeholder="Abrasce, relatório do 3º trimestre" value="${esc(x.fonte || '')}"></div>
+    <div id="abErr"></div>
+    ${salvos.length ? `<div class="section"><h3 class="h2">Já cadastrados</h3><div class="list" style="border-radius:12px">${salvos.map(k => `<div class="row" style="grid-template-columns:1fr"><div><div class="t">${esc(mesNome(k))}</div><div class="s">${campos.filter(([c]) => ind[k][c] != null).map(([c, t]) => t.split(':')[0].replace(' (%)', '') + ' ' + fmtPP(ind[k][c])).join(' · ')}</div></div></div>`).join('')}</div></div>` : ''}
+  </div></main>
+  <div class="formbar"><button class="btn" data-act="back">Cancelar</button><button class="btn primary" data-act="saveAbrasce">${ICON.check}Salvar</button></div>`;
+  return { html, form: true };
+};
+async function saveAbrasce() {
+  if (!DEMO && !navigator.onLine) { $('#abErr').innerHTML = '<div class="alert bad">Precisa de internet.</div>'; return; }
+  const a = { mes: $('#abMes').value, fonte: $('#abFonte').value.trim() };
+  let erro = '';
+  $$('[data-ab]').forEach(i => { const v = i.value.trim().replace(',', '.'); if (v && !/^-?\d+(\.\d+)?$/.test(v)) erro = 'Use apenas números (ex.: 2,6).'; a[i.dataset.ab] = v; });
+  if (erro) { $('#abErr').innerHTML = `<div class="alert bad">${esc(erro)}</div>`; return; }
+  const btn = $('[data-act="saveAbrasce"]'); btn.disabled = true;
+  try {
+    const r = await api('salvarAbrasce', { abrasce: a });
+    if (S.anal) S.anal.ind = r.indicadores;
+    toast('Indicadores salvos.'); back();
+  } catch (e) { $('#abErr').innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; btn.disabled = false; }
+}
+
+/* ---------- Importar fluxo e faturamento (arquivo inteiro, o servidor lê) ---------- */
+async function lerArquivoGeral(file, tipo) {
+  if (!file) return;
+  S.imp = { lendo: true, nome: file.name }; render();
+  try {
+    await carregarXLSX();
+    const wb = window.XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    const aoa = window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' });
+    S.imp = { nome: file.name, enviando: true, tipo }; render();
+    const r = await api(tipo === 'fluxo' ? 'importarFluxo' : 'importarFaturamento', { linhas: aoa });
+    S.imp = { ok: tipo === 'fluxo' ? `Fluxo importado: ${int(r.linhas)} dias (${dBR(r.de)} a ${dBR(r.ate)}).` : `Faturamento importado: ${int(r.linhas)} cobranças emitidas ou baixadas (${MES_CURTO(r.de)} a ${MES_CURTO(r.ate)}). ${int(r.ignoradas)} canceladas ficaram de fora.` };
+    loadAnal(true);
+  } catch (e) { S.imp = { erro: e.message }; }
+  render();
+}
+async function importarColadoTipo(tipo) {
+  if (!DEMO && !navigator.onLine) return toast('Precisa de internet.');
+  try {
+    const r = await api('importarColado', { tipo });
+    S.imp = { ok: tipo === 'fluxo' ? `Fluxo importado da aba Fluxo_Colar: ${int(r.linhas)} dias.` : `Faturamento importado da aba Faturamento_Colar: ${int(r.linhas)} cobranças.` };
+    loadAnal(true);
+  } catch (e) { S.imp = { erro: e.message }; }
+  render();
+}
+
+/* ---------- Mapa: histórico de quem ocupou cada espaço ---------- */
+function linhasEspaco(esp, linhas) { return ((linhas || mapaLinhas())[esp] || []); }
+function espacosDaLoja(l, m) {
+  const P = window.MAPA_PLANTA || {}; const out = []; const L = mapaLinhas();
+  Object.keys(P).forEach(p => espacosDoPiso(p).forEach(e => { const r = resolverEspaco(e, L, m); if (r.loja && r.loja.IdLoja === l.IdLoja) out.push(e); }));
+  return out;
+}
+function cardMapaLoja(l) {
+  if (!isMaster() || !window.MAPA_PLANTA) return '';
+  const m = today().slice(0, 7);
+  const es = espacosDaLoja(l, m);
+  const inativa = l['Situação'] === 'Inativo';
+  if (inativa && !es.length) return '';
+  return `<div class="card" style="margin-top:10px;padding:12px 14px;display:grid;gap:8px">
+    <b>No mapa</b>
+    ${es.length ? `<span class="muted" style="font-size:13px">Espaço ${es.map(e => e.id).join(', ')}</span>` : '<span class="muted" style="font-size:13px">Esta loja ainda não está no mapa.</span>'}
+    ${inativa && es.length ? `<div class="alert warn"><div>A loja está inativa, mas ainda ocupa ${es.length > 1 ? 'os espaços' : 'o espaço'} ${es.map(e => e.id).join(', ')}.</div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${es.map(e => `<button class="btn" data-act="liberarEspaco" data-id="${e.id}">Deixar ${e.id} vago a partir de ${MES_CURTO(m)}</button><button class="btn" data-act="mapaTrocar" data-id="${e.id}">Colocar outra loja</button>`).join('')}</div>` : ''}
+    ${!inativa ? `<button class="btn" data-act="mapaPick" data-id="${esc(l.IdLoja)}">${ICON.store}${es.length ? 'Mudar de espaço' : 'Colocar no mapa'}</button>` : ''}
+  </div>`;
+}
+async function salvarEspaco(id, valor, desde) {
+  if (!DEMO && !navigator.onLine) { toast('Alterar o mapa precisa de internet.'); return false; }
+  try {
+    const r = await api('salvarMapa', { mudancas: { [id]: Object.assign({ Piso: id.slice(0, 2), Desde: desde }, valor) } });
+    if (S.data) S.data.mapa = r.mapa;
+    S.ver++; await persist();
+    return true;
+  } catch (e) { toast(e.message); return false; }
+}
+VIEWS.mapaPick = (p) => {
+  const l = lojaById(p.id);
+  const P = window.MAPA_PLANTA || {};
+  if (!l || !isMaster()) return { html: topbar({ title: 'Mapa', backBtn: true }) + '<div class="empty">Loja não encontrada.</div>' };
+  const m = today().slice(0, 7); const L = mapaLinhas();
+  const pisoLoja = String(l.Piso || '').toUpperCase();
+  const pisos = Object.keys(P).sort((a, b) => (a === pisoLoja ? -1 : b === pisoLoja ? 1 : a.localeCompare(b)));
+  const html = `${topbar({ title: 'Colocar no mapa', sub: l.NomeFantasia, backBtn: true })}
+  <main><div class="wrap">
+    <div class="gutter section muted" style="font-size:13.5px">Escolha o espaço. A loja passa a aparecer nele a partir de ${esc(mesNome(m))}; os meses anteriores continuam com quem estava lá.</div>
+    ${pisos.map(pp => `<div class="group-h"><span>${pp}</span></div><div class="list">${espacosDoPiso(pp).map(e => { const r = resolverEspaco(e, L, m); const vago = r.vazio || r.semLoja || (r.loja && r.loja['Situação'] === 'Inativo'); return `<button class="row" style="grid-template-columns:1fr auto" data-act="pickEspaco" data-id="${e.id}"><div><div class="t">${esc(e.id)} · ${esc(vago ? 'Vago' + (r.loja || r.contrato ? ' (era ' + r.nome + ')' : '') : r.nome)}</div></div><div class="v">${vago ? '<span class="status st-ok">Livre</span>' : ''}</div></button>`; }).join('')}</div>`).join('')}
+  </div></main>`;
+  return { html };
+};
+
+function historicoEspaco(e, L) {
+  const h = linhasEspaco(e.id, L);
+  if (!h.length) return '';
+  return `<div class="muted" style="font-size:12px;margin-top:2px">Histórico: ${h.map(x => (x.Desde ? MES_CURTO(x.Desde) : 'início') + ' ' + (x.IdLoja ? ((lojaById(x.IdLoja) || {}).NomeFantasia || '') : x.Contrato ? nomeContrato(x.Contrato) : x.Rotulo === 'Sugestao' ? 'sugestão' : x.Rotulo || 'vago')).map(esc).join(' → ')}</div>`;
+}
+/* avisos para o master: espaços que ficaram vagos por loja inativa e lojas ativas fora do mapa */
+function alertasMapa() {
+  const P = window.MAPA_PLANTA; if (!P) return '';
+  const m = today().slice(0, 7); const L = mapaLinhas();
+  const vagos = []; const noMapa = new Set(); const contratosNoMapa = new Set();
+  Object.keys(P).forEach(p => espacosDoPiso(p).forEach(e => {
+    const r0 = resolverEspaco(e, L, m); const r = vagoSeSaiu(r0, m);
+    if (r0.loja) noMapa.add(r0.loja.IdLoja);
+    if (r0.contrato) contratosNoMapa.add(r0.contrato);
+    if (r.era && r.era.loja) vagos.push([e.id, r.era.nome]);
+  }));
+  const fora = lojasAll().filter(l => l['Situação'] !== 'Inativo' && !ehEventual(l) && !noMapa.has(l.IdLoja) && !contratosNoMapa.has(baseContrato(l.Contrato)));
+  if (!vagos.length && !fora.length) return '';
+  const k = S.ui.mapaAvisos;
+  return `<div class="alert warn" style="display:grid;gap:6px"><div><b>${vagos.length ? vagos.length + ' espaço' + (vagos.length > 1 ? 's' : '') + ' com loja inativa' : ''}${vagos.length && fora.length ? ' · ' : ''}${fora.length ? fora.length + ' loja' + (fora.length > 1 ? 's' : '') + ' ativa' + (fora.length > 1 ? 's' : '') + ' fora do mapa' : ''}</b>
+    <button class="linkbtn" data-act="mapaAvisos" style="margin-left:6px">${k ? 'esconder' : 'ver'}</button></div>
+    ${k ? `${vagos.map(([id, n]) => `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px"><span>${esc(id)}: ${esc(n)} (inativa)</span><button class="btn" style="min-height:32px;padding:4px 10px;font-size:12.5px" data-act="mapaTrocar" data-id="${esc(id)}">Trocar</button></div>`).join('')}
+    ${fora.map(l => `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px"><span>${esc(l.NomeFantasia)} (LUC ${esc(l.Luc)})</span><button class="btn" style="min-height:32px;padding:4px 10px;font-size:12.5px" data-act="mapaPick" data-id="${esc(l.IdLoja)}">Colocar</button></div>`).join('')}` : ''}</div>`;
+}
+
+/* ---------- Vendas projetadas (ano seguinte) ---------- */
+function premissaPadrao() { const ip = ipca12(today().slice(0, 7)); return ip ? Math.round(ip.v * 10) / 10 : 4; }
+function crescimentoDe(c) {
+  const P = (S.anal && S.anal.proj) || {}; const a = attrContrato(c);
+  for (const k of ['c:' + c, 'seg:' + a.seg, 'tipo:' + a.tipo, 'geral']) if (P[k] != null) return { g: P[k], origem: k };
+  return { g: premissaPadrao(), origem: 'padrao' };
+}
+/* base do ano anterior por loja e mês: realizado onde já existe; nos meses que faltam, o mesmo mês do ano anterior corrigido pelo crescimento da loja no ano */
+function projecao(ano, soC) {
+  const A = S.anal; const y0 = ano - 1;
+  const ultimoCompleto = A.comp && A.comp.ate < daysIn(A.comp.mes) ? addMonth(A.comp.mes, -1) : (A.ultima || '').slice(0, 7);
+  const recentes = [ultimoCompleto, addMonth(ultimoCompleto, -1)];
+  const ativos = new Set();
+  recentes.forEach(mm => Object.entries((A.mensal || {})[mm] || {}).forEach(([c, x]) => { if (x[0] > 0) ativos.add(c); }));
+  const lojas = [];
+  const saz = []; for (let mo = 1; mo <= 12; mo++) { let t = 0; const o = (A.mensal || {})[(y0 - 1) + '-' + pad(mo)] || {}; for (const c in o) t += o[c][0] || 0; saz.push(t); }
+  ativos.forEach(c => {
+    if (soC ? c !== soC : !passaFiltro(c)) return;
+    let a = 0, b = 0; const reais = [];
+    for (let mo = 1; mo <= 12; mo++) {
+      const k = y0 + '-' + pad(mo); if (k > ultimoCompleto) break;
+      const v = (((A.mensal || {})[k] || {})[c] || [0])[0]; const v1 = (((A.mensal || {})[(y0 - 1) + '-' + pad(mo)] || {})[c] || [0])[0];
+      if (v > 0) reais.push(v);
+      if (v > 0 && v1 > 0) { a += v; b += v1; }
+    }
+    const ytd = b ? Math.max(-0.5, Math.min(1, a / b - 1)) : 0;
+    const media = reais.length ? reais.reduce((s, x) => s + x, 0) / reais.length : 0;
+    // loja sem o mesmo mês no ano anterior: média dos meses dela, ajustada pelo peso de cada mês no shopping
+    const mesesReais = []; for (let mo = 1; mo <= 12; mo++) { const k = y0 + '-' + pad(mo); if (k <= ultimoCompleto && (((A.mensal || {})[k] || {})[c] || [0])[0] > 0) mesesReais.push(mo); }
+    const refS = mesesReais.length ? mesesReais.reduce((t, mo) => t + saz[mo - 1], 0) / mesesReais.length : 0;
+    const base = [], estimado = [];
+    for (let mo = 1; mo <= 12; mo++) {
+      const k = y0 + '-' + pad(mo);
+      const real = (((A.mensal || {})[k] || {})[c] || [null])[0];
+      if (k <= ultimoCompleto && real != null) { base.push(real); estimado.push(false); continue; }
+      const ant = (((A.mensal || {})[(y0 - 1) + '-' + pad(mo)] || {})[c] || [0])[0];
+      base.push(ant > 0 ? ant * (1 + ytd) : refS > 0 && saz[mo - 1] > 0 ? media * saz[mo - 1] / refS : media); estimado.push(true);
+    }
+    const cr = crescimentoDe(c);
+    const proj = base.map(v => v * (1 + cr.g / 100));
+    lojas.push({ c, nome: nomeContrato(c), loja: lojaDoContrato(c), base, estimado, proj, g: cr.g, origem: cr.origem, tb: base.reduce((s, x) => s + x, 0), tp: proj.reduce((s, x) => s + x, 0) });
+  });
+  lojas.sort((x, y) => y.tp - x.tp);
+  return { lojas, ultimoCompleto, y0 };
+}
+VIEWS.projecao = () => {
+  if (!S.anal && !S.analBusy && !S.analErr) loadAnal();
+  const A = S.anal;
+  const ano = anoProjecao();
+  const head = `${topbar({ title: 'Painel', sub: 'Vendas projetadas ' + ano })}
+  <main><div class="wrap"><div class="gutter" style="padding-top:14px">${painelAbas()}</div>`;
+  if (!A || !Object.keys(A.mensal || {}).length) return { html: head + semCom21Html('Sem vendas do Com21 para projetar.') + `</div></main>${navbar('painel')}` };
+  const P = projecao(ano);
+  const tb = P.lojas.reduce((s, l) => s + l.tb, 0), tp = P.lojas.reduce((s, l) => s + l.tp, 0);
+  const mesesEst = []; for (let mo = 1; mo <= 12; mo++) if ((P.y0 + '-' + pad(mo)) > P.ultimoCompleto) mesesEst.push(MESES[mo - 1].slice(0, 3));
+  const serie = []; for (let mo = 1; mo <= 12; mo++) serie.push({ key: String(mo), label: MESES[mo - 1].slice(0, 3), a: P.lojas.reduce((s, l) => s + l.proj[mo - 1], 0), b: P.lojas.reduce((s, l) => s + l.base[mo - 1], 0) });
+  const Pm = A.proj || {};
+  const origemTxt = o => o === 'padrao' ? 'inflação (padrão)' : o === 'geral' ? 'premissa geral' : o.startsWith('seg:') ? 'segmento' : o.startsWith('tipo:') ? 'tipo de loja' : 'definido para a loja';
+  const tipos = new Set(), segs = new Set(), lojasOpt = [];
+  Object.keys(A.contratos).forEach(c => { const a = attrContrato(c); tipos.add(a.tipo); segs.add(a.seg); });
+  P.lojas.forEach(l => lojasOpt.push([l.c, l.nome]));
+  const sel = (id, rot, val, opts) => `<label class="field" style="gap:4px;margin:0;min-width:0"><span style="font-size:12px;font-weight:700;color:var(--muted)">${rot}</span><select class="input" id="${id}" style="min-height:42px;font-size:14px;padding:6px 10px"><option value="">Todos</option>${opts.map(([v, t]) => `<option value="${esc(v)}" ${v === val ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+  const mais = S.ui.anMais || {};
+  const html = head + `
+    <div class="gutter section" style="display:grid;gap:12px">
+      <div class="month-nav"><button class="cal-nav" data-act="projAno" data-ano="${ano - 1}" aria-label="Ano anterior">${ICON.left}</button><strong>Projeção ${ano}</strong><button class="cal-nav" data-act="projAno" data-ano="${ano + 1}" ${ano >= +today().slice(0, 4) + 1 ? 'disabled' : ''} aria-label="Próximo ano">${ICON.right}</button></div>
+      <div class="filtros3">${sel('rTipo', 'Tipo de loja', S.ui.rTipo || '', Array.from(tipos).sort().map(x => [x, x]))}${sel('rSeg', 'Segmento', S.ui.rSeg || '', Array.from(segs).sort().map(x => [x, x]))}${sel('rLoja', 'Loja', S.ui.rLoja || '', lojasOpt.sort((x, y) => x[1].localeCompare(y[1], 'pt-BR')))}</div>
+      <div class="kpis">
+        <div class="kpi wide"><span class="l">Vendas projetadas ${ano}</span><span class="v num">${money(tp)}</span>${deltaTag(variacao(tp, tb), 'sobre ' + P.y0)}</div>
+        <div class="kpi"><span class="l">Base ${P.y0}</span><span class="v num">${moneyShort(tb)}</span><span class="d muted">${mesesEst.length ? mesesEst.join(', ') + ' estimados' : 'realizado'}</span></div>
+        <div class="kpi"><span class="l">Lojas na projeção</span><span class="v num">${P.lojas.length}</span><span class="d muted">com venda nos últimos 2 meses</span></div>
+      </div>
+      <div class="muted" style="font-size:12.5px">Como é calculado: para cada loja, as vendas de ${P.y0} no Com21 (realizado até ${esc(mesNome(P.ultimoCompleto).toLowerCase())}); os meses que faltam usam o mesmo mês de ${P.y0 - 1} corrigido pelo crescimento da loja em ${P.y0}. Sobre essa base entra o crescimento previsto: o da loja, se o master definiu; senão o do segmento, o do tipo de loja ou o geral (${Pm.geral != null ? fmtPP(Pm.geral) : 'padrão: IPCA de 12 meses, ' + fmtPP(premissaPadrao())}).</div>
+      ${isMaster() ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn" data-act="premissas">${ICON.edit}Premissas</button><button class="btn" data-act="projExcel" data-ano="${ano}">${ICON.sync}Baixar Excel</button></div>` : ''}
+    </div>
+    <div class="gutter section"><h3 class="h2">Por mês</h3>
+      <div class="card chart"><div class="tip num" id="tipPar"><span style="display:inline-block;width:10px;height:10px;background:var(--brand);border-radius:2px"></span> ${ano} projetado &nbsp; <span style="display:inline-block;width:10px;height:10px;background:var(--line);border-radius:2px"></span> ${P.y0}. Toque num mês.</div>${pairChart(serie)}</div></div>
+    <div class="section"><h3 class="h2 gutter">Por loja <span>${P.lojas.length}</span></h3>
+      <div class="list">${P.lojas.slice(0, mais.proj ? 999 : 15).map(l => `<${isMaster() ? `button data-act="premissaLoja" data-c="${esc(l.c)}"` : 'div'} class="row" style="grid-template-columns:1fr auto"><div><div class="t">${esc(l.nome)}</div><div class="s">${P.y0}: ${moneyShort(l.tb)} · ${fmtPP(l.g).replace(/^(?!-)/, '+')} (${origemTxt(l.origem)})</div></div><div class="v num">${moneyShort(l.tp)}</div></${isMaster() ? 'button' : 'div'}>`).join('')}
+      ${P.lojas.length > 15 ? `<button class="more" data-act="anMais" data-k="proj">${mais.proj ? 'Mostrar menos' : 'Ver todas as ' + P.lojas.length + ' lojas'}</button>` : ''}</div></div>
+  </div></main>
+  ${navbar('painel')}`;
+  return { html, mount() { $$('[data-bar="par"]').forEach(b => b.addEventListener('click', () => { $$('[data-bar="par"]').forEach(x => x.setAttribute('opacity', x === b ? '1' : '.55')); $('#tipPar').textContent = `${MESES[+b.dataset.key - 1]}: ${money(+b.dataset.value)} em ${ano} · ${money(+b.dataset.extra)} em ${P.y0} (${pctTxt(variacao(+b.dataset.value, +b.dataset.extra))})`; })); } };
+};
+VIEWS.premissas = (p) => {
+  if (!isMaster()) return VIEWS.painel();
+  const Pm = (S.anal && S.anal.proj) || {};
+  const segs = new Set(), tipos = new Set();
+  Object.keys((S.anal && S.anal.contratos) || {}).forEach(c => { const a = attrContrato(c); segs.add(a.seg); tipos.add(a.tipo); });
+  const campo = (k, rot, ph) => `<div class="field" style="margin:0"><label for="pm_${esc(k)}" style="font-size:13.5px">${esc(rot)}</label><input class="input num" id="pm_${esc(k)}" data-pm="${esc(k)}" inputmode="decimal" placeholder="${esc(ph)}" value="${Pm[k] == null ? '' : String(Pm[k]).replace('.', ',')}"></div>`;
+  const lojasDef = Object.keys(Pm).filter(k => k.startsWith('c:'));
+  const so = p && p.c ? 'c:' + p.c : '';
+  const html = `${topbar({ title: so ? 'Crescimento da loja' : 'Premissas da projeção', backBtn: true })}
+  <main class="form-main"><div class="wrap gutter" style="display:grid;gap:14px;padding-top:14px">
+    <div class="muted" style="font-size:13.5px">Crescimento previsto das vendas sobre o ano anterior, em %. Vale o mais específico: loja, depois segmento, depois tipo de loja, depois o geral. Em branco = usa o próximo nível.</div>
+    ${so ? campo(so, nomeContrato(p.c), 'em branco: usa ' + (crescimentoDe(p.c).origem === so ? 'o padrão' : fmtPP(crescimentoDe(p.c).g))) : `
+    ${campo('geral', 'Geral (todas as lojas)', 'padrão: IPCA 12 meses, ' + fmtPP(premissaPadrao()))}
+    <h3 class="h2" style="margin:6px 0 0">Por tipo de loja</h3>${Array.from(tipos).sort().map(t => campo('tipo:' + t, t, 'usa o geral')).join('')}
+    <h3 class="h2" style="margin:6px 0 0">Por segmento</h3>${Array.from(segs).sort().map(t => campo('seg:' + t, t, 'usa o tipo ou o geral')).join('')}
+    ${lojasDef.length ? `<h3 class="h2" style="margin:6px 0 0">Definidos por loja</h3>${lojasDef.map(k => campo(k, nomeContrato(k.slice(2)), '')).join('')}` : ''}
+    <div class="muted" style="font-size:12.5px">Para uma loja específica, toque nela na lista da projeção.</div>`}
+    <div id="pmErr"></div>
+  </div></main>
+  <div class="formbar"><button class="btn" data-act="back">Cancelar</button><button class="btn primary" data-act="savePremissas">${ICON.check}Salvar</button></div>`;
+  return { html, form: true };
+};
+/* ano que a projeção mostra: o próximo, a partir de julho */
+function anoProjecao() { return S.ui.projAno || (+today().slice(0, 4) + (+today().slice(5, 7) >= 7 ? 1 : 0)); }
+function cardProjLoja(c) {
+  const A = S.anal; if (!A || !c || !Object.keys(A.mensal || {}).length) return '';
+  const ano = anoProjecao(); const P = projecao(ano, c); const l = P.lojas[0];
+  if (!l) return `<div class="gutter section"><div class="card" style="padding:12px 14px;display:grid;gap:4px"><b>Vendas projetadas ${ano}</b><span class="muted" style="font-size:13px">Sem vendas no Com21 nos últimos 2 meses: a loja fica fora da projeção.</span></div></div>`;
+  const serie = l.proj.map((v, i) => ({ key: String(i + 1), label: MESES[i].slice(0, 3), a: v, b: l.base[i] }));
+  const est = l.estimado.map((e, i) => e ? MESES[i].slice(0, 3) : '').filter(Boolean);
+  const origem = l.origem === 'padrao' ? 'inflação (padrão)' : l.origem === 'geral' ? 'premissa geral' : l.origem.startsWith('seg:') ? 'premissa do segmento' : l.origem.startsWith('tipo:') ? 'premissa do tipo de loja' : 'definido para a loja';
+  return `<div class="gutter section"><div class="card" style="padding:14px;display:grid;gap:8px">
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>Vendas projetadas ${ano}</b><span class="muted" style="font-size:12px">crescimento ${fmtPP(l.g)} · ${esc(origem)}</span></div>
+    <div><div class="num" style="font-size:22px;font-weight:800">${money(l.tp)}</div><div style="font-size:13px">${deltaTag(variacao(l.tp, l.tb), 'sobre ' + P.y0)}</div></div>
+    <div class="muted" style="font-size:12.5px">${P.y0}: ${money(l.tb)}${est.length ? ' (realizado até ' + esc(mesNome(P.ultimoCompleto).toLowerCase()) + '; ' + est.join(', ') + ' estimados)' : ''} · média de ${moneyShort(l.tp / 12)} por mês em ${ano}</div>
+    <div class="chart" style="padding:0">${pairChart(serie)}</div>
+    <div class="muted" style="font-size:12px"><span style="display:inline-block;width:10px;height:10px;background:var(--brand);border-radius:2px"></span> ${ano} projetado &nbsp; <span style="display:inline-block;width:10px;height:10px;background:var(--line);border-radius:2px"></span> ${P.y0}</div>
+    ${isMaster() ? `<button class="btn" data-act="premissaLoja" data-c="${esc(c)}">${ICON.edit}Alterar o crescimento da loja</button>` : ''}
+  </div></div>`;
+}
+async function savePremissas() {
+  if (!DEMO && !navigator.onLine) { $('#pmErr').innerHTML = '<div class="alert bad">Precisa de internet.</div>'; return; }
+  const Pm = (S.anal && S.anal.proj) || {}; const mud = {}; let erro = '';
+  $$('[data-pm]').forEach(i => {
+    const v = i.value.trim().replace(',', '.'); const k = i.dataset.pm;
+    if (v && !/^-?\d+(\.\d+)?$/.test(v)) erro = 'Use apenas números (ex.: 5 ou -2,5).';
+    const novo = v === '' ? null : +v;
+    if ((Pm[k] == null ? null : Pm[k]) !== novo) mud[k] = novo;
+  });
+  if (erro) { $('#pmErr').innerHTML = `<div class="alert bad">${esc(erro)}</div>`; return; }
+  if (!Object.keys(mud).length) return back();
+  const btn = $('[data-act="savePremissas"]'); btn.disabled = true;
+  try { const r = await api('salvarProjecao', { premissas: mud }); S.anal.proj = r.proj; KV.set('anal', { r: S.anal, at: S.analAt }); toast('Premissas salvas.'); back(); }
+  catch (e) { $('#pmErr').innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; btn.disabled = false; }
+}
+async function projExcel(ano) {
+  try {
+    await carregarXLSX();
+    const X = window.XLSX; const P = projecao(ano);
+    const cab = ['Loja', 'Contrato', 'Tipo', 'Segmento', 'Crescimento %', 'Origem', 'Total ' + P.y0, 'Total ' + ano].concat(MESES.map(m => m.slice(0, 3) + '/' + ano));
+    const rows = P.lojas.map(l => { const a = attrContrato(l.c); return [l.nome, l.c, a.tipo, a.seg, l.g, l.origem, Math.round(l.tb * 100) / 100, Math.round(l.tp * 100) / 100].concat(l.proj.map(v => Math.round(v * 100) / 100)); });
+    const ws = X.utils.aoa_to_sheet([cab].concat(rows));
+    const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Projeção ' + ano);
+    X.writeFile(wb, `Vendas projetadas ${ano}.xlsx`);
+  } catch (e) { toast(e.message); }
+}
+
+/* ---------- Aluguéis: o que cada loja paga, custo de ocupação e ponto de equilíbrio ---------- */
+const addDays = (k, n) => { const d = new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10) + n); return ymdOf(d); };
+const diasDesde = k => k ? Math.round((new Date(today() + 'T12:00:00') - new Date(k.slice(0, 10) + 'T12:00:00')) / 864e5) : null;
+function fontesHtml() {
+  const f = (S.anal && S.anal.fontes) || {}; const lim = (S.anal && S.anal.avisoDias) || 10;
+  const it = [['Vendas (Com21)', f.com21], ['Fluxo', f.fluxo], ['Faturamento importado', f.fatImport]];
+  const txt = it.map(([n, d]) => `${n}${n.startsWith('Fat') ? ' em ' : ' até '}<b>${d ? dBR(String(d).slice(0, 10)) : 'sem dados'}</b>`).join(' · ');
+  const velhos = it.filter(([, d]) => d && diasDesde(String(d)) > lim).map(([n, d]) => `${n.replace(' importado', '')} (${diasDesde(String(d))} dias)`);
+  return `<div class="muted" style="font-size:12px">Dados: ${txt}.</div>${isMaster() && velhos.length ? `<div class="alert warn no-print" style="font-size:13px">Sem importação há mais de ${lim} dias: ${esc(velhos.join(', '))}. Importe os relatórios para os sócios verem números atuais.</div>` : ''}`;
+}
+/* % do contrato sugerido pelo que já foi cobrado: nos meses com aluguel percentual, (mínimo + percentual) ÷ vendas */
+function sugerePerc(c) {
+  const A = S.anal; const rs = [];
+  Object.keys(A.fat || {}).forEach(m => {
+    const F = A.fat[m][c]; const v = (((A.mensal || {})[m] || {})[c] || [0])[0];
+    if (F && F[7] > 0 && F[6] > 0 && v > 0 && !(A.comp && A.comp.mes === m && A.comp.ate < daysIn(m))) rs.push((F[6] + F[7]) / v * 100);
+  });
+  if (!rs.length) return null;
+  rs.sort((a, b) => a - b); const med = rs[Math.floor(rs.length / 2)];
+  const r = Math.round(med * 2) / 2;
+  return r >= 1 && r <= 30 ? r : null;
+}
+function alugueisMes(m) {
+  const A = S.anal; const D = com21Mes(m); const F = (A.fat || {})[m] || {}; const P = A.perc || {};
+  const out = [];
+  Object.keys(F).forEach(c => {
+    if (!passaFiltro(c)) return;
+    const f = F[c]; const min = f[6] || 0, perc = f[7] || 0, cond = f[3] || 0, fpp = f[4] || 0, boleto = f[0] || 0;
+    const outros = Math.max(0, Math.round((boleto - min - perc - cond - fpp) * 100) / 100);
+    if (!(boleto > 0)) return;
+    const v = D.cur[c] > 0 ? D.cur[c] : null; const pct = P[c] > 0 ? +P[c] : null;
+    const pe = pct && min > 0 ? min / (pct / 100) : null;
+    const enc = {}; const E = ((A.enc || {})[m] || {})[c] || {};
+    Object.keys(E).forEach(i => { const n = (A.encargos || [])[i]; if (n) enc[n.nome] = E[i]; });
+    out.push({ c, nome: nomeContrato(c), loja: lojaDoContrato(c), v, min, perc, cond, fpp, outros, boleto, pct, pe, enc,
+      cto: v && !D.parcial ? boleto / v * 100 : null,
+      ating: pe && v && !D.parcial ? v / pe * 100 : null });
+  });
+  return { linhas: out, parcial: D.parcial, ate: D.ate };
+}
+/* encargos do mês (com o total de cada um, do maior para o menor) */
+function encargosDoMes(m) {
+  const A = S.anal || {}; const tot = {};
+  Object.values((A.enc || {})[m] || {}).forEach(o => Object.keys(o).forEach(i => { tot[i] = (tot[i] || 0) + o[i]; }));
+  return Object.keys(tot).map(i => Object.assign({ total: tot[i] }, (A.encargos || [])[i])).filter(e => e.nome).sort((a, b) => b.total - a.total);
+}
+const encSel = () => S.ui.encSel || [];
+const somaEnc = x => encSel().reduce((t, n) => t + ((x.enc || {})[n] || 0), 0);
+VIEWS.alugueis = () => {
+  if (!S.anal && !S.analBusy && !S.analErr) loadAnal();
+  const A = S.anal;
+  const head = `${topbar({ title: 'Painel', sub: 'Aluguéis e ponto de equilíbrio' })}
+  <main><div class="wrap"><div class="gutter" style="padding-top:14px">${painelAbas()}</div>`;
+  const ms = A ? Object.keys(A.fat || {}).sort() : [];
+  if (!A || !ms.length) return { html: head + semCom21Html(A ? 'Ainda não há faturamento importado.' : 'Carregando…') + `</div></main>${navbar('painel')}` };
+  let m = S.ui.rMes || (A.ultima ? A.ultima.slice(0, 7) : ms[ms.length - 1]);
+  if (!ms.includes(m)) m = ms[ms.length - 1];
+  const tipos = new Set(), segs = new Set(); const lojasOpt = [];
+  Object.keys(A.fat[m] || {}).forEach(c => { const a = attrContrato(c); tipos.add(a.tipo); segs.add(a.seg); lojasOpt.push([c, a.nome]); });
+  lojasOpt.sort((x, y) => x[1].localeCompare(y[1], 'pt-BR'));
+  const sel = (id, rot, val, opts) => `<label class="field" style="gap:4px;margin:0;min-width:0"><span style="font-size:12px;font-weight:700;color:var(--muted)">${rot}</span><select class="input" id="${id}" style="min-height:42px;font-size:14px;padding:6px 10px"><option value="">Todos</option>${opts.map(([v, t]) => `<option value="${esc(v)}" ${v === val ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+  const T = alugueisMes(m); let L = T.linhas;
+  // filtro por encargo: mostra só as lojas que pagaram algum dos encargos escolhidos (o CTO continua sendo o do boleto inteiro)
+  const EN = encargosDoMes(m); const es = encSel().filter(n => EN.some(e => e.nome === n));
+  if (es.length) L = L.filter(x => somaEnc(x) > 0);
+  const ord = S.ui.alOrd || 'cto';
+  const chave = { cto: x => x.cto == null ? -1 : x.cto, pe: x => x.ating == null ? 1e9 : x.ating, vendas: x => x.v || 0, alug: x => es.length ? somaEnc(x) : x.boleto };
+  if (ord === 'nome') L.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  else if (ord === 'pe') L.sort((a, b) => chave.pe(a) - chave.pe(b));
+  else L.sort((a, b) => chave[ord](b) - chave[ord](a));
+  const s = k => L.reduce((t, x) => t + (x[k] || 0), 0);
+  const comV = L.filter(x => x.v && x.boleto > 0);
+  const ctoT = !T.parcial && comV.length ? comV.reduce((t, x) => t + x.boleto, 0) / comV.reduce((t, x) => t + x.v, 0) * 100 : null;
+  const comPe = L.filter(x => x.ating != null), acima = comPe.filter(x => x.ating >= 100).length;
+  const semPct = L.filter(x => x.min > 0 && !x.pct).length;
+  const limC = A.ctoLimite || 12; const mais = S.ui.anMais || {};
+  const cel = (r, v) => `<div><span>${r}</span>${v ? moneyShort(v) : '—'}</div>`;
+  const linha = x => {
+    const tag = isMaster() ? `button data-act="percEditar" data-c="${esc(x.c)}"` : 'div';
+    const peTxt = x.pe ? `Ponto de equilíbrio <b>${money(x.pe)}</b> (${fmtPP(x.pct)} das vendas)` : x.min > 0 ? `<span class="muted">Sem % de aluguel definido${isMaster() ? ' · toque para informar' : ''}</span>` : '<span class="muted">Sem aluguel mínimo no mês</span>';
+    const st = x.ating == null ? '' : '<br>' + avisoPE(x.v, x.pe);
+    return `<${tag} class="alug"><div class="alug-h"><div class="t">${esc(x.nome)}</div><div class="num ${x.cto != null && x.cto > limC ? 'bad' : ''}">${x.cto == null ? '' : 'CTO ' + fmtPP(x.cto)}</div></div>
+      <div class="alug-g num">${cel('Aluguel mínimo', x.min)}${cel('Aluguel percentual', x.perc)}${cel('Condomínio', x.cond)}${cel('Fundo de promoção', x.fpp)}</div>
+      <div class="alug-s">Boleto <b>${money(x.boleto)}</b>${x.outros > 0 ? ` <span class="muted">(inclui ${money(x.outros)} de outras cobranças)</span>` : ''} · vendas ${x.v ? '<b>' + money(x.v) + '</b>' + (T.parcial ? ' (até o dia ' + T.ate + ')' : '') : '<span class="muted">sem Com21</span>'}</div>
+      ${es.length ? `<div class="alug-enc">${es.filter(n => (x.enc || {})[n]).map(n => `<span>${esc(n)} <b class="num">${money(x.enc[n])}</b></span>`).join('')}${es.length > 1 ? `<span class="tot">Escolhidos <b class="num">${money(somaEnc(x))}</b></span>` : ''}</div>` : ''}
+      <div class="alug-s">${peTxt} ${st}</div></${tag.split(' ')[0]}>`;
+  };
+  const grupos = ['Empreendedor', 'Condomínio', 'Fundo de promoção', 'Outros'];
+  const encHtml = !EN.length ? '' : `<details class="card no-print enc-box" ${S.ui.encAberto || es.length ? 'open' : ''}>
+      <summary data-act="encAbrir"><b>Filtrar por encargo</b> <span class="muted">${es.length ? es.length + ' escolhido' + (es.length > 1 ? 's' : '') + ': ' + esc(es.join(', ')) : 'todos'}</span></summary>
+      ${grupos.map(g => { const it = EN.filter(e => e.grupo === g); return it.length ? `<div class="enc-g"><span class="muted">${g}</span><div class="chips" style="padding:0">${it.map(e => `<button class="chip" aria-pressed="${es.includes(e.nome)}" data-act="encTog" data-n="${esc(e.nome)}">${esc(e.nome)} <span class="muted num">${moneyShort(e.total)}</span></button>`).join('')}</div></div>` : ''; }).join('')}
+      ${es.length ? `<button class="btn" data-act="encLimpar" style="min-height:36px;justify-self:start">${ICON.x}Ver todos os encargos</button>` : ''}
+    </details>`;
+  const html = head + `
+    <div class="gutter section" style="display:grid;gap:12px">
+      <div class="month-nav">
+        <button class="cal-nav" data-act="rMes" data-mes="${addMonth(m, -1)}" ${m <= ms[0] ? 'disabled' : ''} aria-label="Mês anterior">${ICON.left}</button>
+        <strong>${esc(mesNome(m))}</strong>
+        <button class="cal-nav" data-act="rMes" data-mes="${addMonth(m, 1)}" ${m >= ms[ms.length - 1] ? 'disabled' : ''} aria-label="Próximo mês">${ICON.right}</button>
+      </div>
+      <div class="filtros3">${sel('rTipo', 'Tipo de loja', S.ui.rTipo || '', Array.from(tipos).sort().map(x => [x, x]))}${sel('rSeg', 'Segmento', S.ui.rSeg || '', Array.from(segs).sort().map(x => [x, x]))}${sel('rLoja', 'Loja', S.ui.rLoja || '', lojasOpt)}</div>
+      ${filtroAtivo() ? `<button class="btn" data-act="rLimpar" style="justify-self:start;min-height:36px;padding:6px 12px;font-size:13px">${ICON.x}Limpar filtros</button>` : ''}
+      ${encHtml}
+      <div class="kpis">
+        ${es.length ? `<div class="kpi" style="grid-column:1 / -1;border-color:var(--brand)"><span class="l">${esc(es.length > 2 ? es.length + ' encargos escolhidos' : es.join(' + '))}</span><span class="v num">${money(L.reduce((t, x) => t + somaEnc(x), 0))}</span><span class="d muted">${L.length} loja${L.length > 1 ? 's' : ''} pagaram em ${esc(mesNome(m).toLowerCase())}</span></div>` : ''}
+        <div class="kpi"><span class="l">Aluguel mínimo</span><span class="v num">${moneyShort(s('min'))}</span></div>
+        <div class="kpi"><span class="l">Aluguel percentual</span><span class="v num">${moneyShort(s('perc'))}</span><span class="d muted">${L.filter(x => x.perc > 0).length} lojas pagaram</span></div>
+        <div class="kpi"><span class="l">Condomínio</span><span class="v num">${moneyShort(s('cond'))}</span></div>
+        <div class="kpi"><span class="l">Fundo de promoção</span><span class="v num">${moneyShort(s('fpp'))}</span>${s('outros') > 0 ? `<span class="d muted">outras cobranças ${moneyShort(s('outros'))}</span>` : ''}</div>
+        <div class="kpi"><span class="l">Custo de ocupação</span><span class="v num">${fmtPP(ctoT)}</span><span class="d muted">${T.parcial ? 'aparece com o mês fechado' : 'boleto ÷ vendas · limite ' + fmtPP(limC)}</span></div>
+        <div class="kpi"><span class="l">Acima do ponto de equilíbrio</span><span class="v num">${comPe.length ? acima + ' de ' + comPe.length : '—'}</span><span class="d muted">${T.parcial ? 'aparece com o mês fechado' : semPct ? semPct + ' loja' + (semPct > 1 ? 's' : '') + ' sem % definido' : 'lojas com % definido'}</span></div>
+      </div>
+      <div class="muted" style="font-size:12.5px">Ponto de equilíbrio = aluguel mínimo ÷ % do contrato: é quanto a loja precisa vender para o aluguel percentual passar do mínimo. Custo de ocupação (CTO) = boleto inteiro da loja (aluguel mínimo, percentual, condomínio, fundo de promoção e outras cobranças) ÷ vendas declaradas no Com21. ${A.fatAte && addMonth(m, 2) > A.fatAte ? 'O aluguel percentual deste mês ainda pode não ter sido faturado. ' : ''}Valores do mês de referência, só cobranças emitidas ou baixadas.</div>
+      <div class="no-print" style="display:grid;grid-template-columns:${isMaster() ? '1fr 1fr' : '1fr'};gap:10px">${isMaster() ? `<button class="btn" data-act="percTodos">${ICON.edit}% de cada loja</button>` : ''}<button class="btn" data-act="alugExcel" data-mes="${m}">${ICON.sync}Baixar Excel</button></div>
+      <div class="chips no-print" style="padding-block:0">${[['cto', 'Maior custo'], ['pe', 'Mais longe do ponto'], ['vendas', 'Maior venda'], ['alug', es.length ? 'Maior valor do encargo' : 'Maior boleto'], ['nome', 'Nome']].map(([k, t]) => `<button class="chip" aria-pressed="${ord === k}" data-act="alOrd" data-k="${k}">${t}</button>`).join('')}</div>
+    </div>
+    <div class="section"><h3 class="h2 gutter">Por loja <span>${L.length}</span></h3>
+      <div class="list">${L.slice(0, mais.alug ? 999 : 20).map(linha).join('') || '<div class="empty">Nenhuma loja com cobrança neste mês.</div>'}
+      ${L.length > 20 ? `<button class="more no-print" data-act="anMais" data-k="alug">${mais.alug ? 'Mostrar menos' : 'Ver todas as ' + L.length + ' lojas'}</button>` : ''}</div></div>
+  </div></main>
+  ${navbar('painel')}`;
+  return { html };
+};
+async function alugExcel(m) {
+  try {
+    await carregarXLSX();
+    const X = window.XLSX; const T = alugueisMes(m); const r2 = v => v == null ? '' : Math.round(v * 100) / 100;
+    const cab = ['Loja', 'Contrato', 'Tipo', 'Segmento', 'Vendas (Com21)', 'Aluguel mínimo', 'Aluguel percentual', 'Condomínio', 'Fundo de promoção', 'Outras cobranças', 'Boleto inteiro', 'CTO % (boleto ÷ vendas)', '% do contrato', 'Ponto de equilíbrio', '% do ponto atingido', 'Situação', 'Diferença para o ponto (R$)', 'Diferença para o ponto (%)'];
+    const rows = T.linhas.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map(x => { const a = attrContrato(x.c); return [x.nome, x.c, a.tipo, a.seg, r2(x.v), r2(x.min), r2(x.perc), r2(x.cond), r2(x.fpp), r2(x.outros), r2(x.boleto), r2(x.cto), x.pct == null ? '' : x.pct, r2(x.pe), r2(x.ating), x.ating == null ? '' : x.ating >= 100 ? 'Passou o ponto' : 'Faltou para o ponto', x.ating == null ? '' : r2(x.v - x.pe), x.ating == null ? '' : r2(x.ating - 100)]; });
+    const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([cab].concat(rows)), mesNome(m));
+    // segunda aba: cada loja × cada encargo do mês
+    const EN = encargosDoMes(m).map(e => e.nome);
+    if (EN.length) X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([['Loja', 'Contrato'].concat(EN, ['Boleto inteiro'])].concat(T.linhas.map(x => [x.nome, x.c].concat(EN.map(n => r2((x.enc || {})[n] || 0)), [r2(x.boleto)])))), 'Por encargo');
+    X.writeFile(wb, `Alugueis ${mesNome(m).replace('ç', 'c')}.xlsx`);
+  } catch (e) { toast(e.message); }
+}
+/* % de aluguel percentual de cada contrato (só o master) */
+VIEWS.percentuais = (p) => {
+  if (!isMaster() || !S.anal) return VIEWS.painel();
+  const A = S.anal; const P = A.perc || {};
+  let cs;
+  if (p && p.c) cs = [p.c];
+  else {
+    const rec = Object.keys(A.fat || {}).sort().slice(-3); const set = new Set(Object.keys(P));
+    rec.forEach(m => Object.keys(A.fat[m]).forEach(c => { if (A.fat[m][c][6] > 0) set.add(c); }));
+    cs = Array.from(set).sort((a, b) => nomeContrato(a).localeCompare(nomeContrato(b), 'pt-BR'));
+  }
+  const campo = c => { const sg = P[c] == null ? sugerePerc(c) : null;
+    return `<div class="field" style="margin:0"><label for="pc_${esc(c)}" style="font-size:13.5px">${esc(nomeContrato(c))} <span class="muted" style="font-weight:500">· contrato ${esc(c)}</span></label><input class="input num" id="pc_${esc(c)}" data-pc="${esc(c)}" ${sg ? `data-sug="${sg}"` : ''} inputmode="decimal" placeholder="${sg ? 'sugestão: ' + String(sg).replace('.', ',') + '%' : 'ex.: 6'}" value="${P[c] == null ? '' : String(P[c]).replace('.', ',')}"></div>`; };
+  const temSug = cs.some(c => P[c] == null && sugerePerc(c));
+  const html = `${topbar({ title: p && p.c ? '% de aluguel da loja' : '% de aluguel de cada loja', backBtn: true })}
+  <main class="form-main"><div class="wrap gutter" style="display:grid;gap:14px;padding-top:14px">
+    <div class="muted" style="font-size:13.5px">Informe o % sobre as vendas previsto no contrato (ex.: 6). Com ele o app calcula o ponto de equilíbrio: aluguel mínimo ÷ %. Em branco = a loja fica sem ponto de equilíbrio. A sugestão aparece quando a loja já pagou aluguel percentual: (mínimo + percentual) ÷ vendas daquele mês.</div>
+    ${temSug ? `<button class="btn" data-act="percSug">${ICON.check}Preencher os vazios com a sugestão</button>` : ''}
+    ${cs.map(campo).join('')}
+    <div id="pcErr"></div>
+  </div></main>
+  <div class="formbar"><button class="btn" data-act="back">Cancelar</button><button class="btn primary" data-act="savePerc">${ICON.check}Salvar</button></div>`;
+  return { html, form: true };
+};
+async function savePercentuais() {
+  if (!DEMO && !navigator.onLine) { $('#pcErr').innerHTML = '<div class="alert bad">Precisa de internet.</div>'; return; }
+  const P = (S.anal && S.anal.perc) || {}; const mud = {}; let erro = '';
+  $$('[data-pc]').forEach(i => {
+    const v = i.value.trim().replace('%', '').replace(',', '.'); const k = i.dataset.pc;
+    if (v && (!/^\d+(\.\d+)?$/.test(v) || !(+v > 0) || +v > 50)) erro = 'O % deve ser um número entre 0 e 50 (ex.: 6 ou 7,5).';
+    const novo = v === '' ? null : +v;
+    if ((P[k] == null ? null : +P[k]) !== novo) mud[k] = novo;
+  });
+  if (erro) { $('#pcErr').innerHTML = `<div class="alert bad">${esc(erro)}</div>`; return; }
+  if (!Object.keys(mud).length) return back();
+  const btn = $('[data-act="savePerc"]'); btn.disabled = true;
+  try { const r = await api('salvarPercentuais', { valores: mud }); S.anal.perc = r.perc; KV.set('anal', { r: S.anal, at: S.analAt }); toast('Percentuais salvos.'); back(); }
+  catch (e) { $('#pcErr').innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; btn.disabled = false; }
+}
+/* ---------- editor da planta (master) ---------- */
+function ferramentasPlanta(piso) {
+  const t = S.ui.mapaTool || '';
+  const ret = espacosDoPiso(piso, true).filter(e => e.retirado);
+  return `<div class="seg" style="font-size:13px">${[['', 'Escolher loja'], ['draw', 'Desenhar'], ['move', 'Mover / tamanho']].map(([k, l]) => `<button data-act="mapaTool" data-t="${k}" aria-pressed="${t === k}">${l}</button>`).join('')}</div>
+    ${ret.length ? `<details class="card" style="padding:10px 14px"><summary style="font-weight:700;cursor:pointer">Espaços retirados do ${esc(piso)} (${ret.length})</summary>
+      <div style="display:grid;gap:6px;margin-top:8px">${ret.map(e => { const r = resolverEspaco(e); return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px"><span>${esc(e.id)} · ${esc(r.nome)}${e.extra ? ' <span class="muted">(desenhado)</span>' : ''}</span><button class="btn" style="min-height:34px;padding:4px 12px" data-act="mapaDevolver" data-id="${esc(e.id)}">Devolver</button></div>`; }).join('')}</div></details>` : ''}`;
+}
+function pontoSvg(svg, ev) { const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); }
+function ladoQuiosque(piso) { const F = (window.MAPA_PLANTA || {})[piso]; return Math.round(Math.max(18, Math.min(F.vb[2], F.vb[3]) * 0.035)); }
+/* desenhar (arrastar = retângulo; toque = quiosque quadrado) e mover/redimensionar os espaços desenhados */
+function ligarEditorPlanta() {
+  const svg = $('svg.planta'); if (!svg) return;
+  const piso = svg.dataset.piso; const tool = S.ui.mapaTool;
+  const NS = 'http://www.w3.org/2000/svg';
+  let st = null;
+  svg.addEventListener('pointerdown', ev => {
+    if (ev.button > 0) return;
+    const p0 = pontoSvg(svg, ev);
+    if (tool === 'draw') {
+      const r = document.createElementNS(NS, 'rect'); r.setAttribute('class', 'hm-rasc'); svg.appendChild(r);
+      st = { p0, r };
+    } else if (tool === 'move') {
+      const al = ev.target.closest('[data-alca]'), g = ev.target.closest('[data-esp][data-extra]');
+      const id = al ? al.dataset.alca : g ? g.dataset.esp : null; if (!id) return;
+      const x = ((S.data && S.data.mapaExtra) || []).find(e => e.id === id); if (!x) return;
+      st = { p0, id, modo: al ? 'tam' : 'mover', orig: { x: x.x, y: x.y, w: x.w || x.lado, h: x.h || x.lado }, path: svg.querySelector(`[data-esp="${id}"] path`), alca: svg.querySelector(`[data-alca="${id}"]`) };
+    } else return;
+    svg.setPointerCapture(ev.pointerId); ev.preventDefault();
+  });
+  svg.addEventListener('pointermove', ev => {
+    if (!st) return;
+    const p = pontoSvg(svg, ev);
+    if (tool === 'draw') {
+      const x = Math.min(st.p0.x, p.x), y = Math.min(st.p0.y, p.y);
+      st.r.setAttribute('x', x); st.r.setAttribute('y', y); st.r.setAttribute('width', Math.abs(p.x - st.p0.x)); st.r.setAttribute('height', Math.abs(p.y - st.p0.y));
+      st.fim = p;
+    } else {
+      const o = st.orig, dx = p.x - st.p0.x, dy = p.y - st.p0.y;
+      const n = st.modo === 'mover' ? { x: o.x + dx, y: o.y + dy, w: o.w, h: o.h }
+        : (() => { const w = Math.max(10, o.w + dx), h = Math.max(10, o.h + dy); return { x: o.x - o.w / 2 + w / 2, y: o.y - o.h / 2 + h / 2, w, h }; })();
+      st.novo = n; st.moveu = st.moveu || Math.abs(dx) + Math.abs(dy) > 2;
+      if (st.path) st.path.setAttribute('d', `M${n.x - n.w / 2} ${n.y - n.h / 2}h${n.w}v${n.h}h${-n.w}z`);
+      if (st.alca) { st.alca.setAttribute('cx', n.x + n.w / 2); st.alca.setAttribute('cy', n.y + n.h / 2); }
+    }
+  });
+  const fim = async ev => {
+    if (!st) return; const s0 = st; st = null;
+    if (tool === 'draw') {
+      s0.r.remove();
+      const p = s0.fim || s0.p0; const w = Math.abs(p.x - s0.p0.x), h = Math.abs(p.y - s0.p0.y);
+      if (w < 8 && h < 8) { const l = ladoQuiosque(piso); return criarEspaco(piso, s0.p0.x, s0.p0.y, l, l); }
+      if (w < 10 || h < 10) return toast('Espaço muito fino: arraste um pouco mais.');
+      return criarEspaco(piso, Math.min(s0.p0.x, p.x) + w / 2, Math.min(s0.p0.y, p.y) + h / 2, w, h);
+    }
+    if (!s0.moveu || !s0.novo) return;
+    const n = s0.novo;
+    try {
+      const r = await api('moverEspacoExtra', { espaco: { id: s0.id, x: Math.round(n.x), y: Math.round(n.y), w: Math.round(n.w), h: Math.round(n.h) } });
+      S.data.mapaExtra = r.mapaExtra; S.ver++; persist();
+    } catch (e) { toast(e.message); }
+    refresh();
+  };
+  svg.addEventListener('pointerup', fim);
+  svg.addEventListener('pointercancel', () => { if (st && st.r) st.r.remove(); st = null; refresh(); });
+}
+async function criarEspaco(piso, x, y, w, h) {
+  if (!DEMO && !navigator.onLine) return toast('Desenhar na planta precisa de internet.');
+  try {
+    const lado = ladoQuiosque(piso);
+    const r = await api('salvarEspacoExtra', { espaco: { piso, x: Math.round(x), y: Math.round(y), lado, w: Math.round(w), h: Math.round(h) } });
+    S.data.mapaExtra = r.mapaExtra; S.ver++; await persist();
+    toast('Espaço criado. Escolha a loja.');
+    go('mapaEspaco', { id: r.id });
+  } catch (e) { toast(e.message); refresh(); }
+}
+async function ocultarEspaco(id, oculto) {
+  if (!DEMO && !navigator.onLine) return toast('Precisa de internet.');
+  try {
+    const r = await api('ocultarEspaco', { id, oculto });
+    S.data.mapaExtra = r.mapaExtra; S.ver++; await persist();
+    toast(oculto ? 'Espaço tirado do mapa.' : 'Espaço devolvido ao mapa.');
+    if (oculto) { S.ui.mapaSel = ''; back(); } else refresh();
+  } catch (e) { toast(e.message); }
+}
+/* quiosques desenhados pelo master */
+async function criarQuiosque(ev, svg) {
+  const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+  const q = pt.matrixTransform(svg.getScreenCTM().inverse());
+  const piso = S.ui.mapaPiso || 'L1'; const F = (window.MAPA_PLANTA || {})[piso];
+  const lado = Math.round(Math.max(18, Math.min(F.vb[2], F.vb[3]) * 0.035));
+  S.ui.mapaAdd = false;
+  try {
+    const r = await api('salvarEspacoExtra', { espaco: { piso, x: Math.round(q.x), y: Math.round(q.y), lado } });
+    S.data.mapaExtra = r.mapaExtra; S.ver++; await persist();
+    toast('Quiosque criado. Escolha a loja.');
+    go('mapaEspaco', { id: r.id });
+  } catch (e) { toast(e.message); refresh(); }
+}
+async function removerQuiosque(id) {
+  try {
+    const r = await api('removerEspacoExtra', { id });
+    S.data.mapaExtra = r.mapaExtra; if (r.mapa) S.data.mapa = r.mapa;
+    S.ver++; await persist(); toast('Quiosque apagado.'); back();
+  } catch (e) { toast(e.message); }
+}
+
+/* ---------- Conta / sincronização ---------- */
+VIEWS.mais = () => {
+  const errs = S.queue.filter(q => q.error);
+  const qdesc = q => {
+    if (q.type === 'venda') { const l = lojaById(q.venda.Loja); return `Venda · ${l ? l.NomeFantasia : ''} · ${dBR(q.venda.Data)} · ${money(q.venda.Vendas)}`; }
+    if (q.type === 'motivo') { const l = lojaById(q.motivo.loja); return `Motivo · ${l ? l.NomeFantasia : ''}`; }
+    if (q.type === 'loja') return `Cadastro · ${q.loja.NomeFantasia}`;
+    if (q.type === 'cnpj') { const l = lojaById(q.id); return `CNPJ · ${l ? l.NomeFantasia : ''} · ${cnpjFmt(q.cnpj)}`; }
+    if (q.type === 'solic') return `Solicitação de ${q.solic.Tipo === 'Exclusão' ? 'exclusão' : 'alteração'}`;
+    return 'Exclusão de lançamento';
+  };
+  const html = `
+  ${topbar({ title: 'Conta' })}
+  <main><div class="wrap">
+    <div class="gutter section">
+      <div class="card" style="padding:16px;display:flex;gap:14px;align-items:center">
+        <span id="minhaFotoPrev">${audAvatar(S.user.id, 52)}</span>
+        <div style="min-width:0;flex:1"><div style="font-weight:800;font-size:17px">${esc(S.user.nome)}</div><div class="muted" style="font-size:13px">${isMaster() ? 'Master — pode alterar todas as informações' : isConsulta() ? 'Consulta — vê painéis, análises e o mapa' : 'Auditor(a) — lança vendas e solicita alterações'}</div></div>
+        <button class="btn" data-act="logout">Sair</button>
+      </div>
+      ${S.confirmLogout && (S.queue.length || (!DEMO && !navigator.onLine)) ? `<div class="alert warn" style="margin-top:10px"><div>${S.queue.length ? `<b>Você tem ${contaVendas(S.queue)} sem enviar.</b> Conecte à internet antes de sair. Se sair assim mesmo, nada se perde: fica guardado neste aparelho até você entrar de novo aqui.` : ''}${!DEMO && !navigator.onLine ? `${S.queue.length ? '<br>' : ''}<b>Sem internet ninguém consegue entrar.</b> Se sair agora, o app só volta a funcionar neste aparelho quando houver sinal.` : ''}</div>
+        <div style="display:flex;gap:14px;flex-wrap:wrap">${S.queue.length ? '<button data-act="syncNow">Enviar agora</button>' : ''}<button data-act="logoutJa">Sair assim mesmo</button><button data-act="logoutNao">Ficar</button></div></div>` : ''}
+      ${S.filaOutros.length ? `<div style="margin-top:10px;display:grid;gap:8px">${avisoFilaOutros()}</div>` : ''}
+      <div style="display:grid;grid-template-columns:${minhaFoto() ? '1fr 1fr' : '1fr'};gap:10px;margin-top:10px">
+        <label class="btn" style="position:relative;overflow:hidden">${ICON.user}${minhaFoto() ? 'Trocar minha foto' : 'Adicionar minha foto'}<input type="file" id="minhaFoto" accept="image/*" style="position:absolute;inset:0;opacity:0"></label>
+        ${minhaFoto() ? `<button class="btn" data-act="minhaFotoRemover">${ICON.x}Remover foto</button>` : ''}
+      </div>
+      <div class="hint muted" style="font-size:12.5px;margin-top:6px">A foto aparece na tela de entrada e no topo do app. No celular dá para tirar na hora ou escolher da galeria.</div>
+    </div>
+    <div class="gutter section">
+      <h3 class="h2">Sincronização</h3>
+      <div class="card" style="padding:16px;display:grid;gap:12px">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <div><div style="font-weight:700">${S.syncing ? 'Sincronizando…' : S.queue.length ? S.queue.length + ' alteração(ões) aguardando envio' : 'Tudo enviado para a planilha'}</div>
+          <div class="muted" style="font-size:13px">${S.lastSync ? 'Última atualização: ' + new Date(S.lastSync).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'Ainda não sincronizado'}${S.syncErr ? ' · ' + esc(S.syncErr) : ''}</div></div>
+          <button class="btn primary" data-act="syncNow" ${S.syncing ? 'disabled' : ''}>${ICON.sync}Sincronizar</button>
+        </div>
+        ${S.queue.length ? `<div class="list" style="border-radius:10px;border:1px solid var(--line)">${S.queue.map(q => `<div class="row" style="grid-template-columns:1fr auto"><div><div class="t" style="white-space:normal;font-size:14px">${esc(qdesc(q))}</div>${q.error ? `<div class="s" style="color:var(--bad);white-space:normal">${esc(q.error)}</div>` : '<div class="s">Na fila</div>'}</div>${q.error ? `<div style="display:grid;gap:6px"><button class="quick" data-act="retry" data-qid="${q.qid}">Tentar</button><button class="quick" style="color:var(--bad)" data-act="descartar" data-qid="${q.qid}">Descartar</button></div>` : ''}</div>`).join('')}</div>` : ''}
+        ${errs.length ? '<div class="alert bad">Alguns itens foram recusados pela planilha. Corrija ou descarte.</div>' : ''}
+      </div>
+    </div>
+    ${isMaster() ? `<div class="gutter section" style="display:grid;gap:10px">
+      <h3 class="h2" style="margin:0">Cadastros</h3>
+      <button class="btn" style="width:100%" data-act="auditores">${ICON.user}Auditores: nome, senha, foto e perfil</button>
+      <button class="btn" style="width:100%" data-act="novaLoja">${ICON.plus}Cadastrar nova loja</button>
+      <button class="btn" style="width:100%" data-act="mesclar">${ICON.store}Mesclar lojas repetidas</button>
+      <button class="btn" style="width:100%" data-act="numerar">${ICON.edit}Contrato sequencial das eventuais</button>
+      <button class="btn" style="width:100%" data-act="recarregarLogos">${ICON.sync}Recarregar logos das lojas</button>
+      <button class="btn" style="width:100%" data-act="rotaConfig">${ICON.route}Lojas da rota diária</button>
+      <button class="btn" style="width:100%" data-act="regras">${ICON.chart}Regras e pontuação da equipe</button>
+      <h3 class="h2" style="margin:8px 0 0">Lojista e mapa</h3>
+      <button class="btn" style="width:100%" data-act="importar">${ICON.sync}Importar Com21, fluxo e faturamento</button>
+      <button class="btn" style="width:100%" data-act="abrasce">${ICON.chart}Indicadores da Abrasce</button>
+      <button class="btn" style="width:100%" data-act="faixas">${ICON.chart}Faixas de cor do mapa e limites</button>
+      ${cinemaSeparado().length ? `<button class="btn" style="width:100%" data-act="cinema">${ICON.store}Juntar as ${cinemaSeparado().length} lojas do cinema</button>` : ''}
+    </div>` : ''}
+    ${S.installEvt ? `<div class="gutter section"><h3 class="h2">Aplicativo</h3><button class="btn primary" style="width:100%" data-act="install">Instalar na tela inicial</button></div>` : ''}
+    <div class="gutter section">
+      <h3 class="h2">Aparência</h3>
+      <div class="seg" role="group" aria-label="Tema">${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([k, l]) => `<button data-tema="${k}" aria-pressed="${temaAtual() === k}">${l}</button>`).join('')}</div>
+      <div class="hint muted" style="font-size:12.5px;margin-top:8px">Automático segue o tema do celular.</div>
+    </div>
+    ${!isMaster() ? `<div class="gutter muted" style="font-size:12.5px;padding-block:8px 20px">Versão ${APP_VERSION}</div>` : `<div class="gutter section">
+      <h3 class="h2">Servidor</h3>
+      <div class="card" style="padding:16px;display:grid;gap:10px">
+        ${DEMO ? '<div class="muted">Modo demonstração: os dados ficam só nesta página.</div>' : `
+        <div class="field"><label for="cfgUrl">Endereço do App da Web (Apps Script)</label>
+        <input class="input" id="cfgUrl" value="${esc(S.apiUrl)}" style="font-size:13px" ${CFG.apiUrl ? 'readonly' : ''}></div>
+        ${CFG.apiUrl ? '<div class="hint muted" style="font-size:12.5px">Definido no arquivo config.js.</div>' : '<button class="btn" data-act="saveUrl">Salvar endereço</button>'}`}
+        <div class="muted" style="font-size:12.5px">Versão ${APP_VERSION}${S.data && S.data.version ? ' · servidor ' + esc(S.data.version) : ''}</div>
+      </div>
+    </div>`}
+  </div></main>
+  ${navbar('mais')}`;
+  return { html, mount() { const i = $('#minhaFoto'); if (i) i.addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; try { salvarMinhaFoto(await resizeImage(f, 320)); } catch (err) { toast('Não foi possível ler a imagem.'); } }); } };
+};
+function minhaFoto() { const a = audInfo(S.user && S.user.id); return a && a.foto ? a.foto : ''; }
+/* foto da própria pessoa: dataUrl para trocar, null para remover */
+async function salvarMinhaFoto(dataUrl) {
+  if (!DEMO && !navigator.onLine) { toast('Trocar a foto precisa de internet.'); return; }
+  $$('#minhaFoto, [data-act="minhaFotoRemover"]').forEach(b => { b.disabled = true; });
+  try {
+    const r = await api('minhaFoto', dataUrl ? { foto: dataUrl } : { remover: true });
+    if (r.foto) { S.fotos[r.foto] = dataUrl; KV.set('fotos', S.fotos); }
+    [((S.data && S.data.auditores) || []), S.auditoresLogin || []].forEach(l => l.forEach(a => { if (a.id === S.user.id) a.foto = r.foto; }));
+    if (S.data && !S.data.auditores.some(a => a.id === S.user.id)) S.data.auditores.push({ id: S.user.id, nome: S.user.nome, foto: r.foto, perfil: S.user.perfil });
+
+    await persist();
+    toast(dataUrl ? 'Foto atualizada.' : 'Foto removida.');
+  } catch (e) { toast(e.message); }
+  refresh();
+}
+
+/* ---------- Login e configuração ---------- */
+VIEWS.setup = () => ({
+  html: `<main><div class="login gutter">
+    <div class="brand-mark"><span class="logo">${SELO('#fff', 4)}</span><h1>Auditoria de Vendas</h1><img class="shop-logo" src="${SHOP_LOGO}" alt="Teresópolis Shopping"><div class="muted">Primeiro acesso neste aparelho</div></div>
+    <div class="field"><label for="setUrl">Endereço do App da Web</label>
+      <input class="input" id="setUrl" placeholder="https://script.google.com/macros/s/…/exec" style="font-size:14px" value="${esc(S.apiUrl)}">
+      <div class="hint">Copie o endereço que o Apps Script mostrou ao publicar (termina em /exec).</div></div>
+    <div id="setErr"></div>
+    <button class="btn primary" data-act="setupGo" style="min-height:52px">Conectar</button>
+  </div></main>`
+});
+
+VIEWS.login = () => {
+  // só os auditores; master e sócios digitam o nome, em qualquer aparelho
+  const auds = S.auditoresLogin;
+  const semNet = !DEMO && !navigator.onLine;
+  const digitar = !!S.ui.loginDigitar;
+  const sel = S.ui.loginSel || '';
+  return {
+    html: `<main>${DEMO ? '<div class="demo-banner gutter">Demonstração com dados de exemplo — senha de todos: 1234 · Renato é o master</div>' : ''}<div class="login gutter">
+      <div class="brand-mark"><span class="logo">${SELO('#fff', 4)}</span><h1>Auditoria de Vendas</h1><img class="shop-logo" src="${SHOP_LOGO}" alt="${esc(CFG.nomeShopping || 'Teresópolis Shopping')}"></div>
+      ${digitar ? `<div class="field" id="fdNome"><label for="loginNome">Seu nome</label>
+        <input class="input" id="loginNome" autocomplete="username" autocapitalize="words" placeholder="Como está no cadastro" value="${esc(S.ui.loginNomeTxt || '')}"></div>`
+      : `<div class="field"><span class="label">Quem está usando?</span>
+        <div class="who">${auds.length ? auds.map(a => `<button data-who="${esc(a.nome)}" aria-pressed="${sel === a.nome}">${audAvatar(a.nome, 42)}${esc(a.nome)}</button>`).join('') : '<div class="loading">Carregando auditores…</div>'}</div></div>`}
+      <div class="field" id="fdSenha"><label for="senha">Senha</label>
+        <input class="input" id="senha" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Sua senha"></div>
+      ${S.avisoTroca ? '<div class="alert warn"><div>O app foi conectado a outra planilha. Entre de novo com a sua senha.</div></div>' : ''}
+      ${semNet ? '<div class="alert warn"><div><b>Sem internet.</b> Entrar precisa de internet. Depois de entrar, o app funciona sem sinal.</div></div>' : ''}
+      ${avisoFilaOutros()}
+      <div id="loginErr"></div>
+      <button class="btn primary" data-act="loginGo" style="min-height:52px">Entrar</button>
+      ${`<button class="btn" data-act="loginDigitar" style="border:0;background:none;color:var(--brand);font-weight:700">${digitar ? 'Voltar para a lista de auditores' : 'Sou master ou sócio'}</button>`}
+      ${!DEMO && !CFG.apiUrl ? '<button class="btn" data-act="resetUrl" style="border:0;background:none;color:var(--muted)">Trocar endereço do servidor</button>' : ''}
+    </div></main>`,
+    form: true
+  };
+};
+
+async function loadAuditores() {
+  try {
+    const r = await api('auditores', {}, { auth: false });
+    if (JSON.stringify(r.auditores) === JSON.stringify(S.auditoresLogin)) return;
+    S.auditoresLogin = r.auditores;
+    await KV.set('auditores', r.auditores);
+  } catch (e) {
+    const c = await KV.get('auditores');
+    if (c) S.auditoresLogin = c;
+    else { const b = $('#loginErr'); if (b) b.innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; return; }
+  }
+  if (cur().v === 'login') {
+    const senha = $('#senha') ? $('#senha').value : '';
+    render();
+    if (senha && $('#senha')) $('#senha').value = senha;
+  }
+  loadFotos();
+}
+
+/* ---------- Cadastro de auditores (master) ---------- */
+async function carregarAuditores() {
+  try { const r = await api('listarAuditores'); S.audList = r.auditores; S.audErr = ''; loadFotos(); }
+  catch (e) { S.audErr = e.message; }
+  if (cur().v === 'auditores') render();
+}
+VIEWS.auditores = () => {
+  if (!S.audList && !S.audErr) carregarAuditores();
+  const l = (S.audList || []).slice().sort((a, b) => (a.situacao === 'Inativo') - (b.situacao === 'Inativo') || a.nome.localeCompare(b.nome, 'pt-BR'));
+  const html = `
+  ${topbar({ title: 'Auditores', backBtn: true })}
+  <main><div class="wrap">
+    <div class="gutter section"><button class="btn primary" style="width:100%" data-act="novoAud">${ICON.plus}Cadastrar auditor</button></div>
+    ${S.audErr ? `<div class="gutter"><div class="alert bad">${esc(S.audErr)}</div></div>` : ''}
+    ${!S.audList && !S.audErr ? '<div class="loading">Carregando…</div>' : ''}
+    <div class="list">${l.map(a => `<button class="row" style="grid-template-columns:auto 1fr auto" data-aud="${esc(a.id)}">
+      ${audAvatar(a.id, 44)}
+      <div><div class="t">${esc(a.nome)}</div><div class="s">${a.perfil || 'Auditor'} · ${a.aparelhos ? a.aparelhos + ' aparelho' + (a.aparelhos > 1 ? 's' : '') + ' conectado' + (a.aparelhos > 1 ? 's' : '') : 'nenhum aparelho conectado'}${a.senhaCurta && a.situacao !== 'Inativo' ? ' · <b style="color:var(--warn)">senha curta</b>' : ''}</div></div>
+      <div class="v">${a.situacao === 'Inativo' ? '<span class="status st-no">Inativo</span>' : '<span class="status st-ok">Ativo</span>'}</div></button>`).join('')}</div>
+  </div></main>`;
+  return { html };
+};
+VIEWS.audForm = (p) => {
+  const a = p.id ? (S.audList || []).find(x => x.id === p.id) : { perfil: 'Auditor', situacao: 'Ativo' };
+  if (!a) return { html: topbar({ title: 'Auditor', backBtn: true }) + '<div class="empty">Não encontrado.</div>' };
+  const self = S.user && a.id === S.user.id;
+  const seg = (name, opts, val) => `<div class="seg" data-segname="${name}">${opts.map(o => `<button type="button" data-segval="${o}" aria-pressed="${val === o}" ${self ? 'disabled' : ''}>${o}</button>`).join('')}</div>`;
+  const html = `
+  ${topbar({ title: p.id ? 'Editar auditor' : 'Novo auditor', backBtn: true })}
+  <main class="form-main"><div class="wrap gutter">
+    <div class="fields">
+      <div class="field"><span class="label">Foto</span>
+        <div style="display:flex;gap:16px;align-items:center"><span id="audPrev">${p.id ? audAvatar(a.id, 72) : `<span class="avatar" style="width:72px;height:72px;border-radius:50%;background:var(--soft);color:var(--muted)">${ICON.user.replace('<svg', '<svg width="34" height="34"')}</span>`}</span>
+        <div style="display:grid;gap:8px"><label class="btn" style="position:relative;overflow:hidden">${p.id && a.foto ? 'Trocar foto' : 'Escolher foto'}<input type="file" id="audFoto" accept="image/*" style="position:absolute;inset:0;opacity:0"></label>
+        ${p.id && a.foto ? `<button type="button" class="btn" data-act="audFotoRemover">${ICON.x}Remover foto</button>` : ''}</div></div>
+        <div class="hint">No celular dá para tirar a foto na hora ou escolher da galeria.</div></div>
+      <div class="field" id="fdAudNome"><label for="audNome">Nome<span class="req">*</span></label>
+        <input class="input" id="audNome" value="${esc(a.nome || '')}" autocapitalize="words" autocomplete="off">
+        ${p.id ? '<div class="hint">Os lançamentos antigos continuam com o nome anterior.</div>' : ''}</div>
+      <div class="field" id="fdAudSenha"><label for="audSenha">${p.id ? 'Nova senha' : 'Senha'}${p.id ? '' : '<span class="req">*</span>'}</label>
+        <input class="input" id="audSenha" inputmode="numeric" autocomplete="new-password" placeholder="${p.id ? 'Deixe em branco para manter a atual' : 'Mínimo 6 caracteres'}">
+        <div class="hint">Mínimo 6 caracteres. A senha fica guardada embaralhada na planilha: ninguém consegue vê-la, nem o master. Se a pessoa esquecer, defina uma nova aqui. Trocar a senha desconecta os aparelhos dessa pessoa.</div>
+        ${p.id && a.senhaCurta ? '<div class="alert warn" style="margin-top:6px"><div>A senha atual tem menos de 6 caracteres. Defina uma nova.</div></div>' : ''}</div>
+      <div class="field"><span class="label">Perfil</span>${seg('perfil', ['Auditor', 'Consulta', 'Master'], a.perfil)}
+        <div class="hint">Master altera tudo e aprova correções. Auditor lança vendas e pede correções. Consulta só vê painéis, análises, mapa e os totais das lojas (sem assinaturas).</div></div>
+      <div class="field"><span class="label">Situação</span>${seg('situacao', ['Ativo', 'Inativo'], a.situacao)}
+        <div class="hint">${self ? 'Você não pode mudar o seu próprio perfil nem se desativar.' : 'Inativo não consegue entrar no app, mas o histórico dele é mantido.'}</div></div>
+      ${p.id ? `<div class="field"><span class="label">Aparelhos conectados</span>
+        <div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span class="muted">${a.aparelhos ? a.aparelhos + ' aparelho' + (a.aparelhos > 1 ? 's' : '') + ' com acesso' : 'Nenhum'}</span>
+        ${a.aparelhos ? `<button class="btn" data-act="desconectar" data-id="${esc(a.id)}">${ICON.x}Desconectar ${self ? 'os outros' : 'todos'}</button>` : ''}</div>
+        <div class="hint">Use se um celular foi perdido ou se a pessoa saiu da equipe. Ela precisará digitar a senha de novo.${self ? ' Este aparelho continua conectado.' : ''}</div></div>` : ''}
+      <div id="audErr"></div>
+    </div>
+  </div></main>
+  <div class="formbar"><button class="btn" data-act="back">Cancelar</button><button class="btn primary" data-act="saveAud" data-id="${esc(a.id || '')}">${ICON.check}Salvar</button></div>`;
+  return {
+    html, form: true,
+    mount() {
+      S.audFoto = ''; S.audFotoRemover = false;
+      $('#audFoto').addEventListener('change', async e => {
+        const f = e.target.files[0]; if (!f) return;
+        try { S.audFoto = await resizeImage(f, 320); S.audFotoRemover = false; $('#audPrev').innerHTML = `<span class="avatar" style="width:72px;height:72px;border-radius:50%"><img src="${S.audFoto}" alt="" style="object-fit:cover"></span>`; }
+        catch (err) { toast('Não foi possível ler a imagem.'); }
+      });
+    }
+  };
+};
+async function saveAud(id) {
+  if (!DEMO && !navigator.onLine) { $('#audErr').innerHTML = '<div class="alert bad">Cadastrar auditores precisa de internet.</div>'; return; }
+  const nome = $('#audNome').value.trim(), senha = $('#audSenha').value.trim();
+  const segv = n => { const b = $(`[data-segname="${n}"] [aria-pressed="true"]`); return b ? b.dataset.segval : ''; };
+  if (!nome) return fieldErr('fdAudNome', 'Informe o nome.');
+  if (!id && !senha) return fieldErr('fdAudSenha', 'Defina uma senha.');
+  if (senha && senha.length < 6) return fieldErr('fdAudSenha', 'A senha precisa ter pelo menos 6 caracteres.');
+  const btn = $('[data-act="saveAud"]'); btn.disabled = true;
+  try {
+    const r = await api('salvarAuditor', { auditor: { id: id || undefined, nome, senha, perfil: segv('perfil'), situacao: segv('situacao'), removerFoto: !!(S.audFotoRemover && !S.audFoto) }, foto: S.audFoto || undefined });
+    const novo = r.auditor;
+    if (S.audFoto && novo.foto) { S.fotos[novo.foto] = S.audFoto; KV.set('fotos', S.fotos); }
+    const i = (S.audList || []).findIndex(x => x.id === novo.id);
+    if (i >= 0) S.audList[i] = novo; else (S.audList = S.audList || []).push(novo);
+
+    if (S.data) { const j = S.data.auditores.findIndex(x => x.id === novo.id); const pub = { id: novo.id, nome: novo.nome, foto: novo.foto, perfil: novo.perfil, ativo: novo.situacao !== 'Inativo' }; if (j >= 0) S.data.auditores[j] = pub; else S.data.auditores.push(pub); }
+    if (S.user && novo.id === S.user.id) { S.user.nome = novo.nome; }
+    await persist();
+    toast(id ? 'Auditor atualizado.' : 'Auditor cadastrado.');
+    back();
+    sync({ full: true });
+  } catch (e) {
+    $('#audErr').innerHTML = `<div class="alert bad">${esc(e.message)}</div>`;
+    btn.disabled = false;
+  }
+}
+
+/* Versões até a 1.5 guardavam a senha no celular: troca por uma chave de acesso na primeira conexão. */
+async function garantirChave() {
+  if (!S.user || S.user.token || !S.user.senha) return;
+  const r = await api('login', { auth: { id: S.user.id, nome: S.user.nome, senha: S.user.senha }, aparelho: nomeAparelho() }, { auth: false });
+  S.user = { id: r.user.id, nome: r.user.nome, perfil: r.user.perfil || 'Auditor', token: r.user.token };
+  await persist();
+}
+function nomeAparelho() {
+  const ua = navigator.userAgent || '';
+  const so = /iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : 'Outro';
+  const nav = /CriOS|Chrome/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : /Firefox/.test(ua) ? 'Firefox' : 'navegador';
+  return so + ' · ' + nav + (window.matchMedia && matchMedia('(display-mode: standalone)').matches ? ' · app instalado' : '');
+}
+
+async function desconectarAparelhos(id) {
+  if (!DEMO && !navigator.onLine) { $('#audErr').innerHTML = '<div class="alert bad">Precisa de internet.</div>'; return; }
+  const btn = $('[data-act="desconectar"]');
+  if (!S.confirmDesc) { S.confirmDesc = true; btn.lastChild.textContent = 'Toque de novo para confirmar'; setTimeout(() => { S.confirmDesc = false; }, 5000); return; }
+  S.confirmDesc = false; btn.disabled = true;
+  try {
+    const r = await api('desconectarAparelhos', { id });
+    const a = (S.audList || []).find(x => x.id === id);
+    if (a) a.aparelhos = id === S.user.id ? 1 : 0;
+    toast(r.desconectados ? r.desconectados + ' aparelho(s) desconectado(s).' : 'Nenhum aparelho estava conectado.');
+    btn.lastChild.textContent = 'Desconectado' + (id === S.user.id ? 's os outros' : 's');
+    const info = btn.parentElement.querySelector('.muted'); if (info) info.textContent = id === S.user.id ? 'Só este aparelho' : 'Nenhum';
+  } catch (e) { $('#audErr').innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; btn.disabled = false; }
+}
+
+async function doLogin() {
+  const digitar = !!S.ui.loginDigitar;
+  const nome = digitar ? (($('#loginNome') || {}).value || '').trim() : S.ui.loginSel, senha = ($('#senha').value || '').trim();
+  const err = $('#loginErr');
+  if (!nome) { err.innerHTML = `<div class="alert bad">${digitar ? 'Digite seu nome.' : 'Escolha seu nome.'}</div>`; return; }
+  if (!senha) { err.innerHTML = '<div class="alert bad">Digite a senha.</div>'; return; }
+  if (!DEMO && !navigator.onLine) { err.innerHTML = '<div class="alert bad">Entrar precisa de internet. Conecte-se e tente de novo.</div>'; return; }
+  const btn = $('[data-act="loginGo"]'); btn.disabled = true; btn.textContent = 'Entrando…';
+  try {
+    const r = await api('login', { auth: { nome, senha }, aparelho: nomeAparelho() }, { auth: false });
+    limparDados();
+    S.user = { id: r.user.id, nome: r.user.nome, perfil: r.user.perfil || 'Auditor', token: r.user.token };
+    separarFila(S.queue.concat(S.filaOutros));   // o que esta pessoa tinha deixado sem enviar volta para a fila dela
+    S.avisoTroca = false; S.ui.loginDigitar = false; S.ui.loginNomeTxt = '';
+    await persist();
+    S.stack = [{ v: inicioPerfil(), p: {} }];
+    render();
+    toast('Olá, ' + S.user.nome.split(' ')[0] + '! Carregando lojas…');
+    await sync({ full: true, quiet: false });
+  } catch (e) {
+    err.innerHTML = `<div class="alert bad">${esc(e.bloq ? e.message : e.auth ? (/incorretos/.test(e.message) ? (digitar ? 'Nome ou senha incorretos.' : 'Senha incorreta.') + (e.message.match(/\(.*\)/) ? ' ' + e.message.match(/\(.*\)/)[0] : '') : e.message) : e.message)}</div>`;
+    btn.disabled = false; btn.textContent = 'Entrar';
+  }
+}
+
+/* Tira da memória tudo o que era de quem estava usando. Ficam só os logos das lojas e a fila de envio. */
+function limparDados() {
+  S.data = null; S.lastSync = 0; S.syncErr = ''; S.serverOld = false;
+  S.anal = null; S.analAt = 0; S.lojCache = {}; S.audList = null; S.resolvendo = {}; S.selSolic = new Set();
+  S.mjPrev = null; S.numPrev = null; S.imp = null;
+  S.vmap = new Map(); S.lojaFetched = new Set(); S.mesFetched = new Set(); S.loadingMes = '';
+  S.ui = uiPadrao();
+  S.ver++;
+}
+async function logout(silent) {
+  if (!silent && !S.confirmLogout && (S.queue.length || (!DEMO && !navigator.onLine))) { S.confirmLogout = true; return render(); }
+  if (!silent) api('logout').catch(() => { /* sem internet: segue */ });   // não espera a resposta para sair
+  S.user = null; S.confirmLogout = false;
+  limparDados();
+  separarFila(S.queue.concat(S.filaOutros));
+  const fotosLogin = new Set((S.auditoresLogin || []).map(a => a.foto));
+  Object.keys(S.fotos).forEach(p => { if (!fotosLogin.has(p)) delete S.fotos[p]; });
+  await Promise.all([KV.del('anal'), KV.set('fotos', S.fotos), persist()]);
+  S.stack = [{ v: 'login', p: {} }];
+  render(); loadAuditores();
+}
+
+/* Quando o app passa a usar outra planilha: limpa os dados guardados e pede login de novo.
+   O que estava na fila não é enviado automaticamente para a planilha nova. */
+async function trocouServidor() {
+  S.user = null; S.auditoresLogin = [];
+  limparDados();
+  await KV.del('anal');
+  separarFila(S.queue.concat(S.filaOutros));
+  S.filaOutros.forEach(q => { q.error = 'Feito antes da troca de planilha. Envie para a planilha nova só se for um lançamento real; senão, descarte.'; });
+  await Promise.all(S.filaOutros.map(guardarItem));
+  S.avisoTroca = true;
+  try { await KV.set('auditores', null); } catch (e) { /* ok */ }
+  await persist();
+}
+
+/* ============================ Render ============================ */
+let current = null;
+function render() {
+  const c = cur();
+  const fn = VIEWS[c.v] || VIEWS.rota;
+  current = fn(c.p) || {};
+  const app = $('#app');
+  // preserva o campo focado ao redesenhar
+  const focusId = document.activeElement && document.activeElement.id;
+  const selStart = document.activeElement && document.activeElement.selectionStart;
+  app.innerHTML = current.html;
+  if (focusId && (focusId === 'busca' || focusId === 'hBusca' || focusId === 'cnpjIn')) {
+    const el = $('#' + focusId); if (el) { el.focus(); try { el.setSelectionRange(selStart, selStart); } catch (e) { /* */ } }
+  }
+  if (current.mount) current.mount();
+}
+/* Redesenha só se não houver formulário aberto (para não perder o que está sendo digitado) */
+function refresh(soft) {
+  if (current && current.form) { updateChrome(); return; }
+  clearTimeout(refreshT);
+  refreshT = setTimeout(() => {
+    if (current && current.form) return updateChrome();   // um formulário abriu nesse meio-tempo
+    const y = window.scrollY; render(); window.scrollTo(0, y);
+  }, soft ? 250 : 0);
+}
+function updateChrome(full) {
+  if (full && !(current && current.form)) return refresh(true);
+  const b = $('#syncBtn'); if (!b) return;
+  const offline = !DEMO && !navigator.onLine;
+  b.classList.toggle('spin', S.syncing);
+  b.innerHTML = (offline ? ICON.cloudOff : ICON.sync) + (S.queue.length ? `<span class="sync-dot">${S.queue.length}</span>` : '');
+}
+
+/* ============================ Eventos ============================ */
+document.addEventListener('click', e => {
+  if (S.ui.mapaEdit && S.ui.mapaTool && isMaster() && e.target.closest('svg.planta')) return;
+  const t = e.target.closest('[data-esp],[data-anrank],[data-mpiso],[data-mmet],[data-mfonte],[data-act],[data-hordem],[data-tema],[data-jog],[data-paba],[data-rotatoggle],[data-gmes],[data-aud],[data-segval],[data-solic],[data-ptipo],[data-tab],[data-loja],[data-registrar],[data-venda],[data-filtro],[data-htab],[data-rank],[data-resp],[data-mot],[data-step],[data-who],[data-sit]');
+  if (!t || t.disabled) return;
+  const d = t.dataset;
+  if (d.tab) return tab(d.tab);
+  if (d.esp) { if (S.ui.mapaTool && S.ui.mapaEdit) return; if (S.ui.mapaEdit && isMaster()) return go('mapaEspaco', { id: d.esp }); S.ui.mapaSel = S.ui.mapaSel === d.esp ? '' : d.esp; return refresh(); }
+  if (d.anrank) { S.ui.anRank = d.anrank; return refresh(); }
+  if (d.mpiso) { S.ui.mapaPiso = d.mpiso; S.ui.mapaSel = ''; return refresh(); }
+  if (d.mmet) { S.ui.mapaMet = d.mmet; return refresh(); }
+  if (d.mfonte) { S.ui.mapaFonte = d.mfonte; return refresh(); }
+  if (d.hordem) { S.ui.histOrdem = d.hordem; S.ui.histLim = 12; return render(); }
+  if (d.tema) { setTema(d.tema); $$('[data-tema]').forEach(b => b.setAttribute('aria-pressed', b === t)); return; }
+  if (d.paba) { go('painel', { aba: d.paba }); return window.scrollTo(0, 0); }
+  if (d.gmes) { S.ui.gameMes = d.gmes; return refresh(); }
+  if (d.jog) return go('jogador', { nome: d.jog, mes: S.ui.gameMes || today().slice(0, 7) });
+  if (d.solic) return go('solic', { id: d.solic });
+  if (d.aud) return go('audForm', { id: d.aud });
+  if (d.segval) { $$('[data-segval]', t.parentNode).forEach(b => b.setAttribute('aria-pressed', b === t)); return; }
+  if (d.ptipo) { $$('[data-ptipo]').forEach(b => b.setAttribute('aria-pressed', b === t)); $('#pCampos').hidden = d.ptipo === 'Exclusão'; return; }
+  if (d.registrar !== undefined) {
+    e.stopPropagation();
+    if (isConsulta()) return;
+    const par = { loja: d.registrar, data: d.data || ontem(), modo: d.modo || 'dia' };
+    return cur().v === 'proxima' ? replace('registrar', par) : go('registrar', par);
+  }
+  if (d.venda) return go('venda', { id: d.venda });
+  if (d.loja) return go('loja', { id: d.loja, mes: d.lojames || '' });
+  if (d.filtro) { S.ui.filtro = d.filtro; persist(); return render(); }
+  if (d.htab) { S.ui.histTab = d.htab; return render(); }
+  if (d.rank) { S.ui.rankBy = d.rank; return refresh(); }
+  if (d.resp) { const r = $('#vResp'); r.value = d.resp; r.dataset.auto = ''; $('#respHint').textContent = ''; fieldErr('fdResp', ''); return; }
+  if (d.mot) { const ta = $('#mTxt'); ta.value = ta.value ? ta.value + '. ' + d.mot : d.mot; return; }
+  if (d.step) { const i = $('#vTicket'); i.value = Math.max(0, (+i.value || 0) + +d.step); i.dispatchEvent(new Event('input')); return; }
+  if (d.who) { S.ui.loginSel = d.who; $$('[data-who]').forEach(b => b.setAttribute('aria-pressed', b.dataset.who === d.who)); $('#senha').focus(); return; }
+  if (d.sit) { $$('[data-sit]').forEach(b => b.setAttribute('aria-pressed', b === t)); return; }
+  const c = cur();
+  switch (d.act) {
+    case 'back': return back();
+    case 'sync': case 'syncNow': return sync({ full: true, quiet: false, forcar: true });
+    case 'toggleBusca': S.ui.buscaAberta = !S.ui.buscaAberta; if (!S.ui.buscaAberta) S.ui.busca = ''; render(); { const b = $('#busca'); if (b) b.focus(); } return;
+    case 'toggleInativas': S.ui.inativas = !S.ui.inativas; persist(); return render();
+    case 'lojaMes': c.p.mes = d.mes; return refresh();
+    case 'lojaMais': c.p.lim = (c.p.lim || 15) + 30; return refresh();
+    case 'histMes': S.ui.histMes = d.mes; S.ui.histLim = 12; render(); return window.scrollTo(0, 0);
+    case 'histMais': S.ui.histLim = (S.ui.histLim || 12) + 12; return refresh();
+    case 'painelMes': S.ui.painelMes = d.mes; return refresh();
+    case 'rankAll': S.ui.rankAll = !S.ui.rankAll; return refresh();
+    case 'motivo': return go('motivo', { loja: d.id });
+    case 'verSolic': S.ui.histTab = 'solic'; return tab('historico');
+    case 'outlierOk': S.outlierOk = true; return saveVenda();
+    case 'outlierFix': $('#outBox').innerHTML = ''; { const f = $('#vVendas'); f.focus(); f.scrollIntoView({ block: 'center' }); } return;
+    case 'doUpdate': return doUpdate();
+    case 'relatorio': return baixarRelatorio(d.mes);
+    case 'auditores': S.audList = null; S.audErr = ''; return go('auditores');
+    case 'novoAud': return go('audForm', {});
+    case 'saveAud': return saveAud(d.id);
+    case 'rotaConfig': S.rotaEdit = {}; return go('rotaConfig');
+    case 'verEventuais': S.ui.filtro = 'eventuais'; return tab('lojas');
+    case 'naoAbriu': return naoAbriu();
+    case 'perAdd': { const E = perEstado(lojaById(d.id)); E.rows.push(['', '']); return render(); }
+    case 'perDel': { const E = perEstado(lojaById(d.id)); E.rows.splice(+d.i, 1); if (!E.rows.length) E.rows.push(['', '']); return render(); }
+    case 'perDia': { const E = perEstado(lojaById(d.id)); const k = +d.d; const i = E.dias.indexOf(k); if (i >= 0) E.dias.splice(i, 1); else E.dias.push(k); return render(); }
+    case 'perDesfazer': S.ui.perEd = null; return render();
+    case 'setOperacao': case 'salvarPeriodo': {
+      const l = lojaById(d.id); if (!l) return;
+      const loja = Object.assign({}, l); delete loja._pending;
+      if (d.act === 'setOperacao') { if ((ehEventual(l) ? 'Eventual' : 'Fixa') === d.op) return; loja.Operacao = d.op; }
+      else {
+        const E = perEstado(l);
+        const rows = E.rows.filter(r => r[0] || r[1]);
+        if (!rows.length) return toast('Informe pelo menos o início de um período.');
+        if (rows.some(r => !r[0])) return toast('Cada período precisa da data de início.');
+        if (rows.some(r => r[1] && r[1] < r[0])) return toast('Em algum período o fim está antes do início.');
+        const ord = rows.slice().sort((a, b) => a[0].localeCompare(b[0]));
+        if (ord.slice(0, -1).some(r => !r[1])) return toast('Só o último período pode ficar sem data de fim.');
+        loja.Periodos = ord.map(r => r[0] + '..' + r[1]).join(';');
+        loja.DiasSemana = E.dias.length === 7 ? '' : E.dias.slice().sort().join(',');
+        loja.Inicio = ord[0][0]; loja.Fim = ord[ord.length - 1][1];
+        S.ui.perEd = null;
+      }
+      enqueue({ type: 'loja', loja, logo: '' });
+      if (d.act === 'salvarPeriodo') { const i = S.data.lojas.findIndex(x => x.IdLoja === loja.IdLoja); if (i >= 0) S.data.lojas[i] = Object.assign({}, S.data.lojas[i], { Periodos: loja.Periodos, DiasSemana: loja.DiasSemana, Inicio: loja.Inicio, Fim: loja.Fim }); S.ver++; }
+      toast(d.act === 'setOperacao' ? `Loja marcada como ${d.op.toLowerCase()}.` : 'Datas salvas.');
+      return refresh();
+    }
+    case 'recarregarLogos': S.logos = {}; persistLogos(); toast('Buscando os logos de novo…'); return loadLogos();
+    case 'saveRota': return saveRota();
+    case 'regras': return go('regras');
+    case 'saveRegras': return saveRegras();
+    case 'proxRota': return go('registrar', { loja: d.pl, data: d.pd, modo: 'rota' });
+    case 'pedirAlteracao': return go('pedir', { id: d.id });
+    case 'enviarPedido': return enviarPedido(d.id);
+    case 'resolver': return resolver(d.id, d.ok === '1');
+    case 'solTodas': { const ab = solicAll().filter(podeSelecionar).map(s => s.id_solicitacao); const todas = ab.every(id => S.selSolic.has(id)); S.selSolic = new Set(todas ? [] : ab); return refresh(); }
+    case 'solLote': return resolverVarias(solicAll().filter(s => podeSelecionar(s) && S.selSolic.has(s.id_solicitacao)).map(s => s.id_solicitacao), d.ok === '1');
+    case 'editLoja': return go('lojaForm', { id: d.id });
+    case 'novaLoja': return go('lojaForm', {});
+    case 'editVenda': return go('registrar', { edit: d.id });
+    case 'askDel': $('#delBox').hidden = false; return $('#delBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    case 'cancelDel': $('#delBox').hidden = true; return;
+    case 'delVenda': {
+      const q = S.queue.find(x => x.type === 'venda' && x.venda.VendaId === d.id);
+      const known = S.vmap.has(d.id);
+      if (q) tirarDaFila(q);
+      if (isMaster()) { if (known || (q && q.tentado)) enqueue({ type: 'excluirVenda', id: d.id }); }
+      else if (q && q.tentado) {
+        // o envio começou e a resposta não chegou: a venda pode já estar na planilha, e lá só o master muda
+        enqueue({ type: 'solic', auto: true, solic: { id_solicitacao: uid(), VendaId: d.id, Loja: q.venda.Loja, Tipo: 'Exclusão', DataPedido: new Date().toISOString(), Motivo: 'Excluído pelo auditor antes da confirmação do envio.', DataAtual: q.venda.Data, VendasAtual: q.venda.Vendas, TicketAtual: q.venda.Ticket, ResponsavelAtual: q.venda.Responsavel } });
+        toast('Excluído do aparelho. Se já chegou à planilha, a exclusão foi pedida ao master.');
+        return back();
+      }
+      toast('Lançamento excluído.');
+      return back();
+    }
+    case 'sigClear': return S.sigPad && S.sigPad.clear();
+    case 'saveVenda': return saveVenda();
+    case 'saveMotivo': {
+      const txt = $('#mTxt').value.trim(), dia = $('#mData').value, loja = $('#mLoja').value;
+      if (!dia || dia > today()) { fieldErr('fdMotData', 'Informe uma data até hoje.'); return; }
+      if (!txt) { fieldErr('fdMot', 'Descreva o motivo.'); return; }
+      if (merged().byLojaData.get(loja + '|' + dia)) { fieldErr('fdMotData', 'Já existe venda lançada para esta loja neste dia.'); return; }
+      enqueue({ type: 'motivo', motivo: { id: uid(), loja, motivo: txt, data: dia + ' 12:00:00' } });
+      toast('Motivo registrado.');
+      return back();
+    }
+    case 'saveLoja': {
+      const val = k => ($('#l' + k).value || '').trim();
+      if (!val('NomeFantasia')) { fieldErr('fdNomeFantasia', 'Informe o nome fantasia.'); return; }
+      const base = c.p.id ? Object.assign({}, lojaById(c.p.id)) : { IdLoja: uid(), Logo: '' };
+      ['NomeFantasia', 'Luc', 'Tipo', 'Categoria', 'Segmento', 'Piso', 'Contrato'].forEach(k => { base[k] = val(k); });
+      // "45,5" e "45.5" são 45,5; ponto só é milhar em "1.234" ou "1.234,5"
+      const at = val('ABL'), abl = at.includes(',') || /^\d{1,3}(\.\d{3})+$/.test(at) ? at.replace(/\./g, '').replace(',', '.') : at;
+      if (abl !== '' && !(+abl >= 0)) { fieldErr('fdABL', 'Use só números. Ex.: 45,5'); return; }
+      base.ABL = abl === '' ? '' : +abl;
+      { const rb = $('[data-rotaval][aria-pressed="true"]'); base.Rota = rb ? rb.dataset.segval : 'Sim'; }
+      { const ob = $('[data-opform][aria-pressed="true"]'); base.Operacao = ob ? ob.dataset.segval : 'Fixa'; if ($('#lInicio')) { base.Inicio = $('#lInicio').value; base.Fim = $('#lFim').value; }
+        if (base.Inicio && base.Fim && base.Fim < base.Inicio) { toast('O fim não pode ser antes do início.'); return; } }
+      base['Situação'] = ($('[data-sit][aria-pressed="true"]') || {}).dataset ? $('[data-sit][aria-pressed="true"]').dataset.sit : 'Ativo';
+      delete base._pending;
+      const item = { type: 'loja', loja: base, logo: S.newLogo || '' };
+      if (S.newLogo) { S.logos[base.IdLoja] = { path: 'local', data: S.newLogo }; }
+      enqueue(item);
+      toast('Loja salva.');
+      return back();
+    }
+    case 'descartar': { const q = S.queue.find(x => x.qid === d.qid); if (q) tirarDaFila(q); } toast('Item descartado.'); return cur().v === 'venda' ? back() : render();
+    case 'retry': { const q = S.queue.find(x => x.qid === d.qid); if (q) { q.falhas = 0; q.error = ''; S.ver++; guardarItem(q); } return sync({ full: false, quiet: false }); }
+    case 'assumirFila': { const de = { id: S.user.id, nome: S.user.nome }; const semDono = S.filaOutros.filter(q => !q.de); semDono.forEach(q => { q.de = de; guardarItem(q); }); separarFila(S.queue.concat(S.filaOutros)); render(); return sync({ full: false, quiet: false }); }
+    case 'logout': S.confirmLogout = false; return logout(false);
+    case 'logoutJa': S.confirmLogout = true; return logout(false);
+    case 'logoutNao': S.confirmLogout = false; return render();
+    case 'install': if (S.installEvt) { S.installEvt.prompt(); S.installEvt = null; } return;
+    case 'saveUrl': {
+      const novo = $('#cfgUrl').value.trim();
+      if (novo === S.apiUrl) return toast('Endereço sem mudança.');
+      S.apiUrl = novo;
+      return trocouServidor().then(() => { S.stack = [{ v: 'login', p: {} }]; render(); loadAuditores(); });
+    }
+    case 'setupGo': {
+      const u = $('#setUrl').value.trim();
+      if (!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(u)) { $('#setErr').innerHTML = '<div class="alert bad">O endereço deve começar com https://script.google.com/</div>'; return; }
+      const mudou = S.apiUrl && S.apiUrl !== u;
+      S.apiUrl = u;
+      return (mudou ? trocouServidor() : persist()).then(() => { S.stack = [{ v: 'login', p: {} }]; render(); loadAuditores(); });
+    }
+    case 'resetUrl': S.stack = [{ v: 'setup', p: {} }]; return render();
+    case 'loginGo': return doLogin();
+    case 'cnpjConferir': return cnpjConferir(d.id);
+    case 'cnpjSalvar': return cnpjSalvar(d.id, d.cnpj);
+    case 'cnpjCorrigir': { S.ui.cnpjRes = null; const b = $('#cnpjRes'); if (b) b.innerHTML = ''; const i = $('#cnpjIn'); if (i) { i.disabled = false; i.focus(); i.select(); } return; }
+    case 'cnpjEditar': S.ui.cnpjEdit = d.id; S.ui.cnpjTxt = null; S.ui.cnpjRes = null; render(); { const i = $('#cnpjIn'); if (i) i.focus(); } return;
+    case 'cnpjCancelar': S.ui.cnpjEdit = ''; S.ui.cnpjTxt = null; S.ui.cnpjRes = null; return render();
+    case 'mesclar': return go('mesclar');
+    case 'mesclarPar': S.mjPrev = null; S.mjConfirma = ''; S.ui.mjFica = ''; return go('mesclarPar', { a: d.a, b: d.b });
+    case 'mesclarEscolha': { const x = $('#mjA').value, y = $('#mjB').value; if (!x || !y || x === y) return toast('Escolha duas lojas diferentes.'); S.mjPrev = null; S.mjConfirma = ''; S.ui.mjFica = ''; return go('mesclarPar', { a: x, b: y }); }
+    case 'mjFica': S.ui.mjFica = d.id; S.mjConfirma = ''; return render();
+    case 'mesclarGo': return mesclarGo(d.fica, d.sai);
+    case 'mesclarIgnorar': S.mesclarIgnorar = (S.mesclarIgnorar || []).concat([[d.a, d.b].sort().join('|')]); KV.set('mesclarIgnorar', S.mesclarIgnorar); toast('Tirado das sugestões.'); return back();
+    case 'numerar': S.numPrev = null; S.numConfirma = false; return go('numerar');
+    case 'numerarGo': return numerarGo();
+    case 'loginDigitar': S.ui.loginDigitar = !S.ui.loginDigitar; S.ui.loginSel = ''; { const sv = $('#senha') ? $('#senha').value : ''; render(); if ($('#senha')) $('#senha').value = sv; } if ($('#loginNome')) $('#loginNome').focus(); return;
+    case 'minhaFotoRemover': return salvarMinhaFoto(null);
+    case 'audFotoRemover': S.audFoto = ''; S.audFotoRemover = true; $('#audPrev').innerHTML = `<span class="avatar" style="width:72px;height:72px;border-radius:50%;background:var(--soft);color:var(--muted)">${ICON.user.replace('<svg', '<svg width="34" height="34"')}</span>`; t.hidden = true; return;
+    case 'importar': S.imp = null; return go('importar');
+    case 'desconectar': return desconectarAparelhos(d.id);
+    case 'rMes': S.ui.rMes = S.ui.anMes = S.ui.painelMes = d.mes; return refresh();
+    case 'pAbre': go('painel', { aba: d.aba }); return window.scrollTo(0, 0);
+    case 'projAno': S.ui.projAno = +d.ano; return refresh();
+    case 'premissas': return go('premissas', {});
+    case 'premissaLoja': return go('premissas', { c: d.c });
+    case 'savePremissas': return savePremissas();
+    case 'projExcel': return projExcel(+d.ano);
+    case 'rLimpar': S.ui.rTipo = S.ui.rSeg = S.ui.rLoja = ''; return refresh();
+    case 'resumoAtualizar': return atualizarResumo();
+    case 'abrasce': return go('abrasce');
+    case 'saveAbrasce': return saveAbrasce();
+    case 'impColadoTipo': return importarColadoTipo(d.tipo);
+    case 'mapaPick': return go('mapaPick', { id: d.id });
+    case 'pickEspaco': { const lj = cur().p.id; return salvarEspaco(d.id, { IdLoja: lj }, today().slice(0, 7)).then(ok => { if (ok) { toast('Loja colocada no espaço ' + d.id + '.'); back(); } }); }
+    case 'liberarEspaco': return salvarEspaco(d.id, { Rotulo: 'Disponível' }, today().slice(0, 7)).then(ok => { if (ok) { toast('Espaço ' + d.id + ' vago a partir deste mês.'); refresh(); } });
+    case 'mapaRemover': return salvarEspaco(d.id, { remover: true }, d.desde).then(ok => { if (ok) { toast('Troca removida.'); refresh(); } });
+    case 'faixas': return go('faixas');
+    case 'cinema': return go('cinema');
+    case 'cinemaGo': return unificarCinema();
+    case 'impEnviar': return enviarImportacao();
+    case 'impColado': return importarColado();
+    case 'analRecarregar': return loadAnal(true);
+    case 'anMes': S.ui.anMes = d.mes; return refresh();
+    case 'mapaZoom': S.ui.mapaZoom = +d.z; return refresh();
+    case 'mapaEdit': S.ui.mapaEdit = !S.ui.mapaEdit; S.ui.mapaSel = ''; S.ui.mapaTool = ''; return refresh();
+    case 'mapaAdd': S.ui.mapaTool = S.ui.mapaTool === 'draw' ? '' : 'draw'; return refresh();
+    case 'mapaTool': S.ui.mapaTool = d.t || ''; S.ui.mapaSel = ''; return refresh();
+    case 'mapaOcultar': if (S.ui.ocultarConf !== d.id) { S.ui.ocultarConf = d.id; render(); setTimeout(() => { if (S.ui.ocultarConf === d.id) { S.ui.ocultarConf = ''; if (cur().v === 'mapaEspaco') render(); } }, 5000); return; } S.ui.ocultarConf = ''; return ocultarEspaco(d.id, true);
+    case 'mapaDevolver': return ocultarEspaco(d.id, false);
+    case 'mapaExtraDel': if (S.ui.apagarConf !== d.id) { S.ui.apagarConf = d.id; render(); setTimeout(() => { if (S.ui.apagarConf === d.id) { S.ui.apagarConf = ''; if (cur().v === 'mapaEspaco') render(); } }, 5000); return; } S.ui.apagarConf = ''; return removerQuiosque(d.id);
+    case 'percEditar': return go('percentuais', { c: d.c });
+    case 'percTodos': return go('percentuais', {});
+    case 'savePerc': return savePercentuais();
+    case 'alOrd': S.ui.alOrd = d.k; return refresh();
+    case 'encTog': { const a = encSel().slice(); const i = a.indexOf(d.n); if (i >= 0) a.splice(i, 1); else a.push(d.n); S.ui.encSel = a; S.ui.encAberto = true; if (a.length && !S.ui.alOrd) S.ui.alOrd = 'alug'; return refresh(); }
+    case 'encLimpar': S.ui.encSel = []; return refresh();
+    case 'encAbrir': S.ui.encAberto = !e.target.closest('details').open; return;
+    case 'alugExcel': return alugExcel(d.mes);
+    case 'percSug': $$('[data-pc][data-sug]').forEach(i => { if (!i.value.trim()) i.value = String(i.dataset.sug).replace('.', ','); }); return;
+    case 'imprimir': return window.print();
+    case 'mapaTrocar': return go('mapaEspaco', { id: d.id });
+    case 'mapaFechar': S.ui.mapaSel = ''; return refresh();
+    case 'mapaAvisos': S.ui.mapaAvisos = !S.ui.mapaAvisos; return refresh();
+    case 'escolher': return escolherEspaco(cur().p.id, d.val);
+    case 'saveFaixas': return saveFaixas();
+    case 'comparar': return go('comparar', { id: d.id, mes: d.mes });
+    case 'anMais': S.ui.anMais = Object.assign({}, S.ui.anMais, { [d.k]: !(S.ui.anMais || {})[d.k] }); return refresh();
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.id === 'senha') doLogin();
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('store')) { e.preventDefault(); e.target.click(); }
+});
+document.addEventListener('input', e => {
+  const id = e.target.id;
+  const fd = e.target.closest && e.target.closest('.field.invalid'); if (fd) fieldErr(fd.id, '');
+  if (id === 'vTicket' || id === 'pTicket') { const c = e.target.value.replace(/\D/g, '').slice(0, 6); if (c !== e.target.value) e.target.value = c; }
+  if (id === 'vResp') e.target.dataset.auto = '';
+  if (e.target.dataset && e.target.dataset.per != null) { const l = lojaById(e.target.dataset.id); if (l) { const E = perEstado(l); E.rows[+e.target.dataset.per][+e.target.dataset.k] = e.target.value; const b = $('[data-act="salvarPeriodo"]'); if (b) { b.disabled = false; b.classList.add('primary'); b.innerHTML = ICON.check + 'Salvar datas'; } } }
+  if (id === 'cnpjIn') {   // máscara 00.000.000/0000-00; limpa o resultado anterior ao mudar
+    const f = cnpjFmt(e.target.value); if (f !== e.target.value) e.target.value = f;
+    S.ui.cnpjTxt = { id: e.target.dataset.cnpj, v: cnpjLimpo(f) };
+    const b = $('#cnpjRes'); if (b && b.innerHTML) b.innerHTML = ''; S.ui.cnpjRes = null;
+  }
+  if (id === 'busca') { S.ui.busca = e.target.value; debounceRender(); }
+  if (id === 'hBusca') { S.ui.histBusca = e.target.value; debounceRender(); }
+  if (id === 'espBusca') { S.ui.espBusca = e.target.value; filtrarEscolhas(); }
+});
+document.addEventListener('change', e => {
+  const id = e.target.id;
+  const fd = e.target.closest && e.target.closest('.field.invalid'); if (fd) fieldErr(fd.id, '');
+  if (id === 'refDate') { S.ui.ref = e.target.value && e.target.value !== ontem() ? e.target.value : ''; render(); }
+  if (id === 'fPiso') { S.ui.piso = e.target.value; persist(); render(); }
+  if (id === 'fOrdem') { S.ui.ordem = e.target.value; persist(); render(); }
+  if (id === 'fAtraso') { S.ui.atrasoDias = +e.target.value; render(); }
+  if (e.target.dataset && e.target.dataset.lojaflag) {
+    const l = lojaById(e.target.dataset.id); if (!l) return;
+    const campo = e.target.dataset.lojaflag;
+    const loja = Object.assign({}, l); delete loja._pending;
+    loja[campo] = campo === 'Situação' ? (e.target.checked ? 'Ativo' : 'Inativo') : (e.target.checked ? 'Sim' : 'Não');
+    enqueue({ type: 'loja', loja, logo: '' });
+    toast(campo === 'Situação' ? (e.target.checked ? 'Loja ativada.' : 'Loja desativada.') : (e.target.checked ? 'Loja voltou para a rota.' : 'Loja retirada da rota.'));
+    return refresh();
+  }
+  if (e.target.dataset && e.target.dataset.solchk) { const id = e.target.dataset.solchk; if (e.target.checked) S.selSolic.add(id); else S.selSolic.delete(id); return refresh(); }
+  if (e.target.dataset && e.target.dataset.rotachk) { S.rotaEdit[e.target.dataset.rotachk] = e.target.checked ? 'Sim' : 'Não'; const n = $('#rotaCount'); if (n) n.textContent = rotaConfigResumo(); }
+  if (id === 'hAud') { S.ui.histAud = e.target.value; render(); }
+  if (id === 'impArq') lerArquivoCom21(e.target.files[0]);
+  if (id === 'impFluxo') lerArquivoGeral(e.target.files[0], 'fluxo');
+  if (id === 'impFat') lerArquivoGeral(e.target.files[0], 'faturamento');
+  if (id === 'rTipo' || id === 'rSeg' || id === 'rLoja') { S.ui[id] = e.target.value; if (id !== 'rLoja') S.ui.rLoja = ''; refresh(); }
+  if (id === 'abMes') { S.ui.abMes = e.target.value; render(); }
+  if (id === 'espDesde') { S.ui.espDesde = e.target.value; }
+});
+let drT = null;
+function debounceRender() { clearTimeout(drT); drT = setTimeout(render, 180); }
+
+const redeMudou = () => { updateChrome(); if (cur().v === 'login') { const n = $('#loginNome') ? $('#loginNome').value : '', s = $('#senha') ? $('#senha').value : ''; render(); if ($('#loginNome')) $('#loginNome').value = n; if ($('#senha')) $('#senha').value = s; } };
+window.addEventListener('online', () => { redeMudou(); if (!S.user && !S.auditoresLogin.length) loadAuditores(); sync({ full: true }); });
+window.addEventListener('offline', redeMudou);
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.installEvt = e; });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  checkUpdate();
+  if (S.user && S.queue.some(q => !q.error) && Date.now() - S.lastSync <= 5 * 60e3) sync({ full: false });
+  if (S.user && Date.now() - S.lastSync > 5 * 60e3) sync({ full: true });
+});
+setInterval(() => { if (S.user && S.queue.some(q => !q.error) && document.visibilityState === 'visible') sync({ full: false }); }, 20e3);
+
+/* ============================ Início ============================ */
+(async function start() {
+  aplicarTema(temaAtual());
+  try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => aplicarTema(temaAtual())); } catch (e) { /* navegador antigo */ }
+  setTimeout(() => { const sp = document.getElementById('splash'); if (sp) { sp.classList.add('out'); setTimeout(() => sp.remove(), 450); } }, 350);
+  if (!DEMO && 'serviceWorker' in navigator && location.protocol === 'https:') {
+    try { navigator.serviceWorker.register('sw.js'); } catch (e) { /* sem modo offline */ }
+  }
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* o navegador decide */ }
+  let st = null;
+  try { st = await KV.get('state'); } catch (e) { /* vazio */ }
+  try { S.logos = (await KV.get('logos')) || {}; } catch (e) { /* vazio */ }
+  try { S.fotos = (await KV.get('fotos')) || {}; } catch (e) { /* vazio */ }
+  KV.del('loginTodos');   // até a 1.8.7 guardava todos os usuários depois que um master entrava
+  try { S.mesclarIgnorar = (await KV.get('mesclarIgnorar')) || []; } catch (e) { /* vazio */ }
+  checkUpdate();
+  if (st) {
+    S.apiUrl = st.apiUrl || '';
+    S.user = st.user || null;
+    S.data = st.data || null;
+    S.lastSync = st.lastSync || 0;
+    Object.assign(S.ui, st.ui || {});
+  }
+  // fila: um registro por item. A de versões até a 1.8.7 vinha dentro do 'state': passa para os registros antes de sair de lá
+  const guardados = (await KV.todos('q:')) || [];
+  guardados.forEach(q => filaGuardada.add(q.qid));
+  const antigos = ((st && st.queue) || []).filter(q => !filaGuardada.has(q.qid));
+  antigos.forEach(q => { if (!q.de && S.user) q.de = { id: S.user.id, nome: S.user.nome }; if (q.retry) q.error = ''; delete q.retry; });
+  const passou = (await Promise.all(antigos.map(guardarItem))).every(Boolean);
+  separarFila(guardados.concat(antigos));
+  if (!passou) S.filaVelha = antigos;
+  else if (antigos.length) await persist();
+  const urlAntes = S.apiUrl;
+  if (CFG.apiUrl) S.apiUrl = CFG.apiUrl;
+  if (urlAntes && S.apiUrl && urlAntes !== S.apiUrl) await trocouServidor();
+  rebuildFromData();
+  if (!DEMO && !S.apiUrl) { S.stack = [{ v: 'setup', p: {} }]; return render(); }
+  if (!S.user) { S.stack = [{ v: 'login', p: {} }]; render(); return loadAuditores(); }
+  S.stack = [{ v: inicioPerfil(), p: {} }];
+  try { const an = await KV.get('anal'); if (an && an.r) { S.anal = an.r; S.analAt = an.at || 0; } } catch (e) { /* sem cache */ }
+  render();
+  sync({ full: true });
+})();

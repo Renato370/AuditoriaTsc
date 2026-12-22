@@ -1,29 +1,44 @@
-/* Service worker: guarda o app no aparelho para abrir sem internet. */
-const CACHE = 'auditoria-v1.8.7';
+/* Service worker: guarda o app no aparelho para abrir sem internet.
+   O app abre SEMPRE da cópia guardada: na hora, com ou sem internet, com sinal bom ou ruim.
+   A cópia só troca quando a versão nova foi baixada inteira (install), para nunca misturar arquivos de duas versões. */
+const CACHE = 'auditoria-v1.8.8';
 const SHELL = ['./', 'index.html', 'app.js', 'config.js', 'app-v141.webmanifest', 'icons/selo2-192.png', 'icons/selo2-512.png', 'icons/shopping-logo.png', 'icons/selo2-apple-180.png'];
+const FONTES = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap';
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => {
-    c.add('xlsx.full.min.js').catch(() => {});             // leitor de Excel: guardado à parte, não trava a instalação
+    // opcionais: guardados à parte, não travam a instalação
+    c.add('xlsx.full.min.js').catch(() => {});             // leitor de Excel
+    fetch(FONTES, { mode: 'no-cors' }).then(r => c.put(FONTES, r)).catch(() => {});
     return c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })));
   }).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  // apaga só as cópias antigas deste app (o Auditoria em Loja guarda a dele no mesmo endereço)
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('auditoria-v') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
+
+/* Resposta boa para guardar: completa e do próprio endereço pedido (não a página de login de um Wi-Fi) */
+const guardavel = res => !!res && (res.type === 'opaque' || (res.status === 200 && !res.redirected));
+
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;                       // chamadas à planilha (POST) vão direto
   const url = new URL(req.url);
-  if (url.hostname.endsWith('script.google.com') || url.hostname.endsWith('googleusercontent.com')) return;
   if (url.pathname.endsWith('version.json')) return;      // sempre da rede
   const externo = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'].includes(url.hostname);
-  if (url.origin === location.origin || externo) {
-    // rede primeiro (sem cache do navegador, para pegar atualizações); se estiver sem internet, usa a cópia guardada
-    const net = url.origin === location.origin ? fetch(req, { cache: 'no-cache' }) : fetch(req);
-    e.respondWith(net.then(res => {
-      if (res && (res.ok || res.type === 'opaque')) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+  if (url.origin !== location.origin && !externo) return;
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    let guardado = await cache.match(req, { ignoreSearch: !externo });
+    if (!guardado && req.mode === 'navigate') guardado = await cache.match('index.html');
+    const rede = () => fetch(req, externo ? undefined : { cache: 'no-cache' }).then(res => {
+      if (guardavel(res)) { const copia = res.clone(); e.waitUntil(cache.put(req, copia).catch(() => {})); }
       return res;
-    }).catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('index.html'))));
-  }
+    });
+    if (!guardado) return rede();
+    // o config.js não faz parte da versão: se mudar, a cópia é renovada por trás
+    if (url.pathname.endsWith('/config.js')) e.waitUntil(rede().catch(() => {}));
+    return guardado;
+  })());
 });
