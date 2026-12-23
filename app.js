@@ -3,7 +3,7 @@
 
 const CFG = window.APP_CONFIG || {};
 const DEMO = typeof window.DEMO_API === 'function';
-const APP_VERSION = '1.9.0';
+const APP_VERSION = '1.9.1';
 const MIN_SERVER = '1.9.0';
 
 /* ============================ Utilidades ============================ */
@@ -3110,13 +3110,27 @@ async function importarColado() {
   } catch (e) { S.imp = { erro: e.message }; }
   render();
 }
+/* até que dia vai cada relatório e quando foi a última importação */
+function ultimasImportacoes() {
+  const f = S.anal && S.anal.fontes, lim = (S.anal && S.anal.avisoDias) || 10;
+  if (!f) return `<div class="card muted" style="padding:16px">${S.analErr ? 'Não deu para carregar as datas das últimas importações.' : !navigator.onLine && !DEMO ? 'Sem internet para ver as datas das últimas importações.' : 'Carregando as datas das últimas importações…'}</div>`;
+  const imp = f.imp || { fat: f.fatImport };   // servidor até a 1.9.0 só manda a data do faturamento
+  const linha = (nome, ate, quando, atraso) => `<div class="row"><div><div class="t">${nome}</div><div class="s" style="white-space:normal">${quando ? `Importado em ${esc(dtBR(quando).replace(' 00:00', ''))}` : 'Sem registro da data de importação'}</div></div>
+    <div class="v num"${atraso > lim ? ' style="color:var(--warn)"' : ''}>${ate || 'sem dados'}${atraso > 0 ? `<small>há ${plural(atraso, 'dia', 'dias')}</small>` : ''}</div></div>`;
+  return `<div class="card" style="overflow:hidden"><div style="padding:14px 16px 6px"><b>Dados que já estão no app</b>${S.analBusy ? '<div class="muted" style="font-size:13px">Atualizando…</div>' : ''}</div>
+    ${linha('Vendas do Com21', f.com21 && 'até ' + dBR(f.com21), imp.com21, diasDesde(f.com21))}
+    ${linha('Fluxo de visitantes', f.fluxo && 'até ' + dBR(f.fluxo), imp.fluxo, diasDesde(f.fluxo))}
+    ${linha('Faturamento', f.fatAte && 'até ' + esc(mesNome(f.fatAte)), imp.fat, 0)}</div>`;
+}
 VIEWS.importar = () => {
   if (!isMaster()) return VIEWS.painel();
+  if (!S.anal && !S.analBusy && !S.analErr) loadAnal();
   const I = S.imp || {};
   const html = `${topbar({ title: 'Importar dados', backBtn: true })}
   <main><div class="wrap gutter" style="display:grid;gap:14px;padding-top:14px">
     ${I.ok ? `<div class="alert ok"><div>${esc(I.ok)}</div></div>` : ''}
     ${I.erro ? `<div class="alert bad"><div>${esc(I.erro)}</div></div>` : ''}
+    ${ultimasImportacoes()}
     <div class="card" style="padding:16px;display:grid;gap:12px">
       <b>Vendas do Com21</b>
       <div class="muted" style="font-size:13.5px">Escolha o relatório de vendas totais (.xlsx) exportado do Com21, com as colunas Data da Venda, Numero Do Contrato, Loja, Nome Fantasia, Vendas1, Vendas2, Vendas3 e Vendas Totais. Pode ser de um mês ou de vários.</div>

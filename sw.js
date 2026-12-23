@@ -1,7 +1,7 @@
 /* Service worker: guarda o app no aparelho para abrir sem internet.
    O app abre SEMPRE da cópia guardada: na hora, com ou sem internet, com sinal bom ou ruim.
    A cópia só troca quando a versão nova foi baixada inteira (install), para nunca misturar arquivos de duas versões. */
-const CACHE = 'auditoria-v1.9.0';
+const CACHE = 'auditoria-v1.9.1';
 const SHELL = ['./', 'index.html', 'app.js', 'config.js', 'app-v141.webmanifest', 'icons/selo2-192.png', 'icons/selo2-512.png', 'icons/shopping-logo.png', 'icons/selo2-apple-180.png'];
 const FONTES = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap';
 
