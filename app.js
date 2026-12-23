@@ -3,8 +3,8 @@
 
 const CFG = window.APP_CONFIG || {};
 const DEMO = typeof window.DEMO_API === 'function';
-const APP_VERSION = '1.8.8';
-const MIN_SERVER = '1.8.6';
+const APP_VERSION = '1.9.0';
+const MIN_SERVER = '1.9.0';
 
 /* ============================ Utilidades ============================ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -566,7 +566,7 @@ let refreshT = null;
 let histOk = true;
 function cur() { return S.stack[S.stack.length - 1]; }
 function go(v, p = {}) {
-  clearTimeout(refreshT);
+  clearTimeout(refreshT); S.folha = '';
   S.stack.push({ v, p });
   try { history.pushState({ d: S.stack.length }, ''); } catch (e) { histOk = false; }
   render(); window.scrollTo(0, 0);
@@ -578,9 +578,11 @@ function back() {
   S.stack.pop(); render();
 }
 window.addEventListener('popstate', () => {
-  if (S.stack.length > 1) { S.stack.pop(); render(); }
+  S.folha = '';
+  if (S.stack.length > 1) { S.stack.pop(); render(); } else desenhaFolha();
 });
 function tab(v) {
+  S.folha = '';
   const n = S.stack.length - 1;
   S.stack = [{ v, p: {} }];
   if (n > 0 && histOk) { try { history.go(-n); } catch (e) { /* ignora */ } }
@@ -606,7 +608,7 @@ function aplicarTema(t) {
 }
 function setTema(t) { S.temaMem = t; try { if (t === 'auto') localStorage.removeItem('tema'); else localStorage.setItem('tema', t); } catch (e) { /* só nesta sessão */ } aplicarTema(t); }
 
-const CFG_PADRAO = { rota_dias: 30, pts_prazo: 10, pts_atraso_curto: 5, pts_atraso_longo: 2, pts_motivo: 3, pts_correcao: -5, pts_exclusao: -10, pts_sequencia: 5, pts_conquista: 20, desafio_titulo: '', desafio_tipo: 'prazo', desafio_meta: 90, desafio_ate: '',
+const CFG_PADRAO = { rota_dias: 30,
   div_limite: 5, mapa_vendas_verm: 30000, mapa_vendas_verde: 80000, mapa_m2_verm: 600, mapa_m2_verde: 1500, mapa_cresc_verm: 0, mapa_cresc_verde: 10, mapa_div_verde: 2, mapa_div_verm: 5, abl_total: 0, cto_limite: 12, aviso_dias: 10 };
 const cfg = k => (S.data && S.data.config && k in S.data.config) ? S.data.config[k] : CFG_PADRAO[k];
 /* Quantos dias para trás contam como atraso (config do master), limitado aos dados guardados no aparelho */
@@ -825,13 +827,13 @@ function avatar(loja, size) {
   return `<span class="avatar"${st} style="${size ? `width:${size}px;height:${size}px;` : ''}background:hsl(${hueOf(nome)} 42% 38%)">${esc(initials(nome))}</span>`;
 }
 
-function topbar({ title, sub = '', backBtn = false, actions = '', search = '' }) {
-  const sc = cur(); if (sc && sc.v === 'painel' && sc.p && sc.p.aba && sc.p.aba !== 'home') backBtn = true;   // seção do Painel: volta para os cartões
+function topbar({ title, sub = '', backBtn = false, actions = '', search = '', solta = false }) {
+  const sc = cur();
   const pend = S.queue.length;
   const syncCls = S.syncing ? ' spin' : '';
   const offline = !DEMO && !navigator.onLine;
   const nErr = S.queue.filter(q => q.error).length;
-  return `<header class="top"><div class="wrap">
+  return `<header class="top${solta ? ' solta' : ''}"><div class="wrap">
     ${S.semEspaco ? '<div class="demo-banner gutter" style="background:var(--bad);color:#fff;font-weight:700">O celular não conseguiu guardar o último lançamento (memória cheia?). Não feche o app até aparecer como enviado.</div>' : ''}
     ${nErr && sc.v !== 'mais' ? `<button class="demo-banner gutter" data-tab="mais" style="display:block;width:100%;border:0;background:var(--bad);color:#fff;font-weight:700">${nErr > 1 ? nErr + ' itens não foram aceitos' : '1 item não foi aceito'} pela planilha. Toque para ver.</button>` : ''}
     ${DEMO ? '<div class="demo-banner gutter">Demonstração com dados de exemplo — senha de todos: 1234 · Renato é o master</div>' : ''}
@@ -850,16 +852,57 @@ function topbar({ title, sub = '', backBtn = false, actions = '', search = '' })
 function navbar(active) {
   const it = isConsulta() ? [['painel', 'Painel', ICON.chart], ['lojas', 'Lojas', ICON.store], ['mais', 'Conta', ICON.user]]
     : [['rota', 'Rota', ICON.route], ['lojas', 'Lojas', ICON.store], ['historico', 'Histórico', ICON.hist]].concat(isMaster() ? [['painel', 'Painel', ICON.chart]] : []).concat([['mais', 'Conta', ICON.user]]);
-  return `<nav class="nav" style="grid-template-columns:repeat(${it.length},1fr)">${it.map(([k, l, i]) => `<button data-tab="${k}" ${active === k ? 'aria-current="page"' : ''}>${i}<span>${l}</span></button>`).join('')}</nav>`;
+  const ped = isMaster() ? solicAll().filter(solicAberta).length : 0;
+  return `<nav class="nav" style="grid-template-columns:repeat(${it.length},1fr)">${it.map(([k, l, i]) => `<button data-tab="${k}" ${active === k ? 'aria-current="page"' : ''}>${i}<span>${l}</span>${k === 'historico' && ped ? `<i class="bola num" aria-label="${ped} pedido${ped > 1 ? 's' : ''} esperando">${ped}</i>` : ''}</button>`).join('')}</nav>`;
 }
 
-function statusPill(kind) {
-  if (kind === 'ok') return `<span class="status st-ok">${ICON.check}Lançado</span>`;
-  if (kind === 'pend') return `<span class="status st-pend">${ICON.clock}Na fila</span>`;
-  if (kind === 'mot') return `<span class="status st-mot">${ICON.note}Motivo</span>`;
-  if (kind === 'err') return `<span class="status st-no">${ICON.x}Recusado</span>`;
-  return `<span class="status st-no">${ICON.x}Pendente</span>`;
+/* ---------- Peças das telas principais ---------- */
+const IC_FILTRO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
+/* casca: título, abas e barra (mês ou dia) presas no topo, conteúdo e navegação */
+function telaN({ title, sub, backBtn, abas = '', barra = '', corpo, nav = '', depois = '' }) {
+  return `${topbar({ title, sub, backBtn, solta: true })}
+  <div class="n9 fixo">${abas}${barra ? `<div class="barra"><div>${barra}</div></div>` : ''}</div>
+  <main class="n9 larg">${corpo}</main>${depois}${nav ? navbar(nav) : ''}`;
 }
+/* T = [[chave, rótulo]]; attr = atributo que o clique lê */
+const abasN = (T, at, attr) => `<div class="abas"><div role="tablist">${T.map(([k, t]) => `<button role="tab" aria-selected="${at === k}" ${attr}="${k}">${t}</button>`).join('')}</div></div>`;
+const segN = (T, at, attr) => `<div class="seg" role="group">${T.map(([k, t]) => `<button ${attr}="${k}" aria-pressed="${at === k}">${t}</button>`).join('')}</div>`;
+function barraMes(mes, act, sub = '', max = today().slice(0, 7), min = '') {
+  return `<button class="ic" data-act="${act}" data-mes="${addMonth(mes, -1)}" ${min && mes <= min ? 'disabled' : ''} aria-label="Mês anterior">${ICON.left}</button>
+    <strong>${esc(mesNome(mes).replace(/^./, c => c.toUpperCase()))}${sub ? `<small>${sub}</small>` : ''}</strong>
+    <button class="ic" data-act="${act}" data-mes="${addMonth(mes, 1)}" ${mes >= max ? 'disabled' : ''} aria-label="Próximo mês">${ICON.right}</button>`;
+}
+const btnFiltro = (qual, ligado) => `<button class="btn ${ligado ? 'on' : ''}" data-act="folha" data-f="${qual}">${IC_FILTRO}Filtro</button>`;
+const menuN = (t, sub, act, x = '') => `<button class="row" data-act="${act}" ${x}><span><b class="t" style="white-space:normal">${t}</b>${sub ? `<small class="q">${sub}</small>` : ''}</span><span class="chev">${ICON.right}</span></button>`;
+const progressoN = (rot, a, b, txt) => `<div class="big"><span class="muted">${rot}</span><b class="num">${a} <span style="font-size:20px;font-weight:700">de ${b}</span></b></div>
+  <div class="trk"><i style="width:${b ? a / b * 100 : 0}%"></i></div><p class="sub" style="margin-top:4px">${txt}</p>`;
+const linhaLojaN = (l, sub, dir) => `<div class="row a"><button class="nm" data-loja="${esc(l.IdLoja)}">${avatar(l, 40)}<span style="min-width:0"><b class="t">${esc(l.NomeFantasia)}</b><small class="q">${sub}</small></span></button><span style="text-align:right">${dir}</span></div>`;
+const btnLancar = (l, data, modo, txt) => isConsulta() ? '' : `<button class="btn s" data-registrar="${esc(l.IdLoja)}" data-data="${data}" data-modo="${modo}">${txt || 'Lançar ' + dShort(data)}</button>`;
+const plural = (n, um, varios) => `${int(n)} ${n === 1 ? um : varios}`;
+/* linha que abre: o conteúdo só é montado quando a pessoa abre */
+const AC = {}; S.ab = {};
+function acN(k, esq, dir, conteudo, barra = '') {
+  AC[k] = conteudo;
+  return `<details class="ac" data-ac="${esc(k)}" ${S.ab[k] ? 'open' : ''}><summary><div><span style="min-width:0">${esq}</span><span class="v num" style="text-align:right;font-weight:800">${dir}</span></div>${barra}</summary><div class="den">${S.ab[k] ? conteudo() : ''}</div></details>`;
+}
+document.addEventListener('toggle', e => {
+  const k = e.target.dataset && e.target.dataset.ac; if (!k) return;
+  S.ab[k] = e.target.open;
+  const den = e.target.querySelector('.den');
+  if (e.target.open && den && !den.innerHTML && AC[k]) den.innerHTML = AC[k]();
+}, true);
+/* folha que sobe de baixo (filtros): FOLHAS[nome] devolve o conteúdo */
+const FOLHAS = {};
+function desenhaFolha() {
+  let b = $('#folha');
+  if (!S.folha) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'folha'; b.className = 'n9 fundo no-print'; document.body.appendChild(b); }
+  const foco = b.contains(document.activeElement) ? document.activeElement.id : '';
+  b.innerHTML = `<div class="folha" role="dialog" aria-modal="true" aria-label="Filtro">${FOLHAS[S.folha]()}<button class="btn p" data-act="folhaFecha">Ver resultado</button></div>`;
+  if (foco && $('#' + foco)) $('#' + foco).focus();
+}
+const selN = (id, rot, ops, val) => `<label>${rot}<select class="in" id="${id}">${ops.map(([v, t]) => `<option value="${esc(v)}" ${String(val) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+const avisoPedidos = () => { const n = isMaster() ? solicAll().filter(solicAberta).length : 0; return n ? `<button class="conf" data-act="verSolic"><span><b>${plural(n, 'pedido', 'pedidos')} de alteração</b><br><span class="muted">Esperando sua aprovação</span></span><span class="chev">${ICON.right}</span></button>` : ''; };
 
 /* ============================ Cálculos ============================ */
 function lojaInfo(l, ref) {
@@ -880,156 +923,87 @@ const VIEWS = {};
 
 /* ---------- Lojas ---------- */
 VIEWS.lojas = () => {
-  const ref = S.ui.ref || ontem();
-  const refLabel = ref === ontem() ? 'Ontem' : ref === today() ? 'Hoje' : dBR(ref);
-  const solPend = isMaster() ? solicAll().filter(solicAberta).length : 0;
-  const busca = norm(S.ui.busca);
-  const visiveis = lojasAll().filter(l => (isMaster() && S.ui.inativas) || l['Situação'] !== 'Inativo');
-  const eventuais = visiveis.filter(ehEventual);
-  const modoEv = S.ui.filtro === 'eventuais';
-  // eventual fora do período não aparece nas listas do dia (só no filtro "Eventuais")
-  const ativas = visiveis.filter(l => !ehEventual(l) || lojaEsperada(l, ref));
+  const ref = S.ui.ref || ontem(), hoje = today();
+  const busca = norm(S.ui.busca), piso = S.ui.piso;
+  const visiveis = lojasAll().filter(l => ((isMaster() && S.ui.inativas) || l['Situação'] !== 'Inativo') && (!piso || l.Piso === piso));
+  // eventual fora do período não aparece nas listas do dia (só em "Eventuais")
   const nAtr = S.ui.atrasoDias ? Math.min(S.ui.atrasoDias, janelaAtraso()) : janelaAtraso();
+  const feito = x => x.i.kind === 'ok' || x.i.kind === 'pend';
   const mk = l => ({ l, i: lojaInfo(l, ref), atr: naRota(l) ? diasAtrasados(l.IdLoja, nAtr) : [] });
-  const infosAtivas = ativas.map(mk);
-  const infos = modoEv ? eventuais.map(mk) : infosAtivas;
-  const lanc = infosAtivas.filter(x => x.i.kind === 'ok' || x.i.kind === 'pend').length;
-  const atrLojas = infosAtivas.filter(x => x.atr.length).length;
-  const atrDias = infosAtivas.reduce((s, x) => s + x.atr.length, 0);
-  const modoAtr = S.ui.filtro === 'atrasadas';
-  const pisos = Array.from(new Set(lojasAll().map(l => l.Piso).filter(Boolean))).sort();
-  let list = infos.filter(x => {
-    if (S.ui.piso && x.l.Piso !== S.ui.piso) return false;
-    if (S.ui.filtro === 'pendentes' && (x.i.kind === 'ok' || x.i.kind === 'pend')) return false;
-    if (S.ui.filtro === 'lancadas' && !(x.i.kind === 'ok' || x.i.kind === 'pend')) return false;
-    if (modoAtr && !x.atr.length) return false;
-    if (busca && !norm(x.l.NomeFantasia + ' ' + x.l.Luc + ' ' + x.l.Segmento + ' ' + x.l.Categoria + ' ' + x.l.Contrato).includes(busca)) return false;
-    return true;
-  });
-  const ord = S.ui.ordem;
+  const todas = visiveis.filter(l => !ehEventual(l) || lojaEsperada(l, ref)).map(mk);
+  const doDia = todas.filter(x => x.l['Situação'] !== 'Inativo');   // inativa mostrada não conta no progresso
+  const G = {
+    todas: ['Todas', todas], pendentes: ['Pendentes', doDia.filter(x => !feito(x))], lancadas: ['Lançadas', doDia.filter(feito)],
+    atrasadas: ['Atrasadas', todas.filter(x => x.atr.length)], eventuais: ['Eventuais', visiveis.filter(ehEventual).map(mk)]
+  };
+  const f = G[S.ui.filtro] ? S.ui.filtro : 'todas', modoAtr = f === 'atrasadas', modoEv = f === 'eventuais', ord = S.ui.ordem;
+  const list = G[f][1].filter(x => !busca || norm(x.l.NomeFantasia + ' ' + x.l.Luc + ' ' + x.l.Segmento + ' ' + x.l.Categoria + ' ' + x.l.Contrato).includes(busca));
+  const porNome = (a, b) => a.l.NomeFantasia.localeCompare(b.l.NomeFantasia, 'pt-BR');
   list.sort((a, b) => {
     if (modoAtr) return b.atr.length - a.atr.length || ordemRota(a.l, b.l);
-    if (modoEv) return (lojaEsperada(b.l, ref) - lojaEsperada(a.l, ref)) || a.l.NomeFantasia.localeCompare(b.l.NomeFantasia, 'pt-BR');
-    if (ord === 'nome') return a.l.NomeFantasia.localeCompare(b.l.NomeFantasia, 'pt-BR');
+    if (modoEv) return (lojaEsperada(b.l, ref) - lojaEsperada(a.l, ref)) || porNome(a, b);
+    if (ord === 'nome') return porNome(a, b);
     if (ord === 'coleta') return (a.i.ultima || '').localeCompare(b.i.ultima || '');
-    if (ord === 'dias') return a.i.dias - b.i.dias || a.l.NomeFantasia.localeCompare(b.l.NomeFantasia, 'pt-BR');
+    if (ord === 'dias') return a.i.dias - b.i.dias || porNome(a, b);
     return String(a.l.Luc).localeCompare(String(b.l.Luc), 'pt-BR', { numeric: true });
   });
-  const pct = ativas.length ? Math.round(lanc / ativas.length * 100) : 0;
-  const pendCount = ativas.length - lanc;
-
-  const search = S.ui.buscaAberta || S.ui.busca ? `<div class="search gutter"><input id="busca" type="search" placeholder="Buscar por nome, LUC, segmento…" value="${esc(S.ui.busca)}" autocomplete="off"></div>` : '';
-  const html = `
-  ${topbar({ title: 'Lojas', sub: CFG.nomeShopping || '', actions: `${isMaster() ? `<button class="icon-btn" data-act="novaLoja" aria-label="Cadastrar nova loja" title="Cadastrar nova loja">${ICON.plus}</button>` : ''}<button class="icon-btn" data-act="toggleBusca" aria-label="Buscar">${ICON.search}</button>`, search })}
-  <main><div class="wrap">
-    <div class="gutter section" style="display:grid;gap:10px">
-      ${solPend ? `<button class="alert warn" data-act="verSolic" style="border:0;text-align:left;width:100%"><div><b>${solPend} solicitaç${solPend > 1 ? 'ões' : 'ão'} de alteração</b> aguardando sua aprovação. Toque para ver.</div></button>` : ''}
-      ${modoAtr ? `<div class="alert ${atrDias ? 'warn' : 'ok'}"><div>${atrDias ? `<b>${atrLojas} loja${atrLojas > 1 ? 's' : ''}</b> com dias sem lançamento nos últimos ${nAtr} dias (${atrDias} dia${atrDias > 1 ? 's' : ''} no total). Toque em <b>+ Lançar</b> para começar pelo dia mais antigo; depois de salvar, o app leva ao próximo.` : `Nenhuma loja com dias em atraso nos últimos ${nAtr} dias.`}</div></div>` : ''}
-      ${modoEv ? `<div class="alert warn"><div><b>Lojas eventuais</b> (Mercado Produtor, eventos, feiras): só contam como pendentes dentro do período em que operam${isMaster() ? '. Defina o início e o fim na tela de cada loja' : ''}. Aqui dá para lançar a venda de qualquer dia em que ela abriu.</div></div>` : ''}
-      <div class="card today" ${modoAtr || modoEv ? 'hidden' : ''}>
-        <div class="today-head">
-          <div class="today-big num">${lanc}<small> de ${ativas.length} lojas lançadas</small></div>
-          <label class="date-chip">${ICON.cal.replace('<svg', '<svg width="16" height="16"')}${esc(refLabel)}<input type="date" id="refDate" value="${ref}" max="${today()}" aria-label="Data de referência"></label>
-        </div>
-        <div class="bar"><i style="width:${pct}%"></i></div>
-        <div class="muted" style="font-size:13px">Vendas de ${esc(diaLongo(ref))}. ${pendCount ? pendCount + ' loja' + (pendCount > 1 ? 's' : '') + ' sem lançamento.' : 'Todas as lojas lançadas.'}</div>
-      </div>
-      <div class="chips" role="group" aria-label="Filtros">
-        ${isMaster() ? `<button class="chip" data-act="novaLoja" style="border-color:var(--brand);color:var(--brand)">+ Nova loja</button>` : ''}
-        <button class="chip" data-filtro="todas" aria-pressed="${S.ui.filtro === 'todas'}">Todas<b>${ativas.length}</b></button>
-        <button class="chip" data-filtro="pendentes" aria-pressed="${S.ui.filtro === 'pendentes'}">Pendentes<b>${pendCount}</b></button>
-        <button class="chip" data-filtro="lancadas" aria-pressed="${S.ui.filtro === 'lancadas'}">Lançadas<b>${lanc}</b></button>
-        <button class="chip" data-filtro="atrasadas" aria-pressed="${modoAtr}">Atrasadas<b>${atrLojas}</b></button>
-        ${eventuais.length ? `<button class="chip" data-filtro="eventuais" aria-pressed="${modoEv}">Eventuais<b>${eventuais.length}</b></button>` : ''}
-        ${modoAtr ? `<select class="chip" id="fAtraso" aria-label="Período">${Array.from(new Set([7, 15, 30, 60, nAtr])).filter(n => n <= janelaAtraso() || n === nAtr).sort((a, b) => a - b).map(n => `<option value="${n}" ${nAtr === n ? 'selected' : ''}>Últimos ${n} dias</option>`).join('')}</select>` : ''}
-        <select class="chip" id="fPiso" aria-label="Piso"><option value="">Todos os pisos</option>${pisos.map(p => `<option ${S.ui.piso === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>
-        <select class="chip" id="fOrdem" aria-label="Ordenar">
-          ${[['luc', 'Ordem: LUC'], ['nome', 'Ordem: Nome'], ['coleta', 'Coleta mais antiga'], ['dias', 'Menos dias lançados']].map(([k, l]) => `<option value="${k}" ${ord === k ? 'selected' : ''}>${l}</option>`).join('')}
-        </select>
-        ${isMaster() ? `<button class="chip" data-act="toggleInativas" aria-pressed="${S.ui.inativas}">Mostrar inativas</button>` : ''}
-      </div>
-    </div>
-    <div class="list">
-      ${list.length ? list.map((x) => { const { l, i } = x; return `
-      <div class="store" role="button" tabindex="0" data-loja="${esc(l.IdLoja)}">
-        ${avatar(l)}
-        <div class="store-main">
-          <div class="store-name">${esc(l.NomeFantasia)}${l['Situação'] === 'Inativo' ? ' <span class="badge">inativa</span>' : l.Rota === 'Não' ? ' <span class="badge" style="background:var(--soft);color:var(--muted)">fora da rota</span>' : ''}</div>
-          <div class="store-meta">${ehEventual(l) ? `<b style="color:var(--warn)">Eventual</b> · ${esc(periodoTxt(l))}` : `LUC ${esc(l.Luc)} · ${esc(l.Piso || '—')} · ${esc(l.Segmento || l.Categoria || '')}`}</div>
-          <div class="store-prog num"><span class="bar"><i style="width:${Math.round(i.dias / i.total * 100)}%"></i></span>${i.dias}/${i.total} dias · ${i.ultima ? 'coleta ' + esc(dShort(i.ultima) + ' ' + i.ultima.slice(11, 16)) : 'sem coleta'}</div>
-        </div>
-        <div class="store-side">
-          ${modoAtr ? `<span class="status st-no">Faltam ${x.atr.length}</span>${isConsulta() ? '' : `<button class="quick" data-registrar="${esc(l.IdLoja)}" data-data="${x.atr[0]}" data-modo="atrasadas">+ Lançar ${dShort(x.atr[0])}</button>`}`
-            : modoEv && !lojaEsperada(l, ref) ? `<span class="status" style="background:var(--soft);color:var(--muted)">${noPeriodo(l, ref) ? 'Não abre hoje' : 'Fora do período'}</span>${isConsulta() ? '' : `<button class="quick" data-registrar="${esc(l.IdLoja)}" data-data="${ref}" data-modo="dia">+ Venda</button>`}`
-            : `${statusPill(i.kind)}${i.kind === 'ok' || i.kind === 'pend' || i.kind === 'err' || isConsulta() ? '' : `<button class="quick" data-registrar="${esc(l.IdLoja)}" data-data="${ref}" data-modo="dia">+ Venda</button>`}`}
-        </div>
-      </div>`; }).join('') : `<div class="empty">${ICON.store}<div>${modoAtr ? 'Nenhuma loja em atraso.' : modoEv ? 'Nenhuma loja eventual.' : 'Nenhuma loja encontrada.'}</div></div>`}
-    </div>
-  </div></main>
-  ${isConsulta() ? '' : `<button class="fab" data-registrar="" data-data="${ref}" data-modo="dia">${ICON.plus}Registrar venda</button>`}
-  ${navbar('lojas')}`;
-  return { html };
+  const n = G.lancadas[1].length, tot = doDia.length;
+  const linha = x => {
+    const { l, i } = x, k = i.kind;
+    const sub = (ehEventual(l) ? 'Eventual · ' + esc(periodoTxt(l)) : `LUC ${esc(l.Luc)} · ${esc(l.Piso || '—')} · ${i.dias} de ${i.total} dias`) + (l['Situação'] !== 'Inativo' && !ehEventual(l) && l.Rota === 'Não' ? ' · fora da rota' : '') + (ord === 'coleta' ? ' · ' + (i.ultima ? 'coleta ' + esc(dShort(i.ultima) + ' ' + i.ultima.slice(11, 16)) : 'sem coleta') : '');
+    const dir = l['Situação'] === 'Inativo' ? '<span class="tag na">inativa</span>'
+      : modoAtr ? `<span class="tag bad">${plural(x.atr.length, 'dia', 'dias')}</span> ${btnLancar(l, x.atr[0], 'atrasadas')}`
+      : k === 'ok' ? '<span class="tag ok">lançado</span>' : k === 'pend' ? '<span class="tag na">na fila</span>' : k === 'err' ? '<span class="tag bad">recusado</span>' : k === 'mot' ? '<span class="tag na">motivo</span>'
+      : modoEv && !lojaEsperada(l, ref) ? `<span class="tag na">${noPeriodo(l, ref) ? 'não abre no dia' : 'fora do período'}</span> ${btnLancar(l, ref, 'dia', 'Lançar')}`
+      : btnLancar(l, ref, 'dia', 'Lançar') || '<span class="tag bad">pendente</span>';
+    return linhaLojaN(l, sub, dir);
+  };
+  const barra = `<button class="ic" data-act="refDia" data-dia="${addDays(ref, -1)}" aria-label="Dia anterior">${ICON.left}</button>
+    <strong style="position:relative">${ref === hoje ? 'Hoje' : ref === ontem() ? 'Ontem' : dBR(ref)}<small>${esc(diaLongo(ref))}</small><input type="date" class="dt" id="refDate" aria-label="Escolher o dia" value="${ref}" max="${hoje}"></strong>
+    <button class="ic" data-act="refDia" data-dia="${addDays(ref, 1)}" ${ref >= hoje ? 'disabled' : ''} aria-label="Próximo dia">${ICON.right}</button>${btnFiltro('lojas', piso || S.ui.inativas || (ord && ord !== 'luc') || S.ui.atrasoDias)}`;
+  const corpo = `${progressoN('Lojas lançadas neste dia', n, tot, tot - n ? `${plural(tot - n, 'loja', 'lojas')} sem lançamento.` : 'Todas as lojas lançadas.')}
+    <div class="chips" role="group" aria-label="Mostrar">${Object.entries(G).filter(([c, g]) => c !== 'eventuais' || g[1].length || f === c).map(([c, g]) => `<button class="chip" data-filtro="${c}" aria-pressed="${f === c}">${g[0]}<b class="num">${g[1].length}</b></button>`).join('')}</div>
+    <input class="in" id="busca" type="search" placeholder="Buscar loja, LUC ou segmento" aria-label="Buscar loja, LUC ou segmento" value="${esc(S.ui.busca)}" autocomplete="off">
+    ${modoEv ? `<p class="sub">Feiras, eventos e Mercado Produtor só contam como pendentes no período em que operam.${isMaster() ? ' As datas ficam em Cadastro, dentro de cada loja.' : ''}</p>` : modoAtr ? `<p class="sub">Dias sem lançamento nos últimos ${nAtr} dias. O botão começa pelo mais antigo.</p>` : ''}
+    <h2>${plural(list.length, 'loja', 'lojas')}<span>${modoAtr ? 'mais atrasadas primeiro' : modoEv ? 'no período primeiro' : { nome: 'por nome', dias: 'menos dias lançados primeiro', coleta: 'coleta mais antiga primeiro' }[ord] || 'por LUC'}</span></h2>
+    <div class="box">${list.map(linha).join('') || '<div class="row muted">Nenhuma loja aqui. Mude o filtro ou a busca.</div>'}</div>
+    ${isMaster() ? `<button class="btn" style="margin-top:14px;width:100%" data-act="novaLoja">${ICON.plus}Cadastrar nova loja</button>` : ''}`;
+  return { html: telaN({ title: 'Lojas', sub: CFG.nomeShopping || '', barra, corpo, nav: 'lojas' }) };
+};
+FOLHAS.lojas = () => {
+  const nAtr = S.ui.atrasoDias ? Math.min(S.ui.atrasoDias, janelaAtraso()) : janelaAtraso();
+  return selN('fPiso', 'Piso', [['', 'Todos os pisos']].concat(Array.from(new Set(lojasAll().map(l => l.Piso).filter(Boolean))).sort().map(p => [p, p])), S.ui.piso || '') +
+    selN('fOrdem', 'Ordem da lista', [['luc', 'LUC'], ['nome', 'Nome'], ['dias', 'Menos dias lançados'], ['coleta', 'Coleta mais antiga']], S.ui.ordem || 'luc') +
+    selN('fAtraso', 'Contar atraso dos últimos', Array.from(new Set([7, 15, 30, 60, nAtr])).filter(n => n <= janelaAtraso() || n === nAtr).sort((a, b) => a - b).map(n => [n, n + ' dias']), nAtr) +
+    (isMaster() ? `<label class="row" style="padding:0;grid-template-columns:minmax(0,1fr) auto;display:grid"><span>Mostrar lojas inativas</span><input type="checkbox" class="sw" id="fInativas" ${S.ui.inativas ? 'checked' : ''}></label>` : '');
 };
 
 /* ---------- Minha rota de hoje ---------- */
 VIEWS.rota = () => {
-  if (isConsulta()) return VIEWS.painel();
-  const ontemD = ontem();
-  const rl = lojasRota().sort(ordemRota);
-  const jan = janelaAtraso();
-  const itens = rl.map(l => ({ l, d: diasAtrasados(l.IdLoja, jan) }));
-  const pend = itens.filter(x => x.d.length);
+  if (isConsulta()) return VIEWS.painel(cur().p);
+  const ontemD = ontem(), jan = janelaAtraso();
+  const itens = lojasRota().sort(ordemRota).map(l => ({ l, d: diasAtrasados(l.IdLoja, jan) }));
+  const pend = itens.filter(x => x.d.length), px = pend[0];
   const itOntem = itens.filter(x => lojaEsperada(x.l, ontemD));
-  const ontemFeitas = itOntem.filter(x => !x.d.includes(ontemD)).length;
-  const totOntem = itOntem.length;
+  const feitas = itOntem.filter(x => !x.d.includes(ontemD)).length;
+  const atr = itens.reduce((s, x) => s + x.d.filter(k => k !== ontemD).length, 0);
   const nEv = lojasAtivas().filter(ehEventual).length;
-  const atrasos = itens.reduce((s, x) => s + x.d.filter(k => k !== ontemD).length, 0);
-  const pct = totOntem ? Math.round(ontemFeitas / totOntem * 100) : 0;
-  const prox = pend[0];
-  const fora = lojasAtivas().filter(l => !ehEventual(l) && l.Rota === 'Não').length;
   const porPiso = {};
   pend.forEach(x => { const p = x.l.Piso || 'Sem piso'; (porPiso[p] = porPiso[p] || []).push(x); });
-  const chipDias = ds => {
-    const o = ds.includes(ontemD) ? '<span class="status st-no">Ontem</span>' : '';
-    const outros = ds.filter(k => k !== ontemD);
-    return `<span class="status st-mot">Faltam ${ds.length} dia${ds.length > 1 ? 's' : ''}</span>` + o +
-      (outros.length ? `<span class="muted" style="font-size:12px;align-self:center">${outros.length === 1 ? 'atraso: ' + dShort(outros[0]) : 'mais antigo: ' + dShort(outros[0])}</span>` : '');
-  };
-  const html = `
-  ${topbar({ title: 'Minha rota de hoje', sub: diaLongo(today()).replace(/^./, c => c.toUpperCase()) })}
-  <main><div class="wrap">
-    <div class="gutter section" style="display:grid;gap:12px">
-      ${avisoFilaOutros()}
-      ${isMaster() && solicAll().some(solicAberta) ? `<button class="alert warn" data-act="verSolic" style="border:0;text-align:left;width:100%"><div><b>Há solicitações de alteração</b> aguardando sua aprovação. Toque para ver.</div></button>` : ''}
-      <div class="card today">
-        <div class="today-head"><div class="today-big num">${ontemFeitas}<small> de ${totOntem} lojas com a venda de ontem</small></div></div>
-        <div class="bar"><i style="width:${pct}%"></i></div>
-        <div class="muted" style="font-size:13px">${atrasos ? `E mais <b>${atrasos}</b> lançamento${atrasos > 1 ? 's' : ''} em atraso nos últimos ${jan} dias.` : `Nenhum atraso nos últimos ${jan} dias.`}</div>
-      </div>
-      ${prox ? `<button class="btn primary" style="min-height:64px;font-size:16.5px;display:grid;grid-template-columns:auto 1fr auto;text-align:left;gap:12px" data-act="proxRota" data-pl="${esc(prox.l.IdLoja)}" data-pd="${prox.d[0]}">
-        ${ICON.dollar}<span style="min-width:0"><span style="display:block">Lançar próxima loja</span><span style="display:block;font-weight:600;font-size:13.5px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(prox.l.NomeFantasia)} · ${esc(prox.l.Piso || '')} · venda de ${dShort(prox.d[0])}</span></span>${ICON.right}</button>`
-      : `<div class="alert ok"><div><b>Rota concluída.</b> Todas as lojas da rota estão em dia.</div></div>`}
-    </div>
-    ${Object.keys(porPiso).sort((a, b) => PISO_ORD(a) - PISO_ORD(b) || a.localeCompare(b)).map(p => `
-      <div class="group-h"><span>${esc(p)}</span><span>${porPiso[p].length} loja${porPiso[p].length > 1 ? 's' : ''}</span></div>
-      <div class="list">${porPiso[p].map(x => `<div class="store" role="button" tabindex="0" data-loja="${esc(x.l.IdLoja)}">
-        ${avatar(x.l)}
-        <div class="store-main"><div class="store-name">${esc(x.l.NomeFantasia)}</div><div class="store-meta">LUC ${esc(x.l.Luc)} · ${esc(x.l.Segmento || x.l.Categoria || '')}</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">${chipDias(x.d)}</div></div>
-        <div class="store-side"><button class="quick" data-registrar="${esc(x.l.IdLoja)}" data-data="${x.d[0]}" data-modo="rota" title="Começa pelo dia mais antigo">+ Lançar ${dShort(x.d[0])}</button></div>
-      </div>`).join('')}</div>`).join('')}
-    <div class="gutter section" style="display:grid;gap:8px">
-      <div class="muted" style="font-size:12.5px">A rota mostra as lojas sem a venda de ontem e as que estão com dias em atraso (últimos ${jan} dias), na ordem de piso e LUC. O botão de cada loja abre sempre o dia mais antigo que falta. Dias com motivo registrado não contam como atraso. Lojas eventuais só entram nos dias do período em que operam.${fora ? ` ${fora} loja${fora > 1 ? 's' : ''} fora da rota.` : ''}</div>
-      ${nEv ? `<button class="btn" data-act="verEventuais">${ICON.store}Lojas eventuais (${nEv})</button>` : ''}
-      ${isMaster() ? `<button class="btn" data-act="rotaConfig">${ICON.route}Escolher lojas da rota</button>` : ''}
-    </div>
-  </div></main>
-  ${navbar('rota')}`;
-  return { html };
+  const corpo = `${S.filaOutros.length ? `<div style="display:grid;gap:8px;padding-top:14px">${avisoFilaOutros()}</div>` : ''}
+    ${progressoN('Lojas com a venda de ontem', feitas, itOntem.length, atr ? `Mais ${plural(atr, 'lançamento', 'lançamentos')} em atraso nos últimos ${jan} dias.` : `Nenhum atraso nos últimos ${jan} dias.`)}
+    ${px ? `<button class="btn p prox" data-act="proxRota" data-pl="${esc(px.l.IdLoja)}" data-pd="${px.d[0]}"><span><b>Lançar próxima loja</b><small>${esc(px.l.NomeFantasia)} · ${esc(px.l.Piso || '')} · venda de ${dShort(px.d[0])}</small></span>${ICON.right}</button>`
+      : '<div class="conf"><span><b>Rota concluída</b><br><span class="muted">Todas as lojas da rota estão em dia</span></span><span class="tag ok">em dia</span></div>'}
+    ${avisoPedidos()}
+    ${Object.keys(porPiso).sort((a, b) => PISO_ORD(a) - PISO_ORD(b) || a.localeCompare(b)).map(p => `<h2>${esc(p)}<span>${plural(porPiso[p].length, 'loja', 'lojas')}</span></h2>
+      <div class="box">${porPiso[p].map(({ l, d }) => linhaLojaN(l, `LUC ${esc(l.Luc)} · ${d.length === 1 ? (d[0] === ontemD ? 'falta ontem' : 'falta ' + dShort(d[0])) : `faltam ${d.length} dias, desde ${dShort(d[0])}`}`, btnLancar(l, d[0], 'rota'))).join('')}</div>`).join('')}
+    ${nEv || isMaster() ? `<h2>Outras opções</h2><div class="box">${nEv ? menuN('Lojas eventuais', 'Feiras e eventos: ' + plural(nEv, 'loja', 'lojas'), 'verEventuais') : ''}${isMaster() ? menuN('Escolher lojas da rota', `${rotaConfigResumo()} · atraso conta ${jan} dias`, 'rotaConfig') : ''}</div>` : ''}
+    <p class="sub">Cada botão abre o dia mais antigo que falta. Dia com motivo registrado não conta como atraso, e loja eventual só entra nos dias em que opera.</p>`;
+  return { html: telaN({ title: 'Minha rota', sub: diaLongo(today()).replace(/^./, c => c.toUpperCase()), corpo, nav: 'rota' }) };
 };
 
-function rotaConfigResumo() {
-  const n = lojasAtivas().filter(l => (S.rotaEdit[l.IdLoja] || l.Rota || 'Sim') !== 'Não').length;
+function rotaConfigResumo(edit = {}) {
+  const n = lojasAtivas().filter(l => (edit[l.IdLoja] || l.Rota || 'Sim') !== 'Não').length;
   return `${n} de ${lojasAtivas().length} lojas na rota`;
 }
 VIEWS.rotaConfig = () => {
@@ -1043,7 +1017,7 @@ VIEWS.rotaConfig = () => {
     <div class="field" style="margin-top:14px"><label for="rotaDias">Contar como atraso os últimos quantos dias?</label>
       <select id="rotaDias">${[7, 15, 30, 45, 60].map(n => `<option value="${n}" ${+cfg('rota_dias') === n ? 'selected' : ''}>${n} dias</option>`).join('')}</select>
       <div class="hint">Vale para a rota de todos os auditores e para o filtro "Atrasadas".</div></div>
-    <div style="font-weight:700;margin-top:12px" id="rotaCount">${rotaConfigResumo()}</div></div>
+    <div style="font-weight:700;margin-top:12px" id="rotaCount">${rotaConfigResumo(S.rotaEdit)}</div></div>
     ${Object.keys(grupos).sort((a, b) => PISO_ORD(a) - PISO_ORD(b) || a.localeCompare(b)).map(p => `<div class="group-h"><span>${esc(p)}</span></div>
       <div class="list">${grupos[p].map(l => `<label class="row" style="grid-template-columns:auto 1fr auto;cursor:pointer">${avatar(l, 38)}<div><div class="t">${esc(l.NomeFantasia)}</div><div class="s">LUC ${esc(l.Luc)} · ${esc(l.Tipo || '')}</div></div>
         <input type="checkbox" class="switch" data-rotachk="${esc(l.IdLoja)}" ${(S.rotaEdit[l.IdLoja] || l.Rota || 'Sim') !== 'Não' ? 'checked' : ''} aria-label="${esc(l.NomeFantasia)} na rota"></label>`).join('')}</div>`).join('')}
@@ -1067,225 +1041,6 @@ async function saveRota() {
     toast('Rota atualizada.');
     back();
   } catch (e) { $('#rotaErr').innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; btn.disabled = false; }
-}
-
-/* ---------- Gamificação (por enquanto só o master vê) ---------- */
-const CONQUISTAS = [
-  { k: 'madrugador', ic: '🌅', nome: 'Madrugador', desc: '10 lançamentos antes das 11h no mesmo dia' },
-  { k: 'maofirme', ic: '✋', nome: 'Mão firme', desc: '30 lançamentos seguidos sem nenhuma correção aprovada' },
-  { k: 'rota', ic: '🗺️', nome: 'Rota completa', desc: 'Todas as lojas da rota de um piso (com 3 lojas ou mais) lançadas no mesmo dia' },
-  { k: 'zerou', ic: '🧹', nome: 'Zerou atrasadas', desc: 'Terminar um dia de trabalho sem nenhum atraso na rota nos últimos 7 dias' },
-  { k: 'maratona', ic: '🏃', nome: 'Maratonista', desc: '50 lançamentos no mesmo dia' },
-  { k: 'precisao', ic: '🎯', nome: 'Precisão 100%', desc: 'Fechar o mês com 100 lançamentos ou mais e nenhuma correção (conta quando o mês termina)' }
-];
-const REGRAS = [
-  ['prazo', 'pts_prazo', 'Venda lançada no prazo', 'até 1 dia depois da data da venda'],
-  ['curto', 'pts_atraso_curto', 'Venda lançada com 2 ou 3 dias de atraso', ''],
-  ['longo', 'pts_atraso_longo', 'Venda lançada com 4 dias ou mais de atraso', ''],
-  ['motivo', 'pts_motivo', 'Motivo registrado', 'quando a loja não passou a venda'],
-  ['correcao', 'pts_correcao', 'Correção aprovada em um lançamento seu', ''],
-  ['exclusao', 'pts_exclusao', 'Exclusão aprovada', 'lançamento indevido'],
-  ['sequencia', 'pts_sequencia', 'Dia de sequência, a partir do 3º dia', 'dia trabalhado em que a venda de ontem de todas as lojas da rota estava lançada'],
-  ['conquista', 'pts_conquista', 'Conquista desbloqueada', 'cada conquista conta uma vez por mês']
-];
-
-let gameCache = { key: '', val: null };
-function gamificacao(mes) {
-  const key = mes + '|' + S.ver + '|' + S.queue.length + '|' + JSON.stringify((S.data && S.data.config) || {}) + '|' + today();
-  if (gameCache.key === key) return gameCache.val;
-  const M = merged();
-  const rotaLs = lojasRota();
-  const hoje = today();
-  const reg = new Map();      // loja|data -> dia do primeiro registro
-  for (const v of M.list) { const k = v.loja + '|' + v.data; const h = String(v.hora || '').slice(0, 10) || v.data; if (!reg.has(k) || h < reg.get(k)) reg.set(k, h); }
-  const motReg = new Map();   // mesma regra da rota (diasDoMotivo)
-  for (const m of motivosAll()) { const d0 = m.data.slice(0, 10); diasDoMotivo(m).forEach(dd => { const k = m.loja + '|' + dd; if (!motReg.has(k) || d0 < motReg.get(k)) motReg.set(k, d0); }); }
-  const coberto = (id, dia, ate) => { const r = reg.get(id + '|' + dia); if (r && r <= ate) return true; const m = motReg.get(id + '|' + dia); return !!(m && m <= ate); };
-  const aprov = solicAll().filter(x => x.Status === 'Aprovada');
-  const corrigidas = new Set(aprov.map(x => x.VendaId));
-  const jog = {};
-  const J = n => jog[n] || (jog[n] = { nome: n, pts: 0, itens: { prazo: 0, curto: 0, longo: 0, motivo: 0, correcao: 0, exclusao: 0, sequencia: 0, conquista: 0 }, lanc: [], dias: new Set(), conq: {}, prog: {} });
-  for (const v of M.list) {
-    const h = String(v.hora || ''); if (!h.startsWith(mes)) continue;
-    const j = J(audNome(v.auditor) || '(sem auditor)'); j.lanc.push(v); j.dias.add(h.slice(0, 10));
-    const at = diasEntre(h, v.data);
-    if (at <= 1) j.itens.prazo++; else if (at <= 3) j.itens.curto++; else j.itens.longo++;
-  }
-  for (const m of motivosAll()) if (m.data.startsWith(mes)) J(audNome(m.auditor) || m.auditor).itens.motivo++;
-  for (const x of aprov) {
-    if (!String(x.DataResolucao || '').startsWith(mes)) continue;
-    const v = M.byId.get(x.VendaId) || S.vmap.get(x.VendaId);
-    J(v ? audNome(v.auditor) : x.Solicitante).itens[x.Tipo === 'Exclusão' ? 'exclusao' : 'correcao']++;
-  }
-  const porPiso = {};
-  rotaLs.forEach(l => { (porPiso[l.Piso || '—'] = porPiso[l.Piso || '—'] || []).push(l.IdLoja); });
-  const P = { prazo: 'pts_prazo', curto: 'pts_atraso_curto', longo: 'pts_atraso_longo', motivo: 'pts_motivo', correcao: 'pts_correcao', exclusao: 'pts_exclusao', sequencia: 'pts_sequencia', conquista: 'pts_conquista' };
-  for (const j of Object.values(jog)) {
-    const dias = Array.from(j.dias).sort();
-    let seq = 0, max = 0;
-    for (const D of dias) {
-      if (rotaLs.length && rotaLs.every(l => !lojaEsperada(l, addDias(D, -1)) || coberto(l.IdLoja, addDias(D, -1), D))) { seq++; if (seq >= 3) j.itens.sequencia++; } else seq = 0;
-      max = Math.max(max, seq);
-    }
-    j.seqAtual = seq; j.seqMax = max;
-    const porDia = {};
-    j.lanc.forEach(v => { const d0 = v.hora.slice(0, 10); (porDia[d0] = porDia[d0] || []).push(v); });
-    const cedo = Math.max(0, ...Object.values(porDia).map(a => a.filter(v => v.hora.slice(11, 13) < '11').length));
-    const maxDia = Math.max(0, ...Object.values(porDia).map(a => a.length));
-    let run = 0, best = 0;
-    j.lanc.slice().sort((a, b) => a.hora.localeCompare(b.hora)).forEach(v => { if (corrigidas.has(v.id)) run = 0; else { run++; best = Math.max(best, run); } });
-    let rotaOk = false, rotaBest = 0;
-    for (const arr of Object.values(porDia)) {
-      const grp = {};
-      arr.forEach(v => { const l = lojaById(v.loja); if (!l) return; const k = v.data + '|' + (l.Piso || '—'); (grp[k] = grp[k] || new Set()).add(v.loja); });
-      for (const [k, set] of Object.entries(grp)) {
-        const tot = porPiso[k.split('|')[1]] || [];
-        if (tot.length >= 3) { const c = tot.filter(id => set.has(id)).length; rotaBest = Math.max(rotaBest, c / tot.length); if (c === tot.length) rotaOk = true; }
-      }
-    }
-    let zer = false;
-    for (const D of dias) {
-      let falta = false;
-      for (let i = 1; i <= 7 && !falta; i++) { const dd = addDias(D, -i); for (const l of rotaLs) if (lojaEsperada(l, dd) && !coberto(l.IdLoja, dd, D)) { falta = true; break; } }
-      if (!falta && rotaLs.length) { zer = true; break; }
-    }
-    const corr = j.itens.correcao + j.itens.exclusao;
-    const fechado = mes < hoje.slice(0, 7);
-    j.conq = { madrugador: cedo >= 10, maofirme: best >= 30, rota: rotaOk, zerou: zer, maratona: maxDia >= 50, precisao: fechado && j.lanc.length >= 100 && corr === 0 };
-    j.prog = { madrugador: [cedo, 10], maofirme: [best, 30], rota: [Math.round(rotaBest * 100), 100], zerou: [zer ? 1 : 0, 1], maratona: [maxDia, 50], precisao: [corr ? 0 : j.lanc.length, 100] };
-    j.itens.conquista = Object.values(j.conq).filter(Boolean).length;
-    j.precisao = j.lanc.length ? Math.max(0, Math.round((1 - corr / j.lanc.length) * 1000) / 10) : null;
-    j.pontualidade = j.lanc.length ? Math.round(j.itens.prazo / j.lanc.length * 100) : null;
-    j.pts = Object.keys(P).reduce((t, k) => t + j.itens[k] * (+cfg(P[k]) || 0), 0);
-    j.hoje = (porDia[hoje] || []).length;
-  }
-  const lista = Object.values(jog).filter(j => j.lanc.length || j.itens.motivo || j.itens.correcao || j.itens.exclusao).sort((a, b) => b.pts - a.pts || b.lanc.length - a.lanc.length);
-  // equipe
-  const totLanc = lista.reduce((t, j) => t + j.lanc.length, 0);
-  const totPrazo = lista.reduce((t, j) => t + j.itens.prazo, 0);
-  const ontemD = ontem();
-  const rotaOntem = rotaLs.filter(l => lojaEsperada(l, ontemD));
-  const ontemOk = rotaOntem.filter(l => coberto(l.IdLoja, ontemD, hoje)).length;
-  const atrasosAgora = rotaLs.reduce((t, l) => t + diasAtrasados(l.IdLoja, janelaAtraso()).length, 0);
-  const val = { lista, totLanc, pctPrazo: totLanc ? Math.round(totPrazo / totLanc * 100) : 0, ontemOk, rotaTotal: rotaOntem.length, atrasosAgora, P };
-  gameCache = { key, val };
-  return val;
-}
-
-function painelAbas() { return ''; }
-
-function desafioCard(g, mes) {
-  const t = String(cfg('desafio_titulo') || '').trim();
-  if (!t) return `<div class="card" style="padding:14px 16px;display:grid;gap:6px"><b>Desafio do mês</b><span class="muted" style="font-size:13.5px">Nenhum desafio definido. Crie um em Regras e pontuação.</span></div>`;
-  const tipo = cfg('desafio_tipo'), meta = +cfg('desafio_meta') || 0, ate = cfg('desafio_ate');
-  let atual, pct, txt;
-  if (tipo === 'atrasos') { atual = g.atrasosAgora; pct = atual === 0 ? 100 : Math.max(0, 100 - atual); txt = atual === 0 ? 'Meta atingida: nenhum atraso na rota.' : `Faltam ${atual} lançamento${atual > 1 ? 's' : ''} em atraso para zerar.`; }
-  else if (tipo === 'lancamentos') { atual = g.totLanc; pct = meta ? Math.min(100, atual / meta * 100) : 0; txt = `${int(atual)} de ${int(meta)} lançamentos no mês.`; }
-  else { atual = g.pctPrazo; pct = meta ? Math.min(100, atual / meta * 100) : 0; txt = `${atual}% dos lançamentos no prazo (meta: ${meta}%).`; }
-  return `<div class="card" style="padding:14px 16px;display:grid;gap:8px">
-    <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>🏁 ${esc(t)}</b>${ate ? `<span class="muted" style="font-size:12.5px">até ${esc(dBR(ate))}</span>` : ''}</div>
-    <div class="bar"><i style="width:${pct.toFixed(0)}%"></i></div><span class="muted" style="font-size:13px">${esc(txt)}</span></div>`;
-}
-
-VIEWS.equipe = () => {
-  const mesAtual = today().slice(0, 7), mesAnt = addMonth(mesAtual, -1);
-  const mes = S.ui.gameMes === mesAnt ? mesAnt : mesAtual;
-  const g = gamificacao(mes);
-  const medalhas = j => CONQUISTAS.filter(c => j.conq[c.k]).map(c => `<span title="${esc(c.nome)}">${c.ic}</span>`).join('');
-  const html = `
-  ${topbar({ title: 'Painel', sub: 'Equipe e pontuação' })}
-  <main><div class="wrap">
-    <div class="gutter" style="padding-top:14px;display:grid;gap:12px">${painelAbas()}
-      <div class="alert warn" style="font-size:13px"><div>Só você (master) vê esta tela por enquanto. Os pontos são calculados com os dados da planilha.</div></div>
-      <div class="chips" style="padding-block:0">${[[mesAtual, 'Este mês'], [mesAnt, 'Mês passado']].map(([k, l]) => `<button class="chip" data-gmes="${k}" aria-pressed="${mes === k}">${l} · ${MESES[+k.slice(5) - 1]}</button>`).join('')}</div>
-      ${desafioCard(g, mes)}
-      ${mes === mesAtual ? `<div class="kpis">
-        <div class="kpi"><span class="l">Meta do dia</span><span class="v num">${g.ontemOk}/${g.rotaTotal}</span><span class="d muted">lojas da rota com a venda de ontem</span></div>
-        <div class="kpi"><span class="l">Atrasos na rota</span><span class="v num">${g.atrasosAgora}</span><span class="d muted">últimos ${janelaAtraso()} dias</span></div>
-      </div>` : ''}
-    </div>
-    <div class="section">
-      <h3 class="h2 gutter">Ranking de ${esc(MESES[+mes.slice(5) - 1])}</h3>
-      <div class="list">${g.lista.map((j, i) => `<button class="row" style="grid-template-columns:28px auto 1fr auto;gap:12px" data-jog="${esc(j.nome)}">
-        <span class="num" style="font-weight:800;font-size:18px;color:${i === 0 ? 'var(--warn)' : 'var(--muted)'}">${i + 1}º</span>
-        ${audAvatar(j.nome, 42)}
-        <div><div class="t">${esc(j.nome)} <span style="font-size:15px">${medalhas(j)}</span></div>
-        <div class="s">${j.lanc.length} lanç.${j.pontualidade != null ? ` · ${j.pontualidade}% no prazo` : ''}${j.precisao != null ? ` · precisão ${String(j.precisao).replace('.', ',')}%` : ''}${j.seqAtual >= 2 ? ` · 🔥 ${j.seqAtual} dias` : ''}${mes === mesAtual ? ` · hoje ${j.hoje}` : ''}</div></div>
-        <div class="v num" style="font-size:20px">${int(j.pts)}<small>pontos</small></div></button>`).join('') || '<div class="empty">Sem lançamentos neste mês.</div>'}</div>
-    </div>
-    <div class="gutter section"><button class="btn" style="width:100%" data-act="regras">${ICON.chart}Regras e pontuação</button></div>
-  </div></main>
-  ${navbar('painel')}`;
-  return { html };
-};
-
-VIEWS.jogador = (p) => {
-  const g = gamificacao(p.mes);
-  const j = g.lista.find(x => x.nome === p.nome);
-  if (!j) return { html: topbar({ title: 'Auditor', backBtn: true }) + '<main><div class="empty">Sem dados neste mês.</div></main>' };
-  const pos = g.lista.indexOf(j) + 1;
-  const html = `
-  ${topbar({ title: j.nome, sub: 'Desempenho de ' + mesNome(p.mes), backBtn: true })}
-  <main><div class="wrap">
-    <div class="gutter" style="display:flex;gap:16px;align-items:center;padding-block:18px">${audAvatar(j.nome, 72)}
-      <div><div class="num" style="font-size:34px;font-weight:800;line-height:1">${int(j.pts)} <span style="font-size:15px;color:var(--muted)">pontos</span></div>
-      <div class="muted">${pos}º lugar no ranking${j.seqAtual >= 2 ? ` · 🔥 ${j.seqAtual} dias de sequência` : ''}</div></div></div>
-    <div class="gutter"><div class="kpis">
-      <div class="kpi"><span class="l">Lançamentos</span><span class="v num">${j.lanc.length}</span></div>
-      <div class="kpi"><span class="l">Dias trabalhados</span><span class="v num">${j.dias.size}</span></div>
-      <div class="kpi"><span class="l">No prazo</span><span class="v num">${j.pontualidade == null ? '—' : j.pontualidade + '%'}</span></div>
-      <div class="kpi"><span class="l">Precisão</span><span class="v num">${j.precisao == null ? '—' : String(j.precisao).replace('.', ',') + '%'}</span></div>
-    </div></div>
-    <div class="section"><h3 class="h2 gutter">De onde vieram os pontos</h3>
-      <div class="list">${REGRAS.map(([k, ck, nome]) => { const q = j.itens[k], v = +cfg(ck) || 0; return `<div class="row" style="grid-template-columns:1fr auto"><div><div class="t" style="white-space:normal;font-weight:600">${esc(nome)}</div><div class="s">${q} × ${v > 0 ? '+' : ''}${v}</div></div><div class="v num ${q * v < 0 ? 'down' : q * v > 0 ? 'up' : ''}">${q * v > 0 ? '+' : ''}${int(q * v)}</div></div>`; }).join('')}
-      <div class="row" style="grid-template-columns:1fr auto"><div class="t">Total</div><div class="v num">${int(j.pts)}</div></div></div></div>
-    <div class="section"><h3 class="h2 gutter">Conquistas</h3>
-      <div class="list">${CONQUISTAS.map(c => { const [a, b] = j.prog[c.k] || [0, 1]; const ok = j.conq[c.k]; return `<div class="row" style="grid-template-columns:auto 1fr auto;gap:12px;${ok ? '' : 'opacity:.75'}"><span style="font-size:26px;${ok ? '' : 'filter:grayscale(1)'}">${c.ic}</span>
-        <div><div class="t">${esc(c.nome)}</div><div class="s" style="white-space:normal">${esc(c.desc)}</div>${ok ? '' : `<div class="bar" style="height:5px;margin-top:6px"><i style="width:${Math.min(100, a / b * 100).toFixed(0)}%"></i></div>`}</div>
-        <div class="v">${ok ? '<span class="status st-ok">Conquistada</span>' : `<span class="muted num" style="font-size:12.5px">${c.k === 'rota' ? a + '%' : c.k === 'zerou' ? '' : Math.min(a, b) + '/' + b}</span>`}</div></div>`; }).join('')}</div></div>
-  </div></main>`;
-  return { html };
-};
-
-VIEWS.regras = () => {
-  const m = isMaster();
-  const html = `
-  ${topbar({ title: 'Regras e pontuação', backBtn: true })}
-  <main class="${m ? 'form-main' : ''}"><div class="wrap">
-    <div class="gutter section muted" style="font-size:13.5px">Cada auditor soma pontos no mês pelo que faz no app. O ranking zera no início de cada mês. Os pontos valem também para os lançamentos antigos, então ao mudar um valor tudo é recalculado.</div>
-    <div class="section"><h3 class="h2 gutter">O que vale pontos</h3>
-      <div class="list">${REGRAS.map(([k, ck, nome, det]) => `<div class="row" style="grid-template-columns:1fr auto;gap:12px"><div><div class="t" style="white-space:normal;font-weight:600">${esc(nome)}</div>${det ? `<div class="s" style="white-space:normal">${esc(det)}</div>` : ''}</div>
-        ${m ? `<input class="input num" data-cfg="${ck}" value="${esc(cfg(ck))}" inputmode="numeric" style="width:84px;min-height:44px;text-align:center;font-weight:800;padding:8px">` : `<b class="num ${+cfg(ck) < 0 ? 'down' : 'up'}">${+cfg(ck) > 0 ? '+' : ''}${cfg(ck)}</b>`}</div>`).join('')}</div>
-      ${m ? '<div class="gutter hint muted" style="font-size:12.5px;margin-top:6px">Use número negativo para tirar pontos (ex.: -5).</div>' : ''}</div>
-    <div class="section"><h3 class="h2 gutter">Conquistas (${cfg('pts_conquista') > 0 ? '+' : ''}${cfg('pts_conquista')} cada)</h3>
-      <div class="list">${CONQUISTAS.map(c => `<div class="row" style="grid-template-columns:auto 1fr;gap:12px"><span style="font-size:24px">${c.ic}</span><div><div class="t">${esc(c.nome)}</div><div class="s" style="white-space:normal">${esc(c.desc)}</div></div></div>`).join('')}</div></div>
-    ${m ? `<div class="gutter section"><h3 class="h2">Desafio do mês</h3>
-      <div class="fields" style="padding-block:4px">
-        <div class="field"><label for="dTit">Título</label><input class="input" id="dTit" value="${esc(cfg('desafio_titulo'))}" placeholder="Ex.: Zerar os atrasos do L3"></div>
-        <div class="field"><label for="dTipo">Como medir</label><select id="dTipo">${[['prazo', '% dos lançamentos no prazo'], ['lancamentos', 'Número de lançamentos da equipe no mês'], ['atrasos', `Zerar os atrasos da rota (últimos ${janelaAtraso()} dias)`]].map(([k, l]) => `<option value="${k}" ${cfg('desafio_tipo') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-        <div class="field"><label for="dMeta">Meta</label><input class="input num" id="dMeta" inputmode="numeric" value="${esc(cfg('desafio_meta'))}"><div class="hint">Para "% no prazo", use a porcentagem (ex.: 90). Para "zerar atrasos", a meta é ignorada.</div></div>
-        <div class="field"><label for="dAte">Prazo final</label><input class="input" type="date" id="dAte" value="${esc(cfg('desafio_ate'))}"></div>
-        <div class="hint">Deixe o título em branco para não ter desafio.</div>
-      </div><div id="regErr"></div></div>` : ''}
-  </div></main>
-  ${m ? `<div class="formbar"><button class="btn" data-act="back">Cancelar</button><button class="btn primary" data-act="saveRegras">${ICON.check}Salvar regras</button></div>` : ''}`;
-  return { html, form: m };
-};
-async function saveRegras() {
-  if (!DEMO && !navigator.onLine) { $('#regErr').innerHTML = '<div class="alert bad">Alterar as regras precisa de internet.</div>'; return; }
-  const valores = {};
-  let erro = '';
-  $$('[data-cfg]').forEach(i => { const v = i.value.trim().replace(',', '.'); if (!/^-?\d+(\.\d+)?$/.test(v)) erro = 'Use apenas números nos pontos.'; valores[i.dataset.cfg] = +v; });
-  if (erro) { $('#regErr').innerHTML = `<div class="alert bad">${erro}</div>`; return; }
-  Object.assign(valores, { desafio_titulo: $('#dTit').value.trim(), desafio_tipo: $('#dTipo').value, desafio_meta: +($('#dMeta').value || 0), desafio_ate: $('#dAte').value });
-  const btn = $('[data-act="saveRegras"]'); btn.disabled = true;
-  try {
-    const r = await api('salvarConfig', { valores });
-    if (S.data) S.data.config = r.config;
-    S.ver++; await persist();
-    toast('Regras salvas. Pontos recalculados.');
-    back();
-  } catch (e) { $('#regErr').innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; btn.disabled = false; }
 }
 
 /* ---------- CNPJ da loja: o auditor digita uma vez; depois só o master altera ---------- */
@@ -1383,111 +1138,73 @@ VIEWS.loja = (p) => {
   const l = lojaById(p.id) || lojasAll().find(x => x.IdLoja === p.id);
   if (!l) return { html: topbar({ title: 'Loja', backBtn: true }) + '<div class="empty">Loja não encontrada.</div>' };
   ensureLoja(l.IdLoja);
+  const T = [['lanc', 'Lançamentos']].concat(veAnalises() ? [['num', 'Resumo']] : [], [['cad', 'Cadastro']]);
+  const aba = T.some(t => t[0] === p.aba) ? p.aba : 'lanc';
   const mes = p.mes || today().slice(0, 7);
-  const M = merged();
+  const corpo = `<div style="margin-top:12px">${segN(T, aba, 'data-ltab')}</div>${{ lanc: lojaLanc, num: lojaResumo, cad: lojaCad }[aba](l, mes, p)}`;
+  return { html: telaN({ title: l.NomeFantasia, sub: `LUC ${l.Luc} · ${l.Piso || ''}${l['Situação'] === 'Inativo' ? ' · inativa' : ehEventual(l) ? ' · eventual' : ''}`, backBtn: true, barra: aba === 'cad' ? '' : barraMes(mes, 'lojaMes'), corpo }) };
+};
+function lojaLanc(l, mes, p) {
+  const M = merged(), hoje = today(), nd = daysIn(mes), eve = ehEventual(l), id = esc(l.IdLoja);
   const todas = M.list.filter(v => v.loja === l.IdLoja).sort((a, b) => b.data.localeCompare(a.data));
   const doMes = todas.filter(v => v.data.startsWith(mes));
   const tot = doMes.reduce((s, v) => s + (+v.vendas || 0), 0);
   const tk = doMes.reduce((s, v) => s + (+v.ticket || 0), 0);
   const abl = parseFloat(String(l.ABL).replace(',', '.')) || 0;
   const mots = motivosAll().filter(m => m.loja === l.IdLoja).sort((a, b) => b.data.localeCompare(a.data));
-  const st = (S.data && S.data.stats[l.IdLoja]) || { total: 0 };
-  const totalReg = Math.max(st.total, todas.length);
+  const totalReg = Math.max(((S.data && S.data.stats[l.IdLoja]) || { total: 0 }).total, todas.length);
   const fetched = S.lojaFetched.has(l.IdLoja);
   const cmp = compararLoja(l, mes, todas, doMes);
-
-  // calendário
-  const first = new Date(+mes.slice(0, 4), +mes.slice(5, 7) - 1, 1).getDay();
-  const nd = daysIn(mes);
-  const hoje = today();
   const motDias = M.motDias.get(l.IdLoja) || new Set();
-  let cells = '';
-  for (let i = 0; i < first; i++) cells += '<span class="day blank"></span>';
+  let dias = '<span></span>'.repeat(new Date(+mes.slice(0, 4), +mes.slice(5, 7) - 1, 1).getDay());
   for (let d = 1; d <= nd; d++) {
-    const ds = mes + '-' + pad(d);
-    const v = M.byLojaData.get(l.IdLoja + '|' + ds);
-    let cls = 'day', inner = `${d}`, act = '';
-    if (v) { cls += v._pending ? ' mot' : ' ok'; { const txt = int(v.vendas); inner += `<small class="num" style="font-size:${txt.length > 6 ? 7.5 : txt.length > 5 ? 8.5 : 9.5}px;letter-spacing:-.02em">${esc(txt)}</small>`; } act = `data-venda="${esc(v.id)}"`; }
-    else if (ds > hoje) { cls += ' fut'; act = 'disabled'; }
-    else if (isConsulta()) { cls += lojaEsperada(l, ds) ? ' miss' : ' off'; act = 'disabled'; }
-    else if (!lojaEsperada(l, ds) && l['Situação'] !== 'Inativo') { cls += ' off'; act = `data-registrar="${esc(l.IdLoja)}" data-data="${ds}"`; }
-    else if (motDias.has(ds)) { cls += ' mot'; inner += '<small>motivo</small>'; act = `data-registrar="${esc(l.IdLoja)}" data-data="${ds}"`; }
-    else { cls += ' miss'; act = `data-registrar="${esc(l.IdLoja)}" data-data="${ds}"`; }
-    if (ds === hoje) cls += ' sel';
-    cells += `<button class="${cls}" ${act} aria-label="${d} de ${MESES[+mes.slice(5, 7) - 1]}">${inner}</button>`;
+    const ds = mes + '-' + pad(d), v = M.byLojaData.get(l.IdLoja + '|' + ds);
+    const reg = `data-registrar="${id}" data-data="${ds}"`;
+    let cls = '', nota = '', act = reg;
+    if (v) { cls = v._error ? 'fa' : v._pending ? 'mo' : 'ok'; const n = Math.round(+v.vendas || 0); nota = n >= 100000 ? kShort(n) : int(n); act = `data-venda="${esc(v.id)}"`; }
+    else if (ds > hoje) { cls = 'fu'; act = 'disabled'; }
+    else {
+      if (motDias.has(ds)) { cls = 'mo'; nota = 'motivo'; }
+      else if (lojaEsperada(l, ds) || l['Situação'] === 'Inativo') cls = 'fa';
+      if (isConsulta()) act = 'disabled';
+    }
+    dias += `<button class="${cls}${ds === hoje ? ' vis' : ''}" ${act} aria-label="${d} de ${MESES[+mes.slice(5, 7) - 1]}: ${v ? 'lançado' : nota || (ds > hoje ? 'futuro' : 'sem lançamento')}">${d}<small>${esc(nota)}</small></button>`;
   }
-
-  const lim = p.lim || 15;
-  const html = `
-  ${topbar({ title: 'Detalhes da loja', backBtn: true })}
-  <main><div class="wrap">
-    <div class="hero gutter">
-      ${avatar(l)}
-      <div style="min-width:0">
-        <h2>${esc(l.NomeFantasia)}</h2>
-        <div class="tags"><span class="tag">LUC ${esc(l.Luc)}</span><span class="tag">${esc(l.Piso)}</span><span class="tag">${esc(l.Tipo)}</span>${ehEventual(l) ? `<span class="tag">Eventual · ${esc(periodoTxt(l))}</span>` : ''}${l['Situação'] === 'Inativo' ? '<span class="tag">Inativa</span>' : ''}</div>
-      </div>
+  const lim = p.lim || 15, nDias = new Set(doMes.map(v => v.data)).size;
+  const esperados = eve ? diasEsperadosNoMes(l, mes) || nd : mes === hoje.slice(0, 7) ? Math.max(1, +hoje.slice(8, 10) - 1) : nd;
+  const nMot = [...motDias].filter(k => k.startsWith(mes)).length;
+  return `<div class="big"><span class="muted">Vendas lançadas pela auditoria</span><b class="num">${money(tot)}</b><p>${cmp.d(tot, cmp.ly && cmp.ly.v, 'ano ant.')} ${cmp.d(tot, cmp.pm && cmp.pm.v, 'mês ant.')}</p></div>
+    ${isConsulta() ? '' : `<div class="g2" style="margin-top:12px"><button class="btn p" data-registrar="${id}" data-data="">${ICON.plus}Registrar venda</button><button class="btn" data-act="motivo" data-id="${id}">Registrar motivo</button></div>`}
+    <div class="nums num" style="margin-top:12px">
+      <div><span>Dias lançados</span><b>${nDias} de ${Math.max(esperados, nDias)}</b><small class="muted">${nMot ? nMot + ' com motivo' : eve ? 'dias em que opera' : 'no mês'}</small></div>
+      <div><span>Tickets</span><b>${int(tk)}</b><small>${cmp.d(tk, cmp.ly && cmp.ly.t, 'ano ant.') || '<span class="muted">no mês</span>'}</small></div>
+      <div><span>Ticket médio</span><b>${tk ? money(tot / tk) : '—'}</b><small>${tk && cmp.ly && cmp.ly.t ? cmp.d(tot / tk, cmp.ly.v / cmp.ly.t, 'ano ant.') : ''}</small></div>
+      <div><span>Venda por m²</span><b>${abl ? money(tot / abl) : '—'}</b><small class="muted">${abl ? esc(String(l.ABL).replace('.', ',')) + ' m²' : 'sem área no cadastro'}</small></div>
     </div>
-    ${cardCnpj(l)}
-    <div class="gutter" ${isConsulta() ? 'hidden' : ''}>
-      <div class="actions" style="${isMaster() ? '' : 'grid-template-columns:1.4fr 1fr'}">
-        <button class="btn primary" data-registrar="${esc(l.IdLoja)}" data-data="">${ICON.dollar}Registrar venda</button>
-        <button class="btn" data-act="motivo" data-id="${esc(l.IdLoja)}">${ICON.note}Motivo</button>
-        ${isMaster() ? `<button class="btn" data-act="editLoja" data-id="${esc(l.IdLoja)}">${ICON.edit}Editar</button>` : ''}
-      </div>
-      ${isMaster() ? `<div class="card" style="margin-top:10px;padding:12px 14px;display:grid;gap:12px">
-        <label style="display:flex;align-items:center;gap:12px;cursor:pointer"><span style="flex:1"><b>Loja ativa</b><br><span class="muted" style="font-size:12.5px">Inativa some da lista dos auditores, da rota e das pendências.</span></span>
-          <input type="checkbox" class="switch" data-lojaflag="Situação" data-id="${esc(l.IdLoja)}" ${l['Situação'] !== 'Inativo' ? 'checked' : ''} aria-label="Loja ativa"></label>
-        <label style="display:flex;align-items:center;gap:12px;cursor:pointer"><span style="flex:1"><b>Na rota diária</b><br><span class="muted" style="font-size:12.5px">Desligue se o auditor não passa nela todos os dias.</span></span>
-          <input type="checkbox" class="switch" data-lojaflag="Rota" data-id="${esc(l.IdLoja)}" ${l.Rota !== 'Não' ? 'checked' : ''} ${l['Situação'] === 'Inativo' ? 'disabled' : ''} aria-label="Na rota diária"></label>
-        <div style="display:grid;gap:8px"><b>Operação</b>
-          <div class="seg">${['Fixa', 'Eventual'].map(o => `<button type="button" data-act="setOperacao" data-op="${o}" data-id="${esc(l.IdLoja)}" aria-pressed="${(ehEventual(l) ? 'Eventual' : 'Fixa') === o}">${o}</button>`).join('')}</div>
-          ${ehEventual(l) ? editorPeriodos(l) : '<span class="muted" style="font-size:12.5px">Use "Eventual" para Mercado Produtor, feiras e eventos que operam só em alguns períodos.</span>'}
-        </div>
-      </div>` : ''}
-      ${cardMapaLoja(l)}
-    </div>
-    <div class="gutter section">
-      <div class="month-nav" style="margin-bottom:10px">
-        <button class="cal-nav" data-act="lojaMes" data-mes="${addMonth(mes, -1)}" aria-label="Mês anterior">${ICON.left}</button>
-        <strong>${esc(mesNome(mes))}</strong>
-        <button class="cal-nav" data-act="lojaMes" data-mes="${addMonth(mes, 1)}" aria-label="Próximo mês" ${mes >= hoje.slice(0, 7) ? 'disabled' : ''}>${ICON.right}</button>
-      </div>
-      <div class="kpis">
-        <div class="kpi wide"><span class="l">Vendas no mês</span><span class="v num">${money(tot)}</span>${cmp.d(tot, cmp.pm && cmp.pm.v, 'mês ant.')}${cmp.d(tot, cmp.ly && cmp.ly.v, 'ano ant.')}</div>
-        <div class="kpi"><span class="l">Tickets</span><span class="v num">${int(tk)}</span>${cmp.d(tk, cmp.pm && cmp.pm.t, 'mês ant.')}${cmp.d(tk, cmp.ly && cmp.ly.t, 'ano ant.')}</div>
-        <div class="kpi"><span class="l">Ticket médio</span><span class="v num">${tk ? money(tot / tk) : '—'}</span>${tk ? cmp.d(tot / tk, cmp.pm && cmp.pm.t ? cmp.pm.v / cmp.pm.t : null, 'mês ant.') + cmp.d(tot / tk, cmp.ly && cmp.ly.t ? cmp.ly.v / cmp.ly.t : null, 'ano ant.') : ''}</div>
-        <div class="kpi"><span class="l">Venda por m²</span><span class="v num">${abl ? money(tot / abl) : '—'}</span>${abl ? cmp.d(tot / abl, cmp.pm && cmp.pm.v / abl, 'mês ant.') + cmp.d(tot / abl, cmp.ly && cmp.ly.v / abl, 'ano ant.') : ''}</div>
-        <div class="kpi wide"><span class="l">Dias lançados</span><span class="v num">${new Set(doMes.map(v => v.data)).size}/${ehEventual(l) ? diasEsperadosNoMes(l, mes) || nd : nd}</span>${ehEventual(l) ? `<span class="d muted">dias esperados no período</span>` : ''}</div>
-      </div>
-      <div class="muted" style="font-size:12px;margin-top:8px">${esc(cmp.txt)}</div>
-    </div>
-    ${cardProjMes(l, mes, todas, mots)}
-    ${veAnalises() ? cardCom21Loja(l, mes) + cardAluguelLoja(baseContrato(l.Contrato), mes) + cardProjLoja(baseContrato(l.Contrato)) : ''}
-    <div class="gutter section">
-      <div class="card cal">
-        <div class="cal-grid">${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map(x => `<span class="cal-dow">${x}</span>`).join('')}${cells}</div>
-        <div class="legend"><span><i style="background:var(--ok-soft);border:1px solid var(--ok)"></i>Lançado</span><span><i style="border:1px dashed var(--bad)"></i>Pendente (toque para lançar)</span><span><i style="background:var(--warn-soft);border:1px solid var(--warn)"></i>Motivo / na fila</span>${ehEventual(l) ? '<span><i style="border:1px solid var(--line)"></i>Fora do período</span>' : ''}</div>
-      </div>
-    </div>
-    <div class="section">
-      <h3 class="h2 gutter">Lançamentos <span class="num">${int(totalReg)} no total${fetched ? '' : ''}</span></h3>
-      <div class="list">
-        ${todas.slice(0, lim).map(v => vendaRow(v, { semLoja: true })).join('') || '<div class="empty">Nenhum lançamento.</div>'}
-        ${todas.length > lim ? `<button class="more" data-act="lojaMais">Ver mais ${Math.min(30, todas.length - lim)}</button>` : ''}
-        ${!fetched && totalReg > todas.length ? '<div class="loading">Carregando histórico completo…</div>' : ''}
-      </div>
-    </div>
-    ${mots.length ? `<div class="section"><h3 class="h2 gutter">Motivos registrados <span>${mots.length}</span></h3><div class="list">${mots.slice(0, 10).map(motivoRow).join('')}</div></div>` : ''}
-    <div class="section">
-      <h3 class="h2 gutter">Cadastro</h3>
-      <dl class="dl">
-        ${[['Nome fantasia', l.NomeFantasia], ['LUC', l.Luc], ['Tipo', l.Tipo], ['Categoria', l.Categoria], ['Segmento', l.Segmento], ['Piso', l.Piso], ['Contrato', l.Contrato], ['ABL (m²)', l.ABL === '' ? '' : String(l.ABL).replace('.', ',')], ['Situação', l['Situação']]].map(([k, v]) => `<dt>${k}</dt><dd>${esc(v) || '—'}</dd>`).join('')}
-      </dl>
-    </div>
-  </div></main>`;
-  return { html };
-};
+    <p class="sub">${esc(cmp.txt)}</p>
+    <h2>Calendário<span>toque num dia</span></h2>
+    <div class="box" style="padding:12px"><div class="cal num">${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map(x => `<span class="muted">${x}</span>`).join('')}${dias}</div>
+      <div class="leg" style="border:0"><span><i class="cok"></i>lançado</span><span><i class="cfa"></i>falta lançar</span><span><i class="cmo"></i>motivo ou na fila</span></div></div>
+    <h2>Lançamentos<span class="num">${int(totalReg)} no total</span></h2>
+    <div class="box">${todas.slice(0, lim).map(v => vendaRow(v, { semLoja: true })).join('') || '<div class="row muted">Nenhum lançamento.</div>'}</div>
+    ${todas.length > lim ? `<button class="btn" style="margin-top:10px;width:100%" data-act="lojaMais">Ver mais ${Math.min(30, todas.length - lim)}</button>` : ''}
+    ${!fetched && totalReg > todas.length ? '<div class="loading">Carregando histórico completo…</div>' : ''}
+    ${mots.length ? `<h2>Motivos<span>${mots.length}</span></h2><div class="box">${mots.slice(0, 10).map(motivoRow).join('')}</div>` : ''}`;
+}
+function lojaCad(l) {
+  const id = esc(l.IdLoja), R = (a, b) => `<div class="row" style="min-height:44px"><span class="muted">${a}</span><span class="v" style="font-weight:600;white-space:normal">${esc(b) || '—'}</span></div>`;
+  const chave = (t, s, campo, on, off) => `<label class="row"><span><b class="t">${t}</b><small class="q">${s}</small></span><input type="checkbox" class="sw" data-lojaflag="${campo}" data-id="${id}" ${on ? 'checked' : ''} ${off ? 'disabled' : ''} aria-label="${t}"></label>`;
+  return `<h2>Dados da loja</h2><div class="box num">${[['Nome fantasia', l.NomeFantasia], ['LUC', l.Luc], ['Piso', l.Piso], ['Tipo', l.Tipo], ['Categoria', l.Categoria], ['Segmento', l.Segmento], ['Área', l.ABL === '' ? '' : String(l.ABL).replace('.', ',') + ' m²'], ['Contrato', l.Contrato]].map(x => R(x[0], x[1])).join('')}</div>
+    ${isMaster() ? `<button class="btn" style="margin-top:10px;width:100%" data-act="editLoja" data-id="${id}">${ICON.edit}Editar cadastro</button>` : ''}
+    <div style="margin-top:14px">${cardCnpj(l)}</div>
+    ${isMaster() ? `<h2>Funcionamento</h2><div class="box">
+      ${chave('Loja ativa', 'Inativa some da lista dos auditores, da rota e das pendências.', 'Situação', l['Situação'] !== 'Inativo')}
+      ${chave('Na rota diária', 'Desligue se o auditor não passa nela todos os dias.', 'Rota', l.Rota !== 'Não', l['Situação'] === 'Inativo')}
+      <div style="padding:12px 14px;display:grid;gap:8px"><b>Operação</b>
+        <div class="seg">${['Fixa', 'Eventual'].map(o => `<button type="button" data-act="setOperacao" data-op="${o}" data-id="${id}" aria-pressed="${(ehEventual(l) ? 'Eventual' : 'Fixa') === o}">${o}</button>`).join('')}</div>
+        ${ehEventual(l) ? editorPeriodos(l) : '<small class="muted">Use "Eventual" para Mercado Produtor, feiras e eventos que operam só em alguns períodos.</small>'}</div></div>` : ''}
+    ${cardMapaLoja(l)}`;
+}
 
 /* Comparação da loja com o mês anterior e o mesmo mês do ano passado.
    Mês em andamento: compara o mesmo período (dias 1 até o último dia lançado). */
@@ -2059,12 +1776,11 @@ function resizeImage(file, max) {
 /* ---------- Histórico ---------- */
 VIEWS.historico = () => {
   if (isConsulta()) return VIEWS.painel();
-  const abas = [['vendas', 'Vendas'], ['solic', 'Solicitações'], ['motivos', 'Motivos']].concat(isMaster() ? [['alteracoes', 'Alterações'], ['acessos', 'Acessos']] : []);
+  const abas = [['vendas', 'Vendas'], ['solic', 'Pedidos'], ['motivos', 'Motivos']].concat(isMaster() ? [['alteracoes', 'Alterações'], ['acessos', 'Acessos']] : []);
   const t = abas.some(a => a[0] === S.ui.histTab) ? S.ui.histTab : 'vendas';
-  const segs = `<div class="chips" role="group" style="padding-top:0">${abas.map(([k, l]) => `<button class="chip" data-htab="${k}" aria-pressed="${t === k}">${l}</button>`).join('')}</div>`;
+  const mes = S.ui.histMes || today().slice(0, 7);
   let body = '';
   if (t === 'vendas') {
-    const mes = S.ui.histMes || today().slice(0, 7);
     const porReg = (S.ui.histOrdem || 'registro') === 'registro';
     const chave = v => porReg ? String(v.hora || v.data).slice(0, 10) : v.data;
     ensureMes(mes);
@@ -2075,55 +1791,47 @@ VIEWS.historico = () => {
     if (busca) list = list.filter(v => { const l = lojaById(v.loja); return norm((l ? l.NomeFantasia + ' ' + l.Luc : v.nome) + ' ' + v.resp).includes(busca); });
     list.sort((a, b) => porReg ? String(b.hora).localeCompare(String(a.hora)) : b.data.localeCompare(a.data) || String(b.hora).localeCompare(String(a.hora)));
     const tot = list.reduce((s, v) => s + (+v.vendas || 0), 0);
-    const auds = Array.from(new Set(merged().list.filter(v => chave(v).startsWith(mes)).map(v => audNome(v.auditor)).filter(Boolean))).sort();
     const groups = {};
     list.forEach(v => { const k = chave(v); (groups[k] = groups[k] || []).push(v); });
     const lim = S.ui.histLim || 12;
     const keys = Object.keys(groups).sort().reverse();
-    body = `
-      <div class="gutter section" style="display:grid;gap:12px">
-        <div class="seg" role="group">${[['registro', 'Por registro'], ['data', 'Por data da venda']].map(([k, lb]) => `<button data-hordem="${k}" aria-pressed="${(S.ui.histOrdem || 'registro') === k}">${lb}</button>`).join('')}</div>
-        <div class="month-nav">
-          <button class="cal-nav" data-act="histMes" data-mes="${addMonth(mes, -1)}" aria-label="Mês anterior">${ICON.left}</button>
-          <strong>${esc(mesNome(mes))}</strong>
-          <button class="cal-nav" data-act="histMes" data-mes="${addMonth(mes, 1)}" aria-label="Próximo mês" ${mes >= today().slice(0, 7) ? 'disabled' : ''}>${ICON.right}</button>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr auto;gap:8px">
-          <input class="input" id="hBusca" type="search" placeholder="Buscar loja ou responsável" value="${esc(S.ui.histBusca)}" style="min-height:44px;font-size:15px;padding:9px 12px">
-          <select class="chip" id="hAud" aria-label="Auditor" style="min-height:44px"><option value="">Todos</option>${auds.map(a => `<option ${S.ui.histAud === a ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select>
-        </div>
-        <div class="kpis">
-          <div class="kpi"><span class="l">Lançamentos</span><span class="v num">${int(list.length)}</span></div>
-          <div class="kpi"><span class="l">Total</span><span class="v num">${moneyShort(tot)}</span></div>
-        </div>
-      </div>
+    const nome = k => (k === today() ? 'Hoje' : k === ontem() ? 'Ontem' : diaLongo(k).replace(/^./, c => c.toUpperCase()));
+    if (keys[0] && !(('h' + keys[0]) in S.ab)) S.ab['h' + keys[0]] = true;   // o dia mais recente já vem aberto
+    body = `<div style="padding-top:12px"><input class="in" id="hBusca" type="search" placeholder="Buscar loja ou responsável" aria-label="Buscar loja ou responsável" value="${esc(S.ui.histBusca)}"></div>
+      <div class="nums num" style="margin-top:12px"><div><span>Lançamentos</span><b>${int(list.length)}</b><small class="muted">${esc(S.ui.histAud || 'todos os auditores')}</small></div><div><span>Total lançado</span><b>${moneyShort(tot)}</b><small class="muted">pela auditoria</small></div></div>
       ${S.loadingMes === mes ? '<div class="loading">Carregando ' + esc(mesNome(mes)) + '…</div>' : ''}
-      ${keys.slice(0, lim).map(k => `<div class="group-h"><span>${porReg ? (k === today() ? 'Registradas hoje · ' : k === ontem() ? 'Registradas ontem · ' : 'Registradas em ') : 'Vendas de '}${esc(diaLongo(k))}</span><span class="num">${groups[k].length} · ${moneyShort(groups[k].reduce((s, v) => s + (+v.vendas || 0), 0))}</span></div>
-        <div class="list">${groups[k].map(v => vendaRow(v, { reg: porReg })).join('')}</div>`).join('') || (S.loadingMes === mes ? '' : '<div class="empty">' + ICON.hist + '<div>Nenhum lançamento neste mês.</div></div>')}
-      ${keys.length > lim ? '<button class="more" data-act="histMais">Ver dias anteriores</button>' : ''}`;
+      <h2>${porReg ? 'Por dia de registro' : 'Por dia da venda'}<span>toque para ver</span></h2>
+      <div class="box">${keys.slice(0, lim).map(k => acN('h' + k, `${esc(nome(k))}<small>${plural(groups[k].length, 'lançamento', 'lançamentos')}</small>`, moneyShort(groups[k].reduce((s, v) => s + (+v.vendas || 0), 0)), () => groups[k].map(v => vendaRow(v, { reg: porReg })).join(''))).join('') || (S.loadingMes === mes ? '' : '<div class="row muted">Nenhum lançamento encontrado neste mês.</div>')}</div>
+      ${keys.length > lim ? '<button class="btn" style="margin-top:10px;width:100%" data-act="histMais">Ver dias anteriores</button>' : ''}`;
   } else if (t === 'solic') {
-    const all = solicAll().slice().sort((a, b) => (a.Status === 'Pendente' ? 0 : 1) - (b.Status === 'Pendente' ? 0 : 1) || String(b.DataPedido).localeCompare(String(a.DataPedido)));
-    body = `<div class="section">
-      ${isMaster() ? barraSolic(all) : '<div class="gutter muted" style="font-size:13px;margin-bottom:10px">Suas solicitações. Para pedir uma correção, abra o lançamento e toque em "Solicitar alteração".</div>'}
-      <div class="list">${all.map(solicRowHtml).join('') || '<div class="empty">' + ICON.edit + '<div>Nenhuma solicitação.</div></div>'}</div></div>`;
+    const all = solicAll().slice().sort((a, b) => String(b.DataPedido).localeCompare(String(a.DataPedido)));
+    const ab = all.filter(s => s.Status === 'Pendente'), res = all.filter(s => s.Status !== 'Pendente');
+    body = `<h2>Esperando aprovação<span>${ab.length}</span></h2><div class="box">${ab.map(solicRowHtml).join('') || '<div class="row muted">Nenhum pedido esperando.</div>'}</div>
+      ${isMaster() ? barraSolic(ab) : '<p class="sub">Para pedir uma correção, abra o lançamento e toque em "Pedir alteração".</p>'}
+      <h2>Resolvidos<span>${res.length}</span></h2><div class="box">${res.map(solicRowHtml).join('') || '<div class="row muted">Nenhum ainda.</div>'}</div>`;
   } else if (t === 'motivos') {
-    const ms = motivosAll().slice().sort((a, b) => b.data.localeCompare(a.data));
-    body = `<div class="section"><div class="list">${ms.slice(0, 200).map(motivoRow).join('') || '<div class="empty">Nenhum motivo registrado.</div>'}</div></div>`;
+    const ms = motivosAll().filter(m => m.data.startsWith(mes)).sort((a, b) => b.data.localeCompare(a.data));
+    body = `<h2>Motivos registrados<span>${ms.length}</span></h2><div class="box">${ms.map(motivoRow).join('') || '<div class="row muted">Nenhum motivo neste mês.</div>'}</div>`;
   } else if (t === 'alteracoes') {
     const al = (S.data && S.data.alteracoes) || [];
-    body = `<div class="section"><div class="gutter muted" style="font-size:13px;margin-bottom:10px">Tudo o que foi editado ou excluído, com o valor anterior. Fica também na aba "Alteracoes" da planilha.</div>
-      <div class="list">${al.map(a => `<div class="row" style="grid-template-columns:1fr">
-        <div><div class="t" style="white-space:normal">${esc(a.Descricao)}</div>
-        ${a.Campo ? `<div class="s" style="white-space:normal"><b>${esc(a.Campo)}:</b> <span style="text-decoration:line-through">${esc(a.Antes || '—')}</span> → <b style="color:var(--brand)">${esc(a.Depois || '—')}</b></div>` : ''}
-        <div class="s">${esc(a.Usuario)} · ${esc(dtBR(a.Data))}${a.Origem && a.Origem !== 'Edição direta' ? ' · ' + esc(a.Origem) : ''}</div></div></div>`).join('') || '<div class="empty">Nenhuma alteração registrada ainda.</div>'}</div></div>`;
+    body = `<h2>O que foi editado ou excluído</h2><div class="box">${al.map(a => `<div class="row" style="grid-template-columns:1fr"><span><b class="t" style="white-space:normal">${esc(a.Descricao)}</b>
+      ${a.Campo ? `<small class="q">${esc(a.Campo)}: <s>${esc(a.Antes || '—')}</s> → <b>${esc(a.Depois || '—')}</b></small>` : ''}
+      <small>${esc(a.Usuario)} · ${esc(dtBR(a.Data))}${a.Origem && a.Origem !== 'Edição direta' ? ' · ' + esc(a.Origem) : ''}</small></span></div>`).join('') || '<div class="row muted">Nenhuma alteração registrada ainda.</div>'}</div><p class="sub">Fica também na aba "Alteracoes" da planilha.</p>`;
   } else {
     const ac = (S.data && S.data.acessos) || [];
-    body = `<div class="section"><div class="list">${ac.map(a => `<div class="row" style="grid-template-columns:auto 1fr auto">${audAvatar(a.auditor, 34)}<div><div class="t">${esc(a.auditor)}</div><div class="s">${esc(dtBR(a.data))}</div></div><div class="v"><span class="status ${a.tipo === 'Login' ? 'st-ok' : /^Bloqueio/.test(a.tipo) ? 'st-no' : 'st-mot'}">${a.tipo === 'Login' ? 'Entrou' : /^Bloqueio/.test(a.tipo) ? 'Bloqueado' : 'Saiu'}</span></div></div>`).join('') || '<div class="empty">Sem registros.</div>'}</div></div>`;
+    body = `<h2>Entradas e saídas</h2><div class="box">${ac.map(a => `<div class="row"><span class="nm">${audAvatar(a.auditor, 40)}<span><b class="t">${esc(a.auditor)}</b><small>${esc(dtBR(a.data))}</small></span></span><span class="tag ${a.tipo === 'Login' ? 'ok' : /^Bloqueio/.test(a.tipo) ? 'bad' : 'na'}">${a.tipo === 'Login' ? 'entrou' : /^Bloqueio/.test(a.tipo) ? 'bloqueado' : 'saiu'}</span></div>`).join('') || '<div class="row muted">Sem registros.</div>'}</div>`;
   }
-  return { html: `${topbar({ title: 'Histórico' })}<main><div class="wrap"><div class="gutter" style="padding-top:14px">${segs}</div>${body}</div></main>${navbar('historico')}` };
+  const barra = t === 'vendas' || t === 'motivos' ? barraMes(mes, 'histMes') + (t === 'vendas' ? btnFiltro('hist', S.ui.histAud || (S.ui.histOrdem || 'registro') !== 'registro') : '') : '';
+  return { html: telaN({ title: 'Histórico', abas: abasN(abas, t, 'data-htab'), barra, corpo: body, nav: 'historico' }) };
+};
+FOLHAS.hist = () => {
+  const mes = S.ui.histMes || today().slice(0, 7), porReg = (S.ui.histOrdem || 'registro') === 'registro';
+  const auds = Array.from(new Set(merged().list.filter(v => String(porReg ? v.hora || v.data : v.data).startsWith(mes)).map(v => audNome(v.auditor)).concat(S.ui.histAud).filter(Boolean))).sort();
+  return `<div><b style="font-size:13.5px">Organizar por</b><div style="margin-top:4px">${segN([['registro', 'Dia do registro'], ['data', 'Dia da venda']], porReg ? 'registro' : 'data', 'data-hordem')}</div></div>` +
+    selN('hAud', 'Auditor', [['', 'Todos os auditores']].concat(auds.map(a => [a, a])), S.ui.histAud || '');
 };
 
-/* ---------- Solicitações de alteração ---------- */
+/* ---------- Pedidos de alteração ---------- */
 function resumoSolic(s) {
   const p = [];
   if (s.NovaData && s.NovaData !== s.DataAtual) p.push('data ' + dBR(s.DataAtual) + ' → ' + dBR(s.NovaData));
@@ -2160,9 +1868,8 @@ const podeSelecionar = s => isMaster() && solicAberta(s) && !s._pending;
 function barraSolic(all) {
   const ab = all.filter(podeSelecionar); if (!ab.length) return '';
   const n = ab.filter(s => S.selSolic.has(s.id_solicitacao)).length;
-  return `<div class="gutter" style="display:grid;gap:8px;margin-bottom:10px">
-    <button class="btn" data-act="solTodas" style="min-height:42px">${n === ab.length ? 'Desmarcar todas' : 'Selecionar todas (' + ab.length + ')'}</button>
-    ${n ? `<div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px"><button class="btn danger" data-act="solLote" data-ok="0">${ICON.x}Recusar selecionadas (${n})</button><button class="btn primary" data-act="solLote" data-ok="1">${ICON.check}Aprovar selecionadas (${n})</button></div>` : ''}</div>`;
+  return `<div class="g2" style="margin-top:10px">${n ? `<button class="btn d" data-act="solLote" data-ok="0">Recusar ${n}</button><button class="btn p" data-act="solLote" data-ok="1">Aprovar ${n}</button>` : ''}
+    <button class="btn" style="grid-column:1/3" data-act="solTodas">${n === ab.length ? 'Desmarcar todos' : 'Selecionar todos'}</button></div>`;
 }
 
 VIEWS.pedir = (p) => {
@@ -2315,210 +2022,309 @@ function aplicarDecisao(r) {
   delete S.resolvendo[r.id];
 }
 
-/* ---------- Painel: página inicial com cartões ---------- */
-const PAINEL_SECOES = { resumo: 'Resumo do shopping', alug: 'Aluguéis e ponto de equilíbrio', proj: 'Projeção', vendas: 'Auditoria', com21: 'Lojista (Com21)', mapa: 'Mapa', equipe: 'Equipe' };
-function miniMapa(m) {
-  const P = window.MAPA_PLANTA; if (!P) return '';
-  const piso = P.L2 ? 'L2' : Object.keys(P)[0]; const F = P[piso]; const L = mapaLinhas();
-  const men = ((S.anal && S.anal.mensal) || {})[m] || {};
-  let s = `<svg viewBox="${F.vb.join(' ')}" class="planta mini" aria-hidden="true">`;
-  (F.corredor || []).forEach(d => { s += `<path d="${d}" class="hm-corr"/>`; });
-  espacosDoPiso(piso).forEach(e => { const r = resolverEspaco(e, L, m); const v = r && r.contrato && men[r.contrato] ? men[r.contrato][0] : null; s += `<path d="${e.d}" class="hm-${r && !r.vazio ? faixa('vendas', v) : 'na'}"/>`; });
-  return s + '</svg>';
-}
-VIEWS.painelHome = () => {
-  if (!S.anal && !S.analBusy && !S.analErr) loadAnal();
-  const A = S.anal; const d = S.data;
-  const head = `${topbar({ title: 'Painel', sub: CFG.nomeShopping || 'Teresópolis Shopping' })}<main><div class="wrap">`;
-  const card = (aba, rot, val, linhas, ok, extra) => `<button class="kpi hub" data-act="pAbre" data-aba="${aba}"><span class="l">${ok === undefined ? '' : sinal(ok)}${rot}</span><span class="v num">${val}</span>${linhas || ''}${extra || ''}<span class="hub-go" aria-hidden="true">${ICON.right}</span></button>`;
-  const ms = mesesResumo();
-  // auditoria (lançamentos dos auditores) e equipe não dependem do Com21
-  const audCard = m => { const o = (d && d.mensal && d.mensal[m]) || {}; let v = 0, n = 0; for (const k in o) { v += o[k][0]; n++; } return card('vendas', 'Auditoria', v ? moneyShort(v) : '—', `<span class="d muted">${n ? n + ' loja' + (n > 1 ? 's' : '') + ' auditada' + (n > 1 ? 's' : '') : 'sem lançamentos'} em ${MES_CURTO(m)}</span>`); };
-  const eqCard = () => { if (!isMaster()) return ''; const g = gamificacao(today().slice(0, 7)); const lid = g.lista[0]; return card('equipe', 'Equipe', lid ? esc(lid.nome.split(' ')[0]) : '—', `<span class="d muted">${lid ? 'lidera o mês · ' : ''}meta de ontem ${g.ontemOk}/${g.rotaTotal}</span>`); };
-  if (!A || !ms.length) {
-    return { html: head + semCom21Html(A ? 'Ainda não há dados de vendas, fluxo ou faturamento. Importe os relatórios.' : 'Carregando…') + `<div class="gutter section"><div class="hub-grid">${d ? audCard(today().slice(0, 7)) + eqCard() : ''}${card('mapa', 'Mapa', 'Mapa de calor', '<span class="d muted">4 pisos</span>')}</div></div></div></main>${navbar('painel')}` };
+/* ============================ Painel ============================ */
+/* ---------- Projeção ----------
+   Mês em andamento (A.est, calculado no servidor): declarado pelo lojista + auditoria nos dias que ele ainda não declarou
+   + média do dia da semana. Mês fechado: o que se esperava dele. O ano soma os meses fechados com as estimativas. */
+const andamento = m => !!(S.anal && S.anal.est && S.anal.est[m]);
+const vendaDecl = (c, m) => (((S.anal.mensal || {})[m] || {})[c] || [0])[0];
+const totalMes = m => { let s = 0; const o = (S.anal.mensal || {})[m] || {}; for (const c in o) s += o[c][0]; return s; };
+/* crescimento no ano até o mês anterior a m, só com os dias que existem nos dois anos (sem c = shopping todo) */
+function ritmoAno(c, m) {
+  const fim = addMonth(m, -1); let a = 0, b = 0;
+  for (let mm = fim.slice(0, 4) + '-01'; mm <= fim; mm = addMonth(mm, 1)) {
+    const o = (S.anal.sss || {})[mm] || {};
+    (c ? [c] : Object.keys(o)).forEach(k => { if (o[k]) { a += o[k][0]; b += o[k][1]; } });
   }
-  let m = S.ui.rMes || (A.ultima ? A.ultima.slice(0, 7) : ms[ms.length - 1]);
-  if (!ms.includes(m)) m = ms[ms.length - 1];
-  const R = resumoMes(m); const ab = R.ab || {};
-  const lyTxt = MES_CURTO(addMonth(m, -12));
-  const T = alugueisMes(m); const comPe = T.linhas.filter(x => x.ating != null); const acima = comPe.filter(x => x.ating >= 100).length;
-  const ano = anoProjecao(); const P = projecao(ano); const tp = P.lojas.reduce((t, l) => t + l.tp, 0), tb = P.lojas.reduce((t, l) => t + l.tb, 0);
-  const cz = (A.cruz || {})[m] || {}; const lim = +A.limite || 5;
-  const div = Object.values(cz).filter(x => x[1] && (Math.abs((x[0] - x[1]) / x[1] * 100) > lim || x[3])).length;
-  const nDecl = Object.keys((A.mensal || {})[m] || {}).length;
-  const okV = R.real == null ? (R.cresc == null ? null : R.cresc >= 0) : ab.vendas ? R.real >= ab.vendas.v : R.real >= 0;
-  const okF = R.fluxoCresc == null ? null : ab.fluxo ? R.fluxoCresc >= ab.fluxo.v : R.fluxoCresc >= 0;
-  const okI = R.inad == null ? null : ab.inad ? R.inad <= ab.inad.v : R.inad <= 5;
-  const okC = R.cto == null ? null : R.cto <= (A.ctoLimite || 12);
-  const filt = filtroAtivo();
-  const html = head + `
-    <div class="gutter section" style="display:grid;gap:12px;padding-top:14px">
-      <div class="month-nav">
-        <button class="cal-nav" data-act="rMes" data-mes="${addMonth(m, -1)}" ${m <= ms[0] ? 'disabled' : ''} aria-label="Mês anterior">${ICON.left}</button>
-        <strong>${esc(mesNome(m))}</strong>
-        <button class="cal-nav" data-act="rMes" data-mes="${addMonth(m, 1)}" ${m >= ms[ms.length - 1] ? 'disabled' : ''} aria-label="Próximo mês">${ICON.right}</button>
-      </div>
-      ${filt ? `<div class="alert warn" style="font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Filtro ativo: ${esc([S.ui.rTipo, S.ui.rSeg, S.ui.rLoja ? nomeContrato(S.ui.rLoja) : ''].filter(Boolean).join(' · '))}</span><button class="linkbtn" data-act="rLimpar">Limpar</button></div>` : ''}
-      <h3 class="h2" style="margin:2px 0 -4px">O shopping no mês</h3>
-      <div class="hub-grid">
-        ${card('resumo', 'Vendas' + (R.parcial ? ` (1 a ${R.ate})` : ''), R.temVendas ? moneyShort(R.vendas) : '—', `${deltaTag(R.cresc, 'vs. ' + lyTxt)}${R.sss != null ? `<span class="d muted">SSS ${pctTxt(R.sss)}</span>` : R.temVendas ? '' : '<span class="d muted">Com21 ainda não importado</span>'}`, okV)}
-        ${card('resumo', 'Visitantes', R.fluxo ? int(R.fluxo) : '—', `${deltaTag(R.fluxoCresc, 'vs. ' + lyTxt)}${R.porVisit ? `<span class="d muted">${money(R.porVisit)} por visitante</span>` : ''}`, okF)}
-        ${card('alug', 'Custo de ocupação', fmtPP(R.cto), `<span class="d muted">${R.cto == null ? 'aparece com o mês de vendas fechado' : 'boleto ÷ vendas'}</span>${comPe.length ? `<span class="d muted">${acima} de ${comPe.length} lojas acima do ponto de equilíbrio</span>` : ''}`, okC)}
-        ${card('resumo', 'Inadimplência', fmtPP(R.inad), `<span class="d muted">${R.temFat ? 'faturado ' + moneyShort(R.fat) : 'sem faturamento importado'}</span>`, okI)}
-      </div>
-      <h3 class="h2" style="margin:6px 0 -4px">Lojas</h3>
-      <div class="hub-grid">
-        ${card('com21', 'Lojista (Com21)', nDecl ? nDecl + ' lojas' : '—', `<span class="d muted">${nDecl ? 'declararam vendas' : 'sem declarações'}</span>${Object.keys(cz).length ? `<span class="d ${div ? 'down' : 'up'}">${div ? div + ' com diferença da auditoria' : 'auditoria confere'}</span>` : ''}`)}
-        ${card('proj', 'Projeção ' + ano, tp ? moneyShort(tp) : '—', `${deltaTag(variacao(tp, tb), 'sobre ' + P.y0)}<span class="d muted">${P.lojas.length} lojas</span>`)}
-        ${card('mapa', 'Mapa de calor', '4 pisos', '<span class="d muted">vendas por loja</span>', undefined, `<span class="hub-mapa">${miniMapa(m)}</span>`)}
-        ${card('alug', 'Aluguel (mín. + %)', R.temFat && R.pago ? moneyShort(R.pago[0] + R.pago[1]) : '—', `<span class="d muted">${R.temFat ? 'boleto total ' + moneyShort(R.fat) + ' · ' : ''}loja a loja</span>`)}
-      </div>
-      <h3 class="h2" style="margin:6px 0 -4px">Equipe de auditoria</h3>
-      <div class="hub-grid">${audCard(today().slice(0, 7))}${eqCard()}</div>
-      ${fontesHtml()}
-      <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:10px" class="no-print"><button class="btn" data-act="resumoAtualizar" ${S.resumoMsg || S.analBusy ? 'disabled' : ''}>${ICON.sync}${S.resumoMsg || (S.analBusy ? 'Atualizando…' : 'Atualizar informações')}</button><button class="btn" data-act="imprimir">${ICON.hist}Salvar em PDF</button></div>
-    </div>
-  </div></main>
-  ${navbar('painel')}`;
-  return { html };
+  return b ? Math.min(2, Math.max(0.5, a / b)) : 1;
+}
+/* venda esperada no mês: o mesmo mês do ano anterior × o ritmo da loja. Sem esse mês (loja nova): a parte dela
+   nas vendas do shopping nos meses que tem × o que se espera do shopping no mês */
+function esperado(c, m) {
+  const ly = addMonth(m, -12), v = vendaDecl(c, ly), desde = (S.anal.contratos[c] || {}).desde || '';
+  if (v > 0 && desde <= ly + '-03') return v * ritmoAno(c, m);
+  let a = 0, b = 0;
+  for (let i = 1; i < 12; i++) { const mm = addMonth(m, -i), x = vendaDecl(c, mm); if (x > 0 && !andamento(mm) && desde <= mm + '-03') { a += x; b += totalMes(mm); } }
+  return b && totalMes(ly) ? a / b * totalMes(ly) * ritmoAno('', m) : null;
+}
+/* {v: vendeu, p: projeção, e: detalhe da estimativa} ou null quando não há como projetar */
+function projLoja(c, m) {
+  const v = vendaDecl(c, m);
+  if (andamento(m)) { const e = S.anal.est[m][c]; return e ? { v, p: e[0], e } : v ? { v, p: v } : null; }
+  const p = v > 0 ? esperado(c, m) : null;
+  return p ? { v, p } : null;
+}
+let projCache = { at: 0, o: {} };
+function anoLoja(c, y) {
+  if (projCache.at !== S.analAt) projCache = { at: S.analAt, o: {} };
+  const k = c + '|' + y; if (projCache.o[k] != null) return projCache.o[k];
+  const hoje = today().slice(0, 7), e0 = ((S.anal.est || {})[hoje] || {})[c];
+  const ativa = andamento(hoje) ? !!(e0 && e0[3] > 0) : vendaDecl(c, hoje) > 0;
+  let s = 0;
+  for (let i = 1; i <= 12; i++) {
+    const m = y + '-' + pad(i);
+    if (m > hoje) s += ativa ? esperado(c, m) || 0 : 0;
+    else s += andamento(m) ? ((S.anal.est[m][c] || [0])[0]) : vendaDecl(c, m);
+  }
+  return (projCache.o[k] = s);
+}
+function anoShopping(y) {
+  const cs = Object.keys(S.anal.contratos).filter(passaFiltro), soma = a => cs.reduce((t, c) => t + anoLoja(c, a), 0);
+  const v = soma(y), temAnt = mesesCom21()[0] <= (y - 1) + '-01';
+  return { v, cresc: temAnt ? variacao(v, soma(y - 1)) : null, fechou: y + '-12' < today().slice(0, 7) && !andamento(y + '-12') };
+}
+
+/* ---------- Peças do Painel ---------- */
+const smDelta = (p, txt = '') => p == null || !isFinite(p) ? '' : `<small class="${p >= 0 ? 'up' : 'down'}">${p >= 0 ? '▲' : '▼'} ${fmtPP(Math.abs(p))} ${txt}</small>`;
+const SEM_DECL = '<span class="tag na">sem venda declarada</span>';
+const MES_C = m => MESES[+m.slice(5) - 1].slice(0, 3).toLowerCase();
+const mesMin = m => mesNome(m).toLowerCase();
+/* barras: [{v, t: texto do toque}]; rot(x, i) = rótulo do eixo */
+function barrasN(arr, rot, at = arr.length - 1, act = 'barraN') {
+  const mx = Math.max(1e-9, ...arr.map(x => x.v));
+  return `<div class="box graf"><div class="tip num">${esc(arr[at].t)}</div><div class="bars">${arr.map((x, i) => `<button class="${i === at ? 'on' : ''}" data-act="${act}" data-t="${esc(x.t)}" data-v="${x.k || ''}" aria-label="${esc(x.t)}"><i style="height:${(Math.max(0, x.v) / mx * 100).toFixed(1)}%"></i></button>`).join('')}</div><div class="eixo num">${arr.map((x, i) => `<span>${rot(x, i)}</span>`).join('')}</div></div>`;
+}
+/* 12 meses até m; soma(mês) = vendas */
+function dozeMeses(m, soma) {
+  const arr = []; for (let i = 11; i >= 0; i--) arr.push(addMonth(m, -i));
+  return barrasN(arr.map(mm => {
+    const v = soma(mm), ly = soma(addMonth(mm, -12)), p = ly && !andamento(mm) ? variacao(v, ly) : null;
+    return { v, l: MES_C(mm), t: `${MES_CURTO(mm)}: ${moneyShort(v)}${andamento(mm) ? ' até agora' : p != null ? ` (${pctTxt(p)} sobre ${MES_CURTO(addMonth(mm, -12))})` : ''}` };
+  }), x => x.l);
+}
+/* venda e projeção lado a lado. f = formato do dinheiro */
+function quadroProj(m, v, p, f, extra = '') {
+  const x = v / p * 100, em = andamento(m), nm = esc(MESES[+m.slice(5) - 1].toLowerCase());
+  return `<div class="nums num" style="margin-top:12px"><div><span>Projeção de ${nm}</span><b>${f(p)}</b><small class="muted">${em ? 'para o mês inteiro' : 'o que se esperava'}</small></div>
+    <div><span>${em ? 'Já vendeu' : 'Vendeu'}</span><b>${fmtPP(x)}</b><small class="${em ? 'muted' : x >= 100 ? 'up' : 'down'}">${em ? 'da projeção, faltam ' + f(Math.max(0, p - v)) : x >= 100 ? f(v - p) + ' acima da projeção' : f(p - v) + ' abaixo da projeção'}</small></div>${extra}</div>`;
+}
+/* linha de uma loja (contrato) que abre o Resumo dela */
+function linhaC(c, m, sub, dir, foto) {
+  const l = lojaDoContrato(c), nome = `<b class="t">${esc(nomeContrato(c))}</b><small>${sub}</small>`;
+  const esq = foto ? `<span class="nm">${l ? avatar(l, 40) : '<span></span>'}<span style="min-width:0">${nome}</span></span>` : `<span>${nome}</span>`;
+  return l ? `<button class="row num" data-loja="${esc(l.IdLoja)}" data-lojames="${m}" data-laba="num">${esq}<span class="v">${dir}</span></button>` : `<div class="row num">${esq}<span class="v">${dir}</span></div>`;
+}
+const subLoja = c => { const l = lojaDoContrato(c); return l ? `LUC ${esc(l.Luc)} · ${esc(l.Piso || '—')}` : `Contrato ${esc(c)}`; };
+/* números de cada loja no mês, já com o filtro */
+let painelCache = { k: '', v: null };
+function lojasPainel(m) {
+  const k = [m, S.ui.rTipo, S.ui.rSeg, S.analAt, S.ver].join('|');
+  if (painelCache.k === k) return painelCache.v;
+  const A = S.anal, D = com21Mes(m), E = (A.est || {})[m] || {}, F = (A.fat || {})[m] || {}, Z = (A.cruz || {})[m] || {}, lim = +A.limite || 5;
+  const cs = new Set(Object.keys(D.cur).filter(c => D.cur[c] > 0).concat(Object.keys(E), Object.keys(F).filter(c => F[c][0] > 0)));
+  const v = Array.from(cs).filter(passaFiltro).map(c => {
+    const x = { c, v: D.cur[c] || 0, ly: D.ly[c] || 0, seg: attrContrato(c).seg, al: aluguelDe(c, m), z: null };
+    x.cr = x.v > 0 && x.ly > 0 ? variacao(x.v, x.ly) : null;
+    x.sem = !(x.v > 0) && !!E[c];
+    const z = Z[c]; if (z && z[1]) { const p = (z[0] - z[1]) / z[1] * 100; x.z = { a: z[0], l: z[1], n: z[2], nd: z[3], p, ruim: Math.abs(p) > lim || z[3] > 0 }; }
+    return x;
+  });
+  painelCache = { k, v };
+  return v;
+}
+const tagDif = z => `<span class="tag ${z.ruim ? 'bad' : 'ok'}">${!z.ruim ? 'confere' : Math.abs(z.p) > (+S.anal.limite || 5) ? 'diferença ' + pctTxt(z.p) : plural(z.nd, 'dia', 'dias') + ' com diferença'}</span>`;
+const QUAIS = {
+  todas: ['Todas', () => true], sem: ['Sem venda no mês', x => x.sem], dif: ['Com diferença', x => x.z && x.z.ruim],
+  custo: ['Custo alto', x => x.al && x.al.cto > (S.anal.ctoLimite || 12)], pe: ['Abaixo do ponto', x => x.al && x.al.ating != null && x.al.ating < 100], queda: ['Em queda', x => x.cr != null && x.cr < 0]
 };
 
-/* ---------- Painel ---------- */
-VIEWS.painel = (p) => {
-  const d = S.data;
+/* ---------- Painel: casca com as quatro abas ---------- */
+function mesPainel() {
+  const A = S.anal, hoje = today().slice(0, 7);
+  return S.ui.rMes || (A && A.ultima ? A.ultima.slice(0, 7) : hoje);
+}
+VIEWS.painel = () => {
   if (!veAnalises()) return VIEWS.rota();
-  if (!d) return { html: topbar({ title: 'Painel' }) + '<main><div class="loading">Carregando…</div></main>' + navbar('painel') };
-  // abre na página de cartões; cada cartão abre a seção, com botão de voltar
-  S.ui.painelAba = (p && p.aba) || 'home';
-  if (S.ui.painelAba === 'home' || (S.ui.painelAba === 'equipe' && !isMaster())) return VIEWS.painelHome();
-  if (S.ui.painelAba === 'equipe') return VIEWS.equipe();
-  if (S.ui.painelAba === 'com21') return VIEWS.analises();
-  if (S.ui.painelAba === 'mapa') return VIEWS.mapa();
-  if (S.ui.painelAba === 'proj') return VIEWS.projecao();
-  if (S.ui.painelAba === 'alug') return VIEWS.alugueis();
-  if (S.ui.painelAba === 'resumo') return VIEWS.resumo();
-  const meses = Object.keys(d.mensal).sort();
-  const mes = S.ui.painelMes || today().slice(0, 7);
-  const sum = m => { const o = d.mensal[m] || {}; let v = 0, t = 0, n = 0, lj = 0; for (const k in o) { v += o[k][0]; t += o[k][1]; n += o[k][2]; lj++; } return { v, t, n, lj }; };
-  const isAtualM = mes === today().slice(0, 7);
-  // mês em andamento: compara com os mesmos dias do mês de referência
-  const periodo = (m, ate) => { let v = 0, t = 0; for (let i = 1; i <= Math.min(ate, daysIn(m)); i++) { const x = d.diario[m + '-' + pad(i)]; if (x) { v += x[0]; t += x[1]; } } return { v, t }; };
-  const a = sum(mes);
-  const corteDia = isAtualM ? Math.max(1, ...Object.keys(d.diario).filter(k => k.startsWith(mes)).map(k => +k.slice(8, 10))) : 31;
-  const pm = isAtualM ? periodo(addMonth(mes, -1), corteDia) : sum(addMonth(mes, -1));
-  const ly = isAtualM ? periodo(addMonth(mes, -12), corteDia) : sum(addMonth(mes, -12));
-  const lblPm = isAtualM ? 'vs. 1–' + corteDia + ' de ' + MESES[+addMonth(mes, -1).slice(5) - 1] : 'vs. mês anterior';
-  const delta = (x, y) => y ? (x / y - 1) * 100 : null;
-  const dl = (x, y, lab) => { const p = delta(x, y); return p == null ? '' : `<span class="d ${p >= 0 ? 'up' : 'down'}">${p >= 0 ? '▲' : '▼'} ${Math.abs(p).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% ${lab}</span>`; };
-  const ativas = lojasAll().filter(l => l['Situação'] !== 'Inativo').length;
-  const isAtual = mes === today().slice(0, 7);
-  const diasCorridos = daysIn(mes);   // todos os dias do mês
-  // esperado = lojas fixas × dias do mês + eventuais só nos dias do período
-  let esperadas = 0, lancadasEsp = 0;
-  lojasAtivas().forEach(l => { const e = diasEsperadosNoMes(l, mes); esperadas += e; lancadasEsp += Math.min(e, ((d.mensal[mes] || {})[l.IdLoja] || [0, 0, 0])[2]); });
-  const cobertura = esperadas ? Math.min(100, lancadasEsp / esperadas * 100) : 0;
-  const nFixas = lojasAtivas().filter(l => !ehEventual(l)).length;
-  // vendas por dia
-  const nd = daysIn(mes);
-  const dias = []; for (let i = 1; i <= nd; i++) { const k = mes + '-' + pad(i); dias.push({ k, v: (d.diario[k] || [0])[0], n: (d.diario[k] || [0, 0, 0])[2] }); }
-  // por categoria
-  const cat = {};
-  const o = d.mensal[mes] || {};
-  for (const id in o) { const l = lojaById(id); const c = (l && l.Categoria) || 'Sem categoria'; cat[c] = (cat[c] || 0) + o[id][0]; }
-  const cats = Object.entries(cat).sort((x, y) => y[1] - x[1]);
-  const maxCat = cats.length ? cats[0][1] : 1;
-  // ranking
-  const by = S.ui.rankBy;
-  const rank = Object.keys(o).map(id => {
-    const l = lojaById(id) || { NomeFantasia: id, ABL: 0 };
-    const abl = parseFloat(String(l.ABL).replace(',', '.')) || 0;
-    const [v, t] = o[id];
-    return { id, nome: l.NomeFantasia, v, t, m2: abl ? v / abl : 0, tm: t ? v / t : 0 };
-  }).filter(r => by === 'vendas' ? r.v > 0 : by === 'm2' ? r.m2 > 0 : r.tm > 0)
-    .sort((x, y) => (by === 'vendas' ? y.v - x.v : by === 'm2' ? y.m2 - x.m2 : y.tm - x.tm));
-  const rk = S.ui.rankAll ? rank : rank.slice(0, 10);
-  const val = r => by === 'vendas' ? r.v : by === 'm2' ? r.m2 : r.tm;
-  const maxR = rank.length ? val(rank[0]) : 1;
-  // 12 meses
-  const ult = []; for (let i = 11; i >= 0; i--) { const m = addMonth(mes, -i); ult.push({ m, v: sum(m).v }); }
-
-  const html = `
-  ${topbar({ title: 'Painel', sub: 'Vendas coletadas pela auditoria' })}
-  <main><div class="wrap">
-    <div class="gutter" style="padding-top:14px">${painelAbas()}</div>
-    <div class="gutter section" style="display:grid;gap:12px">
-      <div class="month-nav">
-        <button class="cal-nav" data-act="painelMes" data-mes="${addMonth(mes, -1)}" ${meses.length && mes <= meses[0] ? 'disabled' : ''} aria-label="Mês anterior">${ICON.left}</button>
-        <strong>${esc(mesNome(mes))}</strong>
-        <button class="cal-nav" data-act="painelMes" data-mes="${addMonth(mes, 1)}" ${mes >= today().slice(0, 7) ? 'disabled' : ''} aria-label="Próximo mês">${ICON.right}</button>
-      </div>
-      <div class="kpis">
-        <div class="kpi wide"><span class="l">Vendas totais</span><span class="v num">${money(a.v)}</span>${dl(a.v, pm.v, lblPm)}${ly.v ? dl(a.v, ly.v, (isAtualM ? 'vs. mesmo período de ' : 'vs. ') + mesNome(addMonth(mes, -12))) : ''}</div>
-        <div class="kpi"><span class="l">Tickets</span><span class="v num">${int(a.t)}</span>${dl(a.t, pm.t, 'mês ant.')}</div>
-        <div class="kpi"><span class="l">Ticket médio</span><span class="v num">${a.t ? money(a.v / a.t) : '—'}</span>${a.t && pm.t ? dl(a.v / a.t, pm.v / pm.t, 'mês ant.') : ''}</div>
-        <div class="kpi"><span class="l">Lojas com venda</span><span class="v num">${a.lj}</span><span class="d muted">${ativas} lojas ativas</span></div>
-        <div class="kpi"><span class="l">Vendas diárias lançadas</span><span class="v num">${cobertura.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}%</span><span class="d muted">${int(lancadasEsp)} de ${int(esperadas)} esperadas (${nFixas} lojas fixas × ${diasCorridos} dias${esperadas > nFixas * diasCorridos ? ' + eventuais no período' : ''})</span></div>
-      </div>
-      ${isMaster() ? `<button class="btn" data-act="relatorio" data-mes="${mes}">${ICON.chart}Baixar relatório de ${esc(MESES[+mes.slice(5) - 1])} (Excel)</button>` : ''}
-      ${isAtual ? '<div class="muted" style="font-size:12.5px">Dados da última sincronização' + (S.lastSync ? ' (' + new Date(S.lastSync).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ')' : '') + '. Lançamentos ainda na fila entram após o envio.</div>' : ''}
-    </div>
-    ${isMaster() ? painelAuditores(mes) : ''}
-    <div class="gutter section">
-      <h3 class="h2">Vendas por dia</h3>
-      <div class="card chart"><div class="tip num" id="tipDia">Toque em uma barra para ver o dia.</div>${barChart(dias.map(x => ({ label: x.k.slice(8), value: x.v, key: x.k, extra: x.n })), 'dia')}</div>
-    </div>
-    <div class="gutter section">
-      <h3 class="h2">Últimos 12 meses</h3>
-      <div class="card chart"><div class="tip num" id="tipMes">Toque em um mês para abrir.</div>${barChart(ult.map(x => ({ label: MESES[+x.m.slice(5) - 1].slice(0, 3), value: x.v, key: x.m, hl: x.m === mes })), 'mes')}</div>
-    </div>
-    <div class="section">
-      <h3 class="h2 gutter">Por categoria</h3>
-      <div class="list">${cats.map(([c, v]) => `<div class="hbar"><span class="n">${esc(c)}</span><span class="val num">${moneyShort(v)} <span class="muted" style="font-weight:600">${a.v ? Math.round(v / a.v * 100) : 0}%</span></span><span class="bar"><i style="width:${(v / maxCat * 100).toFixed(1)}%"></i></span></div>`).join('') || '<div class="empty">Sem vendas neste mês.</div>'}</div>
-    </div>
-    <div class="section">
-      <div class="gutter" style="display:grid;gap:10px;margin-bottom:10px">
-        <h3 class="h2" style="margin:0">Ranking de lojas</h3>
-        <div class="seg">${[['vendas', 'Vendas'], ['m2', 'R$ por m²'], ['tm', 'Ticket médio']].map(([k, l]) => `<button data-rank="${k}" aria-pressed="${by === k}">${l}</button>`).join('')}</div>
-      </div>
-      <div class="list">${rk.map((r, i) => `<button class="hbar" data-loja="${esc(r.id)}" data-lojames="${mes}"><span class="n"><span class="rank num">${i + 1}</span>${esc(r.nome)}</span><span class="val num">${by === 'vendas' ? moneyShort(r.v) : money(val(r))}</span><span class="bar"><i style="width:${(val(r) / maxR * 100).toFixed(1)}%"></i></span></button>`).join('') || '<div class="empty">Sem dados.</div>'}
-      ${rank.length > 10 ? `<button class="more" data-act="rankAll">${S.ui.rankAll ? 'Mostrar só as 10 primeiras' : 'Ver todas as ' + rank.length + ' lojas'}</button>` : ''}</div>
-    </div>
-  </div></main>
-  ${navbar('painel')}`;
+  if (!S.data) return { html: topbar({ title: 'Painel' }) + '<main><div class="loading">Carregando…</div></main>' + navbar('painel') };
+  if (!S.anal && !S.analBusy && !S.analErr) loadAnal();
+  const T = [['shop', 'Shopping'], ['lojas', 'Lojas'], ['mapa', 'Mapa']].concat(isMaster() ? [['equipe', 'Equipe']] : []);
+  const aba = T.some(t => t[0] === S.ui.painelAba) ? S.ui.painelAba : 'shop';
+  const ms = mesesResumo(), hoje = today().slice(0, 7), m = mesPainel(), A = S.anal;
+  const parcial = aba === 'equipe' ? (m === hoje ? 'mês em andamento' : 'mês fechado') : A && A.comp && A.comp.mes === m && A.comp.ate < daysIn(m) ? `até o dia ${A.comp.ate}` : m === hoje || andamento(m) ? 'mês em andamento' : 'mês fechado';
+  const filt = filtroAtivo();
+  const semDados = !A || !ms.length;
+  const corpo = `${filt && aba !== 'equipe' ? `<div class="filtro"><span>Só ${esc([S.ui.rTipo, S.ui.rSeg].filter(Boolean).join(' · '))}</span><button class="link" data-act="rLimpar">Limpar</button></div>` : ''}
+    ${semDados && (aba === 'shop' || aba === 'lojas') ? semCom21Html(A ? 'Ainda não há dados de vendas, fluxo ou faturamento. Importe os relatórios.' : 'Carregando…') : { shop: painelShopping, lojas: painelLojas, mapa: painelMapa, equipe: painelEquipe }[aba](m)}`;
   return {
-    html,
-    mount() {
-      $$('[data-bar]').forEach(b => b.addEventListener('click', () => {
-        const kind = b.dataset.bar, key = b.dataset.key, v = +b.dataset.value;
-        $$('[data-bar="' + kind + '"]').forEach(x => x.setAttribute('opacity', x === b ? '1' : '.55'));
-        if (kind === 'dia') $('#tipDia').textContent = `${diaLongo(key)}: ${money(v)} · ${b.dataset.extra} lojas`;
-        else { S.ui.painelMes = key; refresh(); }
-      }));
-    }
+    html: telaN({ title: 'Painel', sub: CFG.nomeShopping || '', abas: abasN(T, aba, 'data-pab'), barra: barraMes(m, 'rMes', parcial, hoje, ms[0] || '') + (aba === 'equipe' ? '' : btnFiltro('painel', filt)), corpo, nav: 'painel' }),
+    mount() { if (aba === 'mapa') ligaMapa(m); }
   };
 };
+FOLHAS.painel = () => {
+  const tipos = new Set(), segs = new Set();
+  if (S.anal) Object.keys(S.anal.contratos).forEach(c => { const a = attrContrato(c); tipos.add(a.tipo); segs.add(a.seg); });
+  const ops = s => [['', 'Todos']].concat(Array.from(s).sort((a, b) => a.localeCompare(b, 'pt-BR')).map(x => [x, x]));
+  const lojas = S.ui.painelAba === 'lojas', EN = lojas && S.ui.pModo === 'aluguel' ? encargosDoMes(mesPainel()) : [], es = encSel();
+  return `<span class="muted">Vale para Shopping, Lojas e Mapa.</span>${selN('rTipo', 'Tipo de loja', ops(tipos), S.ui.rTipo || '')}${selN('rSeg', 'Segmento', ops(segs), S.ui.rSeg || '')}
+    ${lojas ? selN('pOrdem', 'Ordem da lista', [['', 'Da maior para a menor'], ['nome', 'Nome'], ['cresc', 'Maior crescimento'], ['m2', 'Maior venda por m²'], ['cto', 'Maior custo de ocupação'], ['pe', 'Mais longe do ponto de equilíbrio']], S.ui.pOrdem || '') : ''}
+    ${EN.length ? `<div><b style="font-size:14px">Só lojas que pagam estes encargos</b><div class="chips" style="flex-wrap:wrap">${EN.map(e => `<button class="chip" aria-pressed="${es.includes(e.nome)}" data-act="encTog" data-n="${esc(e.nome)}">${esc(e.nome)}</button>`).join('')}</div></div>` : ''}
+    ${filtroAtivo() || es.length || S.ui.pOrdem ? '<button class="btn" data-act="rLimpar">Limpar tudo</button>' : ''}`;
+};
 
-function painelAuditores(mes) {
-  const pa = (S.data.porAuditor || {})[mes] || {};
-  const sols = solicAll().filter(s => String(s.DataPedido || '').startsWith(mes));
-  const nomes = new Set(Object.keys(pa).concat(sols.map(s => s.Solicitante).filter(Boolean)));
-  ((S.data && S.data.auditores) || []).forEach(a => nomes.add(a.nome));
-  const rows = Array.from(nomes).map(n => {
-    const ss = sols.filter(s => s.Solicitante === n);
-    return { n, reg: pa[n] || 0, corr: ss.length, aprov: ss.filter(s => s.Status === 'Aprovada').length, pend: ss.filter(s => s.Status === 'Pendente').length };
-  }).filter(r => r.reg || r.corr || audInfo(r.n)).sort((a, b) => b.reg - a.reg || a.n.localeCompare(b.n, 'pt-BR'));
-  const max = Math.max(1, ...rows.map(r => r.reg));
-  return `<div class="section">
-    <h3 class="h2 gutter">Auditores no mês <span style="text-transform:none;letter-spacing:0;font-weight:600">só o master vê</span></h3>
-    <div class="list">${rows.map(r => `<div class="hbar" style="grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px">
-      ${audAvatar(r.n, 36)}
-      <span style="min-width:0"><span class="n" style="display:block">${esc(r.n)}</span>
-      <span class="muted" style="font-size:12.5px">${r.corr ? `${r.corr} correç${r.corr > 1 ? 'ões' : 'ão'} pedida${r.corr > 1 ? 's' : ''}${r.aprov ? ` · ${r.aprov} aprovada${r.aprov > 1 ? 's' : ''}` : ''}${r.pend ? ` · ${r.pend} pendente${r.pend > 1 ? 's' : ''}` : ''}${r.reg ? ` · ${(r.corr / r.reg * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% dos lançamentos` : ''}` : 'Nenhuma correção pedida'}</span></span>
-      <span class="val num">${int(r.reg)}<span class="muted" style="font-weight:600;font-size:12px"> lanç.</span></span>
-      <span class="bar" style="grid-column:2 / -1"><i style="width:${(r.reg / max * 100).toFixed(1)}%"></i></span></div>`).join('') || '<div class="empty">Sem lançamentos neste mês.</div>'}</div>
-    <div class="gutter muted" style="font-size:12px;margin-top:6px">Lançamentos contados pela data em que foram registrados no app.</div>
-  </div>`;
+/* ---------- Painel > Shopping ---------- */
+function painelShopping(m) {
+  const A = S.anal, L = lojasPainel(m), R = resumoMes(m), ab = R.ab, filt = filtroAtivo(), em = andamento(m), y = +m.slice(0, 4);
+  if (filt && !L.length) return '<p class="muted">Nenhuma loja com esse filtro neste mês.</p>';
+  const nota = filt ? '<small class="muted">shopping todo: não dá para filtrar</small>' : '';
+  const V = R.vendas, nSem = L.filter(x => x.sem).length, cf = L.filter(x => x.z), nd = cf.filter(x => x.z.ruim).length, nCusto = L.filter(QUAIS.custo[1]).length;
+  // projeção: soma das lojas; quem não tem como projetar (abriu agora) entra com o que vendeu
+  const proj = L.reduce((t, x) => { const p = projLoja(x.c, m); return t + (p ? p.p : x.v); }, 0), ano = anoShopping(y);
+  const quadroAno = `<div><span>${y} ${ano.fechou ? 'fechou' : 'deve fechar'} em</span><b>${moneyShort(ano.v)}</b>${smDelta(ano.cresc, 'sobre ' + (y - 1))}</div>`;
+  // vendas no tempo
+  const dias = Object.keys(A.diario || {}).filter(d => d.startsWith(m)).sort();
+  const graf = S.ui.pGraf === 'dia' && dias.length ? 'dia' : 'mes';
+  // segmentos
+  const segs = {}; L.forEach(x => { if (x.v > 0 || x.sem) { const s = segs[x.seg] || (segs[x.seg] = { v: 0, ls: [] }); s.v += x.v; s.ls.push(x); } });
+  const sg = Object.entries(segs).sort((a, b) => b[1].v - a[1].v), mxS = Math.max(1, ...sg.map(s => s[1].v));
+  // curva ABC
+  const ord = L.filter(x => x.v > 0).sort((a, b) => b.v - a.v), abc = { A: [], B: [], C: [] }; let ac = 0;
+  ord.forEach(x => { ac += x.v; (ac <= V * 0.8 || !abc.A.length ? abc.A : ac <= V * 0.95 ? abc.B : abc.C).push(x); });
+  const parte = (v, t) => t ? fmtPP(v / t * 100) : '—';
+  // média por dia da semana
+  const dw = [0, 1, 2, 3, 4, 5, 6].map(() => [0, 0]); dias.forEach(d => { const w = new Date(d + 'T12:00:00').getDay(); dw[w][0] += A.diario[d]; dw[w][1]++; });
+  const mxD = Math.max(1, ...dw.map(x => x[1] ? x[0] / x[1] : 0));
+  const real = v => v == null ? '<small class="muted">sem IPCA</small>' : `<small class="${v >= 0 ? 'up' : 'down'}">${pctTxt(v)} ${v >= 0 ? 'acima' : 'abaixo'} da inflação</small>`;
+  const cmp = (t, nos, eles, f, inv) => { const ok = nos != null && eles ? (inv ? nos <= eles.v : nos >= eles.v) : null; return `<div class="row num"><span><b class="t">${t}</b><small>Abrasce ${eles ? f(eles.v) + ' em ' + MES_CURTO(eles.mes) : 'não informada'}</small></span><span class="v">${nos == null ? '—' : f(nos)}${ok == null ? '' : ` <span class="tag ${ok ? 'ok' : 'bad'}">${ok ? 'melhor' : 'pior'}</span>`}</span></div>`; };
+  const funil = [R.fluxo != null && !filt ? ['Visitantes', int(R.fluxo), ''] : 0, R.temVendas ? ['Vendas das lojas', moneyShort(V), R.porVisit ? money(R.porVisit) + ' por visitante' : R.m2 ? money(R.m2) + ' por m²' : ''] : 0, R.temFat ? ['Faturado pelo shopping', moneyShort(R.fat), !em && !filt && V ? parte(R.fat, V) + ' das vendas' : ''] : 0, R.temFat ? ['Recebido até hoje', moneyShort(R.receb), R.fat ? parte(R.receb, R.fat) + ' do faturado' : ''] : 0].filter(Boolean);
+  const semLoja = isMaster() && !filt ? ord.filter(x => !lojaDoContrato(x.c)) : [];
+  return `<div class="big"><span class="muted">Vendas declaradas pelos lojistas</span><b class="num">${R.temVendas ? moneyShort(V) : '—'}</b><p>${R.temVendas ? smDelta(R.cresc, `sobre ${mesMin(addMonth(m, -12))}${R.parcial ? ', mesmos dias' : ''}`) : '<small class="muted">Nenhuma venda declarada neste mês ainda.</small>'}</p>
+      ${em && nSem ? `<p class="sub">Cada loja é comparada até o último dia que declarou. <button class="link" style="padding:0" data-act="pVer" data-q="sem" data-modo="vendas">${plural(nSem, 'loja', 'lojas')} sem venda no mês</button></p>` : ''}</div>
+    ${proj > 0 ? quadroProj(m, V, proj, moneyShort, quadroAno) : ''}
+    ${cf.length ? `<button class="conf" data-act="pVer" data-q="dif" data-modo="dif"><span><b>Auditoria confere em ${cf.length - nd} de ${cf.length} lojas</b><br><span class="muted">Nos dias em que auditor e lojista lançaram</span></span>${nd ? `<span class="tag bad">${nd} com diferença</span>` : '<span class="tag ok">tudo certo</span>'}</button>` : ''}
+    <h2>Vendas no tempo</h2>${dias.length ? `<div style="margin-bottom:8px">${segN([['dia', 'Por dia'], ['mes', '12 meses']], graf, 'data-pgraf')}</div>` : ''}
+    ${graf === 'dia' ? barrasN(Array.from({ length: +dias[dias.length - 1].slice(8) }, (_, i) => { const d = m + '-' + pad(i + 1), v = A.diario[d] || 0; return { v, t: `${diaLongo(d)}: ${moneyShort(v)}` }; }), (x, i) => i % 5 === 4 || !i ? i + 1 : '') + nota : dozeMeses(m, mm => somaFiltro(totaisMes(A.mensal[mm])))}
+    <h2>O mês em números</h2><div class="nums num">
+      <div><span>Visitantes</span><b>${R.fluxo == null ? '—' : int(R.fluxo)}</b>${smDelta(R.fluxoCresc, 'sobre ' + MES_CURTO(addMonth(m, -12)))}${R.fluxoParcial ? `<small class="muted">do dia 1 ao ${R.ateF}</small>` : ''}${R.fluxoSemana != null ? `<small class="muted">${pctTxt(R.fluxoSemana)} nos mesmos dias da semana</small>` : ''}${nota}</div>
+      <button data-act="pVer" data-q="${em ? 'todas' : 'custo'}" data-modo="aluguel"><span>Custo de ocupação</span><b>${em ? '—' : fmtPP(R.cto)}</b><small class="muted">${em ? 'aparece com o mês fechado' : `${plural(nCusto, 'loja', 'lojas')} acima de ${fmtPP(A.ctoLimite || 12)}`}</small></button>
+      <button data-act="pVer" data-q="todas" data-modo="aluguel"><span>Aluguel e encargos</span><b>${R.temFat ? moneyShort(R.fat) : '—'}</b>${R.temFat ? smDelta(R.fatCresc, 'sobre ' + MES_CURTO(addMonth(m, -12))) : ''}<small class="muted">${R.temFat ? 'faturado no mês' : 'ainda não importado'}</small></button>
+      <button data-act="irInad"><span>Inadimplência</span><b>${fmtPP(R.inad)}</b><small class="muted">do que venceu no mês</small></button>
+      <div><span>Ocupação</span><b>${R.ocup == null ? '—' : fmtPP(R.ocup)}</b><small class="muted">${filt ? 'shopping todo: não dá para filtrar' : R.ocup == null ? 'falta a área total em Limites' : 'da área total'}</small></div></div>
+    ${sg.length ? `<h2>Vendas por segmento<span>toque para ver as lojas</span></h2><div class="box">${sg.map(([n, s]) => acN('seg' + n, `${esc(n)}<small>${plural(s.ls.length, 'loja', 'lojas')}</small>`, `${moneyShort(s.v)} <span class="muted">${V ? Math.round(s.v / V * 100) : 0}%</span>`,
+      () => s.ls.sort((a, b) => b.v - a.v).map(x => linhaC(x.c, m, x.sem ? subLoja(x.c) : parte(x.v, s.v) + ' do segmento', x.sem ? SEM_DECL : moneyShort(x.v) + smDelta(x.cr))).join(''), `<i style="width:${s.v / mxS * 100}%"></i>`)).join('')}</div>` : ''}
+    ${blocoInad(m)}
+    ${acMais(`<h2>Crescimento das mesmas lojas</h2><div class="nums num"><div><span>Vendas, mesmas lojas (SSS)</span><b>${pctTxt(R.sss)}</b>${R.sss == null ? '' : real(R.sssReal)}<small class="muted">${plural(R.sssN, 'loja', 'lojas')}</small></div><div><span>Aluguel, mesmas lojas (SSR)</span><b>${pctTxt(R.ssr)}</b>${R.ssr == null ? '' : real(R.ssrReal)}<small class="muted">${plural(R.ssrN, 'loja', 'lojas')}</small></div><div><span>Aluguel, mesma área (SAR)</span><b>${pctTxt(R.sar)}</b>${R.sar == null ? '' : real(R.sarReal)}<small class="muted">${plural(R.sarN, 'espaço', 'espaços')}</small></div></div>
+      <p class="sub">O SSS compara as mesmas lojas nos mesmos dias dos dois anos. Loja nova entra quando completa um ano, e só a partir do dia em que abriu. ${R.aluguelParcial && R.temFat ? 'O SSR e o SAR deste mês usam só o aluguel mínimo, porque o percentual ainda não foi faturado. ' : ''}${R.ipca ? `Inflação (IPCA) em 12 meses até ${MES_CURTO(R.ipca.mes)}: ${fmtPP(R.ipca.v)}.` : ''}</p>
+      <h2>Shopping e mercado (Abrasce)</h2><div class="box">${cmp('Vendas, acima da inflação', R.real, ab.vendas, pctTxt)}${filt ? '' : cmp('Visitantes', R.fluxoCresc, ab.fluxo, pctTxt) + cmp('Ocupação', R.ocup, ab.ocup, fmtPP)}${cmp('Inadimplência', R.inad, ab.inad, fmtPP, true)}</div>
+      ${funil.length ? `<h2>Do visitante ao caixa</h2><div class="box num">${funil.map(x => `<div class="row"><span><b class="t">${x[0]}</b>${x[2] ? `<small>${x[2]}</small>` : ''}</span><span class="v">${x[1]}</span></div>`).join('')}</div>` : ''}
+      ${ord.length ? `<h2>Curva ABC<span>toque para ver as lojas</span></h2><div class="box">${[['A', 'as que mais vendem, até 80% das vendas'], ['B', 'de 80% a 95% das vendas'], ['C', 'os últimos 5% das vendas']].filter(([k]) => abc[k].length).map(([k, t]) => { const v = abc[k].reduce((s, x) => s + x.v, 0); return acN('abc' + k, `Curva ${k}: ${plural(abc[k].length, 'loja', 'lojas')}<small>${t}</small>`, `${moneyShort(v)} <span class="muted">${Math.round(v / V * 100)}%</span>`, () => abc[k].map(x => linhaC(x.c, m, `${ord.indexOf(x) + 1}º · ${esc(x.seg)}`, `${moneyShort(x.v)}<small class="muted">${parte(x.v, V)}</small>`)).join('')); }).join('')}</div>` : ''}
+      ${dias.length ? `<h2>Média por dia da semana</h2><div class="box num">${[1, 2, 3, 4, 5, 6, 0].filter(w => dw[w][1]).map(w => `<div class="hb"><div><span>${DOW[w].replace(/^./, c => c.toUpperCase())}</span><span>${moneyShort(dw[w][0] / dw[w][1])}</span></div><i style="width:${dw[w][0] / dw[w][1] / mxD * 100}%"></i></div>`).join('')}</div>${nota}` : ''}
+      ${semLoja.length ? `<h2>No Com21, mas sem loja no app</h2><div class="box">${semLoja.map(x => linhaC(x.c, m, `Contrato ${esc(x.c)} · LUC ${esc((A.contratos[x.c] || {}).luc || '—')}`, moneyShort(x.v))).join('')}</div><p class="sub">Para ligar, preencha o Contrato no cadastro da loja (o número do Com21).</p>` : ''}`)}
+    <div class="g2 no-print" style="margin-top:16px"><button class="btn" data-act="painelExcel" data-mes="${m}">Baixar Excel</button><button class="btn" data-act="imprimir">Salvar em PDF</button></div>
+    <button class="btn no-print" style="margin-top:10px;width:100%" data-act="resumoAtualizar" ${S.resumoMsg || S.analBusy ? 'disabled' : ''}>${ICON.sync}${S.resumoMsg || (S.analBusy ? 'Atualizando…' : 'Atualizar informações')}</button>
+    <div style="margin-top:12px;display:grid;gap:8px">${fontesHtml()}</div>`;
+}
+const acMais = dentro => `<details data-ac="mais" ${S.ab.mais ? 'open' : ''}><summary>Ver mais análises</summary><div>${dentro}</div></details>`;
+
+/* inadimplência pelo mês do vencimento, com o resumo do ano e quem deve */
+function blocoInad(m) {
+  const A = S.anal, y = m.slice(0, 4), I = A.inad || {};
+  const mes12 = Array.from({ length: 12 }, (_, i) => y + '-' + pad(i + 1));
+  const soma = (mm, f) => { let s = 0; for (const c in (I[mm] || {})) if (passaFiltro(c)) s += f(I[mm][c]); return s; };
+  const venc = x => x[0] + x[2] + x[4], aber = x => x[1] + x[3] + x[5];
+  const T = mes12.map(k => { const v = soma(k, venc), a = soma(k, aber); return { k, v, a, p: v ? a / v * 100 : 0 }; });
+  if (!T.some(x => x.v)) return `<h2 id="inad">Inadimplência</h2><p class="muted" style="margin:0">Nenhuma cobrança vencida em ${y} nos relatórios importados.</p>`;
+  const im = S.ui.iMes && S.ui.iMes.startsWith(y) ? S.ui.iMes : m, x = T[+im.slice(5) - 1], nm = mesMin(im).split(' ')[0];
+  const V = T.reduce((s, t) => s + t.v, 0), Ab = T.reduce((s, t) => s + t.a, 0);
+  const dev = Object.keys(I[im] || {}).filter(c => passaFiltro(c) && aber(I[im][c]) > 1).map(c => ({ c, a: aber(I[im][c]), v: venc(I[im][c]) })).sort((a, b) => b.a - a.a);
+  const noAno = {}; mes12.forEach(k => { for (const c in (I[k] || {})) { const a = aber(I[k][c]); if (a > 1 && passaFiltro(c)) { const o = noAno[c] || (noAno[c] = { c, a: 0, n: 0 }); o.a += a; o.n++; } } });
+  const devA = Object.values(noAno).sort((a, b) => b.a - a.a), aVencer = soma(im, q => q[6] || 0);
+  const tipos = [['Aluguel e afins', 0], ['Condomínio e consumo', 2], ['Fundo de promoção', 4]].map(([t, i]) => ({ t, v: soma(im, q => q[i]), a: soma(im, q => q[i + 1]) }));
+  return `<h2 id="inad">Inadimplência<span>pelo mês do vencimento</span></h2><div class="nums num"><div><span>Venceu em ${nm}</span><b>${x.v ? fmtPP(x.p) : '—'}</b><small class="muted">${x.v ? `${moneyShort(x.a)} em aberto de ${moneyShort(x.v)}` : 'nada venceu ainda'}</small></div><div><span>Resumo de ${y}</span><b>${fmtPP(Ab / V * 100)}</b><small class="muted">${moneyShort(Ab)} em aberto de ${moneyShort(V)}</small></div></div>
+    <div style="margin-top:8px">${barrasN(T.map(t => ({ v: t.p, k: t.k, t: t.v ? `${MES_CURTO(t.k)}: ${fmtPP(t.p)}, ${moneyShort(t.a)} em aberto` : `${MES_CURTO(t.k)}: nada venceu ainda` })), (q, i) => MES_C(mes12[i]), +im.slice(5) - 1, 'iMes')}</div>
+    <div class="box" style="margin-top:8px">${acN('dev' + im, `Quem deve de ${nm}<small>${plural(dev.length, 'loja', 'lojas')}</small>`, moneyShort(x.a), () => dev.map(d => linhaC(d.c, im, d.a < d.v * 0.99 ? 'pagou uma parte' : 'nada pago', moneyShort(d.a))).join('') || '<div class="row muted">Ninguém deve deste mês.</div>')}${acN('devA', `Quem deve em ${y}<small>${plural(devA.length, 'loja', 'lojas')}</small>`, moneyShort(Ab), () => devA.map(d => linhaC(d.c, m, plural(d.n, 'mês', 'meses') + ' em aberto', moneyShort(d.a))).join('') || '<div class="row muted">Ninguém deve neste ano.</div>')}${acN('devT', `Por tipo de cobrança<small>de ${nm}</small>`, '', () => tipos.map(t => `<div class="row num"><span>${t.t}<small>${t.v ? `${moneyShort(t.a)} em aberto de ${moneyShort(t.v)}` : 'nada venceu ainda'}</small></span><span class="v">${t.v ? fmtPP(t.a / t.v * 100) : '—'}</span></div>`).join(''))}</div>
+    <p class="sub">Toque num mês do gráfico para ver quem deve. Meses recentes parecem piores porque ainda há boletos sendo pagos.${aVencer ? ` Ainda vão vencer ${moneyShort(aVencer)} em ${nm}.` : ''}${A.inadSemVenc ? ' Parte das cobranças foi importada sem a data de vencimento e está no mês de referência: importe de novo o relatório de faturamento para corrigir.' : ''}</p>`;
+}
+
+/* ---------- Painel > Lojas ---------- */
+const MODOS = {
+  vendas: ['Vendas', x => x.v, x => x.sem || !x.v ? SEM_DECL : moneyShort(x.v) + smDelta(x.cr)],
+  aluguel: ['Aluguel', x => encSel().length ? somaEnc(x.al || {}) : x.al ? x.al.boleto : 0, x => {
+    const a = x.al; if (!a) return '<span class="tag na">sem cobrança</span>';
+    return encSel().length ? `${moneyShort(somaEnc(a))}<small class="muted">boleto ${moneyShort(a.boleto)}</small>` : `${moneyShort(a.boleto)}<small class="${a.cto > (S.anal.ctoLimite || 12) ? 'down' : 'muted'}">${a.cto == null ? (x.v ? 'mês em andamento' : 'sem venda declarada') : 'custo ' + fmtPP(a.cto)}</small>`;
+  }],
+  dif: ['Auditoria', x => x.z ? Math.abs(x.z.p) : -1, x => x.z ? `${tagDif(x.z)}<small class="muted">auditor ${moneyShort(x.z.a)} · lojista ${moneyShort(x.z.l)}</small>` : x.sem ? SEM_DECL : '<span class="tag na">sem dias em comum</span>']
+};
+function painelLojas(m) {
+  const modo = MODOS[S.ui.pModo] ? S.ui.pModo : 'vendas', M = MODOS[modo], L = lojasPainel(m), em = andamento(m), es = encSel();
+  const Q = Object.entries(QUAIS).filter(([k]) => em ? k !== 'custo' && k !== 'pe' : k !== 'sem'), q = Q.some(([k]) => k === S.ui.pQ) ? S.ui.pQ : 'todas';
+  const busca = norm(S.ui.pBusca || '');
+  const ord = { nome: ['por nome'], cresc: ['maior crescimento primeiro', x => x.cr], m2: ['maior venda por m² primeiro', x => { const a = ablContrato(x.c); return a && x.v ? x.v / a : null; }], cto: ['maior custo primeiro', x => x.al && x.al.cto], pe: ['mais longe do ponto primeiro', x => x.al && x.al.ating != null ? -x.al.ating : null] }[S.ui.pOrdem];
+  const val = x => { const v = ord && ord[1] ? ord[1](x) : M[1](x); return v == null ? -Infinity : v; };
+  const A = L.filter(QUAIS[q][1]).filter(x => modo !== 'aluguel' || !es.length || somaEnc(x.al || {}) > 0)
+    .filter(x => { const l = lojaDoContrato(x.c); return !busca || norm(nomeContrato(x.c) + ' ' + (l ? l.Luc : '') + ' ' + x.c).includes(busca); })
+    .sort((a, b) => S.ui.pOrdem === 'nome' ? nomeContrato(a.c).localeCompare(nomeContrato(b.c), 'pt-BR') : val(b) - val(a) || b.v - a.v);
+  const al = A.map(x => x.al).filter(Boolean), s = k => al.reduce((t, a) => t + (a[k] || 0), 0), comPe = al.filter(a => a.ating != null);
+  const resumo = modo !== 'aluguel' || !al.length ? '' : `<div class="nums num" style="margin-top:12px">${es.length ? `<div style="flex-basis:100%"><span>${esc(es.join(' + '))}</span><b>${money(al.reduce((t, a) => t + somaEnc(a), 0))}</b></div>` : ''}${[['Aluguel mínimo', 'min'], ['Aluguel percentual', 'perc'], ['Condomínio', 'cond'], ['Fundo de promoção', 'fpp']].concat(s('outros') > 0 ? [['Outras cobranças', 'outros']] : []).map(([t, k]) => `<div><span>${t}</span><b>${moneyShort(s(k))}</b></div>`).join('')}<div><span>Acima do ponto</span><b>${comPe.length ? comPe.filter(a => a.ating >= 100).length + ' de ' + comPe.length : '—'}</b><small class="muted">${em ? 'aparece com o mês fechado' : 'lojas com % definido'}</small></div></div>
+    <div class="g2" style="margin-top:10px">${isMaster() ? '<button class="btn" data-act="percTodos">% de cada loja</button>' : ''}<button class="btn" data-act="painelExcel" data-mes="${m}">Baixar Excel</button></div>`;
+  return `<div style="padding-top:12px">${segN(Object.entries(MODOS).map(([k, x]) => [k, x[0]]), modo, 'data-pmodo')}
+      <div class="chips" role="group" aria-label="Mostrar">${Q.map(([k, x]) => `<button class="chip" data-pq="${k}" aria-pressed="${q === k}">${x[0]}<b class="num">${L.filter(x[1]).length}</b></button>`).join('')}</div>
+      <input class="in" id="pBusca" type="search" placeholder="Buscar loja ou LUC" aria-label="Buscar loja ou LUC" value="${esc(S.ui.pBusca || '')}" autocomplete="off"></div>
+    ${resumo}
+    <h2>${plural(A.length, 'loja', 'lojas')}<span>${ord ? ord[0] : 'da maior para a menor'}</span></h2>
+    <div class="box">${A.map(x => linhaC(x.c, m, `${subLoja(x.c)} · ${esc(x.seg)}`, M[2](x), true)).join('') || '<div class="row muted">Nenhuma loja aqui. Mude o filtro ou a busca.</div>'}</div>
+    ${modo === 'dif' ? `<p class="sub">Diferença = (auditoria − lojista) ÷ lojista, somando só os dias que os dois lançaram. O limite é ${String(+S.anal.limite || 5).replace('.', ',')}%.</p>` : modo === 'aluguel' ? '<p class="sub">Custo de ocupação = boleto inteiro ÷ vendas declaradas. Só entram cobranças emitidas ou baixadas.</p>' : ''}`;
+}
+
+/* ---------- Painel > Equipe (só o master) ---------- */
+const PONTOS = [['prazo', 'Venda no prazo, ou motivo registrado', 2], ['atraso', 'Venda com atraso', 1], ['corr', 'Lançamento corrigido ou excluído', -2]];
+/* pontos do mês de cada auditor, pela data em que a venda foi registrada no app */
+function pontosMes(mes) {
+  const J = {}, M = merged(), j = n => J[n] || (J[n] = { n, prazo: 0, atraso: 0, corr: 0, lanc: 0, pediu: 0 });
+  M.list.forEach(v => { const h = String(v.hora || ''); if (!h.startsWith(mes)) return; const x = j(audNome(v.auditor) || '(sem auditor)'); x.lanc++; x[diasEntre(h, v.data) <= 1 ? 'prazo' : 'atraso']++; });
+  motivosAll().forEach(m => { if (m.data.startsWith(mes)) j(audNome(m.auditor) || m.auditor).prazo++; });
+  solicAll().forEach(s => {
+    if (String(s.DataPedido || '').startsWith(mes) && s.Solicitante) j(s.Solicitante).pediu++;
+    if (s.Status !== 'Aprovada' || !String(s.DataResolucao || '').startsWith(mes)) return;
+    const v = M.byId.get(s.VendaId) || S.vmap.get(s.VendaId); j(v ? audNome(v.auditor) : s.Solicitante).corr++;
+  });
+  return Object.values(J).map(x => Object.assign(x, { pts: PONTOS.reduce((t, [k, , p]) => t + x[k] * p, 0) })).sort((a, b) => b.pts - a.pts || b.lanc - a.lanc);
+}
+function painelEquipe(m) {
+  ensureMes(m);
+  const d = S.data, hoje = today(), atual = m === hoje.slice(0, 7), ontemD = ontem();
+  const o = d.mensal[m] || {}; let v = 0, t = 0; for (const k in o) { v += o[k][0]; t += o[k][1]; }
+  const ate = atual ? +hoje.slice(8) - 1 : daysIn(m);
+  let esp = 0, lanc = 0;
+  lojasAtivas().forEach(l => { let e = 0; for (let i = 1; i <= ate; i++) if (lojaEsperada(l, m + '-' + pad(i))) e++; esp += e; lanc += Math.min(e, (o[l.IdLoja] || [0, 0, 0])[2]); });
+  const rota = lojasRota().filter(l => lojaEsperada(l, ontemD)), ok = rota.filter(l => !diasAtrasados(l.IdLoja, 1).includes(ontemD)).length;
+  const ped = solicAll().filter(solicAberta).length, G = pontosMes(m);
+  const dias = Array.from({ length: atual ? +hoje.slice(8) : daysIn(m) }, (_, i) => { const k = m + '-' + pad(i + 1), x = d.diario[k] || [0, 0, 0]; return { v: x[0], t: `${diaLongo(k)}: ${moneyShort(x[0])}, ${plural(x[2], 'loja', 'lojas')}` }; });
+  const mv = x => (x < 0 ? '−' : '+') + Math.abs(x);
+  return `<h2>Lançamentos do mês</h2><div class="nums num"><div><span>Vendas lançadas</span><b>${esp ? Math.round(lanc / esp * 100) + '%' : '—'}</b><small class="muted">${int(lanc)} de ${int(esp)} esperadas</small></div>${atual ? `<div><span>Meta de ontem</span><b>${ok} de ${rota.length}</b><small class="muted">lojas da rota</small></div>` : ''}<button data-act="verSolic"><span>Pedidos de alteração</span><b>${ped}</b><small class="${ped ? 'down' : 'muted'}">esperando você</small></button></div>
+    <h2>Pontos do mês<span>toque para ver a conta</span></h2>${S.loadingMes === m ? '<div class="loading">Carregando os lançamentos do mês…</div>' : ''}<div class="box">${G.map((g, i) => acN('eq' + g.n, `${i + 1}. ${esc(g.n)}<small>${plural(g.lanc, 'lançamento', 'lançamentos')}${g.lanc ? ` · ${Math.round((g.lanc - g.atraso) / g.lanc * 100)}% no prazo` : ''}</small>`, `${int(g.pts)} <span class="muted">pontos</span>`,
+      () => PONTOS.map(([k, r, p]) => `<div class="row num" style="min-height:44px"><span>${r}<small>${g[k]} × ${mv(p)}</small></span><span class="v ${p < 0 && g[k] ? 'down' : ''}">${int(g[k] * p)}</span></div>`).join('') + (g.pediu ? `<div class="row num" style="min-height:44px"><span class="muted">${plural(g.pediu, 'pedido', 'pedidos')} de alteração no mês</span></div>` : ''))).join('') || '<div class="row muted">Sem lançamentos neste mês.</div>'}</div>
+    <h2>Como se ganha ponto</h2><div class="box num">${PONTOS.map(([, r, p]) => `<div class="row" style="min-height:46px"><span>${r}</span><span class="v ${p < 0 ? 'down' : 'up'}">${mv(p)}</span></div>`).join('')}</div><p class="sub">No prazo é até 1 dia depois da venda. A contagem recomeça todo mês.</p>
+    <h2>Vendas coletadas pela auditoria</h2><div class="nums num" style="margin-bottom:8px"><div><span>Vendas</span><b>${moneyShort(v)}</b></div><div><span>Tickets</span><b>${int(t)}</b></div><div><span>Ticket médio</span><b>${t ? money(v / t) : '—'}</b></div></div>
+    ${v ? barrasN(dias, (x, i) => i % 5 === 4 || !i ? i + 1 : '') : ''}<p class="sub">Serve de conferência. O número oficial é o do lojista, na aba Shopping.</p>
+    <button class="btn" style="margin-top:12px;width:100%" data-act="relatorio" data-mes="${m}">${ICON.chart}Baixar relatório de ${esc(MESES[+m.slice(5) - 1])} (Excel)</button>`;
+}
+
+/* ---------- Loja > Resumo ---------- */
+function lojaResumo(l, mes) {
+  const A = S.anal, c = baseContrato(l.Contrato), id = esc(l.IdLoja);
+  if (!A) { if (!S.analBusy && !S.analErr) loadAnal(); return semCom21Html('Carregando…'); }
+  if (!c) return '<p class="muted" style="margin-top:14px">Esta loja está sem contrato no cadastro. Preencha o Contrato para ligar com as vendas do lojista (Com21).</p>';
+  const D = com21Mes(mes), v = vendaDecl(c, mes), em = andamento(mes), P = projLoja(c, mes), e = P && P.e, abl = ablContrato(c);
+  const nomes = partesDe(l), partes = D.raw[c] && nomes.length ? nomes.map((n, i) => `${n} ${moneyShort(D.raw[c][i + 1])}`).join(' · ') : '';
+  const cz = ((A.cruz || {})[mes] || {})[c], lim = +A.limite || 5, dp = cz && cz[1] ? (cz[0] - cz[1]) / cz[1] * 100 : null, ruim = cz && (Math.abs(dp) > lim || cz[3] > 0);
+  // sem cobrança importada no mês: mostra a do último mês faturado
+  const mf = aluguelDe(c, mes) ? mes : Object.keys(A.fat || {}).filter(m => m <= mes && aluguelDe(c, m)).sort().pop(), al = mf && aluguelDe(c, mf);
+  const R = (a, b) => `<div class="row" style="min-height:44px"><span>${a}</span><span class="v">${b ? money(b) : '—'}</span></div>`;
+  const pe = al && al.pe, alvo = em ? P && P.p : v || null, at = pe && alvo ? alvo / pe * 100 : null, nm = MESES[+mes.slice(5) - 1].toLowerCase();
+  return `<p class="muted" style="margin:12px 0 0">${esc([l.Segmento, l.Tipo, l.Piso, 'LUC ' + l.Luc, abl ? String(abl).replace('.', ',') + ' m²' : ''].filter(Boolean).join(' · '))}${abl && v ? ` · ${money(v / abl)} por m² no mês` : ''}</p>
+    <div class="big" style="padding-top:8px"><span class="muted">Vendas declaradas pelo lojista</span><b class="num">${v ? money(v) : '—'}</b><p>${v ? smDelta(D.ly[c] ? variacao(v, D.ly[c]) : null, `sobre ${mesMin(addMonth(mes, -12))}${D.parcial ? ', mesmos dias' : ''}`) : `<small class="muted">Nenhuma venda declarada neste mês${em ? ' ainda' : ''}.</small>`}</p>${partes ? `<p class="sub">${esc(partes)}</p>` : ''}${e && e[4] ? `<p class="sub">Declarou até o dia ${e[4]}.</p>` : ''}</div>
+    ${P ? quadroProj(mes, v, P.p, money) : v ? '<p class="sub">Loja nova: ainda não há histórico para projetar este mês.</p>' : ''}
+    ${cz ? `<button class="conf num" data-act="comparar" data-id="${id}" data-mes="${mes}"><span><b>${ruim ? 'A auditoria achou diferença' : 'A auditoria confere'}</b><br><span class="muted">Auditor ${money(cz[0])} · lojista ${money(cz[1])}, nos mesmos ${plural(cz[2], 'dia', 'dias')}${cz[3] ? `. ${plural(cz[3], 'dia', 'dias')} acima do limite` : ''}. Toque para ver dia a dia</span></span><span class="tag ${ruim ? 'bad' : 'ok'}">${pctTxt(dp)}</span></button>`
+      : e && e[2] ? `<div class="conf num"><span><b>Ainda não dá para conferir</b><br><span class="muted">A auditoria já lançou ${money(e[2])} em dias que o lojista não declarou</span></span><span class="tag na">sem lojista</span></div>` : ''}
+    <h2>Vendas em 12 meses</h2>${dozeMeses(mes, mm => vendaDecl(c, mm))}
+    ${al ? `<h2>Aluguel e encargos <span class="num">${mf !== mes ? 'de ' + esc(mesMin(mf)) + ' · ' : ''}${money(al.boleto)}</span></h2><div class="box num">${R('Aluguel mínimo', al.min)}${R('Aluguel percentual', al.perc)}${R('Condomínio', al.cond)}${R('Fundo de promoção', al.fpp)}${al.outros ? R('Outras cobranças', al.outros) : ''}
+      <div class="row"><span><b class="t">Custo de ocupação</b><small>boleto ÷ vendas, limite ${fmtPP(A.ctoLimite || 12)}</small></span><span class="v ${al.cto > (A.ctoLimite || 12) ? 'down' : ''}">${al.cto == null ? '—' : fmtPP(al.cto)}</span></div></div>
+      ${Object.keys(al.enc).length ? `<div class="box" style="margin-top:8px">${acN('enc' + c, 'Ver cada encargo', '', () => Object.entries(al.enc).sort((a, b) => b[1] - a[1]).map(x => R(esc(x[0]), x[1])).join(''))}</div>` : ''}` : '<h2>Aluguel e encargos</h2><p class="muted" style="margin:0">Sem cobranças importadas para esta loja.</p>'}
+    <h2>${em ? 'Projeção e ponto de equilíbrio' : 'Ponto de equilíbrio'}</h2><div class="box"><div class="row num"><span><b class="t">Ponto de equilíbrio</b><small class="q">${pe ? `aluguel mínimo ÷ ${fmtPP(al.pct)} do contrato` : al && al.pct ? 'sem aluguel mínimo faturado' : 'falta o % de aluguel do contrato'}</small></span><span class="v">${pe ? money(pe) : '—'}</span></div>
+      ${alvo ? `<div class="row num"><span><b class="t">${em ? 'Projeção de ' + nm : 'Vendeu em ' + nm}</b><small class="q">${e ? [e[1] ? money(e[1]) + ' do lojista' : '', e[2] ? money(e[2]) + ' da auditoria, em dias sem lojista' : '', e[3] ? money(e[3]) + ' estimados pela média do dia da semana' : ''].filter(Boolean).join(' + ') : 'declarado pelo lojista'}</small></span><span class="v">${money(alvo)}</span></div>` : ''}
+      ${at != null ? `<div class="num" style="padding:12px 14px"><b class="${at >= 100 ? 'up' : 'down'}">${at >= 100 ? `${em ? 'Deve passar' : 'Passou'} em ${money(alvo - pe)}` : `${em ? 'Devem faltar' : 'Faltaram'} ${money(pe - alvo)} para o ponto`}</b><div class="trk"><i style="width:${Math.min(100, at)}%"></i></div><small class="muted">${fmtPP(Math.round(at))} do ponto de equilíbrio</small></div>` : ''}</div>
+    ${isMaster() ? `<button class="btn" style="margin-top:10px;width:100%" data-act="percEditar" data-c="${esc(c)}">${ICON.edit}${(A.perc || {})[c] > 0 ? 'Alterar o % de aluguel' : 'Informar o % de aluguel'}</button>` : ''}
+    ${botaoVerMapa(l)}`;
 }
 
 async function carregarXLSX() {
@@ -2583,26 +2389,6 @@ async function baixarRelatorio(mes) {
   if (btn) { btn.disabled = false; btn.lastChild.textContent = 'Baixar relatório de ' + MESES[+mes.slice(5) - 1] + ' (Excel)'; }
 }
 
-function barChart(items, kind) {
-  const W = 340, H = 150, top = 8, bottom = 22, left = 4;
-  const max = Math.max(1, ...items.map(i => i.value));
-  const n = items.length, bw = (W - left) / n;
-  const nice = (() => { const p = Math.pow(10, Math.floor(Math.log10(max))); const m = max / p; return [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(x => m <= x) * p; })();
-  const y = v => top + (H - top - bottom) * (1 - v / nice);
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de barras">`;
-  [0.5, 1].forEach(f => { s += `<line x1="0" x2="${W}" y1="${y(nice * f)}" y2="${y(nice * f)}" stroke="var(--line)" stroke-dasharray="3 3"/><text x="${W}" y="${y(nice * f) - 3}" text-anchor="end" font-size="9" fill="var(--muted)">${esc(moneyShort(nice * f))}</text>`; });
-  s += `<line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/>`;
-  items.forEach((it, i) => {
-    const x = left + i * bw, h = y(0) - y(it.value);
-    const fill = it.hl ? 'var(--brand-strong)' : 'var(--brand)';
-    s += `<g data-bar="${kind}" data-key="${it.key}" data-value="${it.value}" data-extra="${it.extra || 0}" style="cursor:pointer" opacity="${it.hl === false ? .6 : 1}">
-      <rect x="${x}" y="${top}" width="${bw}" height="${H - top - bottom}" fill="transparent"/>
-      <rect x="${x + bw * .15}" y="${y(it.value)}" width="${bw * .7}" height="${Math.max(it.value ? 1.5 : 0, h)}" rx="${Math.min(3, bw * .2)}" fill="${fill}"/>
-      ${n <= 12 || i % 5 === 0 || i === n - 1 ? `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle" font-size="9.5" fill="var(--muted)">${esc(it.label)}</text>` : ''}</g>`;
-  });
-  return s + '</svg>';
-}
-
 /* Planta baixa por piso (formas iguais às do painel do Power BI). contrato = sugestão inicial de qual loja ocupa o espaço; o master troca no app. */
 window.MAPA_PLANTA = window.MAPA_PLANTA || {"L1":{"vb":[42,137,1826,599],"corredor":["m 149.4,234.4 0.2,84.8 27.5,0.2 c 15.2,0.1 28,0 28.7,-0.2 0.6,-0.1 4.5,-3.2 8.8,-6.8 10.1,-8.8 21.8,-18.6 23.5,-20.1 l 1.5,-1.1 -0.1,-19.8 -0.1,-19.7 h -41.8 l -0.3,-16.2 c -0.3,-16.8 -0.1,-84.9 0.2,-85.4 0.1,-0.1 29.3,-0.3 64.9,-0.3 l 64.6,0.1 0.2,36.2 0.1,36.2 h -12.6 l -12.7,-0.1 -0.1,116.1 -0.1,116.1 1.4,0.1 c 0.8,0 21.6,0.1 46.3,0.2 l 45,0.1 0.8,1.2 c 1.6,2.5 11.2,15 11.7,15.4 0.3,0.2 60,0.4 132.8,0.4 h 132.1 l 3.4,3.8 c 1.8,2.1 7.5,8.2 12.6,13.7 5.1,5.4 11,11.9 13.2,14.2 2.1,2.3 4.2,4.4 4.6,4.7 0.4,0.2 4.2,0.3 8.3,0.2 l 7.6,-0.2 -0.1,-24.8 c -0.1,-13.6 0.1,-25.1 0.2,-25.6 0.4,-0.8 1.9,-0.9 23.5,-0.9 h 23.2 l 0.2,3.4 c 0.1,1.9 0.1,18.2 0.1,36.4 l -0.1,32.9 13.6,8.1 13.6,8.2 6.7,0.3 c 7.8,0.3 328.3,0.1 349.6,-0.2 l 14.5,-0.2 8.2,-7.2 c 4.6,-4 11.5,-10.2 15.6,-13.8 4.1,-3.6 11.7,-10.3 17,-15 5.3,-4.7 13,-11.4 17,-15 4.1,-3.6 9.9,-8.8 13.2,-11.6 3.2,-2.8 6.4,-5.4 7.2,-5.9 1.2,-0.6 29.8,-0.8 223.3,-0.8 h 221.9 l 8.3,-7.4 c 4.5,-4.1 10.6,-9.5 13.5,-12.1 3,-2.6 7.9,-7 11.1,-9.8 3.2,-2.8 8.7,-7.7 12.2,-11 3.6,-3.2 7,-6 7.7,-6.3 0.6,-0.2 25,-0.5 57.4,-0.5 h 56.2 l 0.1,26.1 c 0.1,63.8 -0.1,150.6 -0.3,150.9 -0.1,0.1 -28.8,0.2 -63.6,0.3 -42.8,0 -63.3,0.2 -63.6,0.5 -0.2,0.3 -6.1,5.7 -13.1,12 -7,6.3 -16.3,14.8 -20.7,18.8 -4.4,4 -10.1,9.1 -12.6,11.4 -2.6,2.3 -7.7,6.9 -11.4,10.3 -5.9,5.4 -6.9,6.2 -8.8,6.5 -1.2,0.2 -117.7,0.2 -259,0.2 l -256.8,-0.2 -1.7,-1.3 c -0.9,-0.8 -4.8,-4.1 -8.4,-7.5 -3.7,-3.4 -9.2,-8.3 -12.1,-10.9 -2.9,-2.6 -5.4,-4.9 -5.4,-5.2 0,-0.4 0,-5.6 0.1,-11.9 0,-6.2 -0.1,-11.5 -0.3,-11.8 -0.2,-0.3 -3.2,-3.2 -6.7,-6.6 l -6.3,-6.1 H 934.9 l -170.7,0 -5.5,5.6 c -3.1,3.1 -8.9,9.2 -13.1,13.6 l -7.5,7.9 -11.3,-0.1 h -11.2 l -4.4,3.9 c -2.5,2.1 -8.1,6.9 -12.5,10.7 -4.3,3.8 -10.5,9.1 -13.6,11.8 -3.1,2.8 -7.7,6.7 -10.1,8.7 -2.4,2.1 -7,6 -10.2,8.8 -3.2,2.8 -6.6,5.4 -7.4,5.9 -1.5,0.9 -5.7,0.9 -67,0.9 -48.6,0 -65.7,-0.1 -66.5,-0.6 -1.4,-0.8 -26.7,-26.1 -33.6,-33.7 -3,-3.3 -8.2,-8.8 -11.6,-12.4 l -6.1,-6.4 H 298.4 v 49.6 l -2.8,3.1 c -1.6,1.6 -3.5,3.3 -4.2,3.7 -1.1,0.6 -4,0.7 -12.5,0.8 -10.6,0.1 -11.1,0.1 -9.2,0.8 1.1,0.5 1.9,1.2 2.1,1.9 0.4,1.4 0.1,33.1 -0.4,33.5 -0.4,0.4 -25.4,0.5 -25.8,0.1 -0.2,-0.1 -0.3,-7.9 -0.3,-17.1 l 0.1,-16.9 1.2,-0.9 c 1.1,-0.9 1.8,-0.9 7.2,-0.8 3.3,0.1 6.4,0.1 6.8,-0.1 0.3,-0.2 -2.1,-0.5 -5.6,-0.6 -3.4,-0.1 -7.2,-0.2 -8.5,-0.2 -1.2,-0 -2.6,-0.2 -2.9,-0.4 -0.6,-0.3 -19.8,-27.1 -21.4,-29.8 l -0.9,-1.5 h -21.8 v 70 H 127.7 c -39.4,0 -72,0.1 -72.4,0.2 -0.6,0.2 -0.7,-10.1 -0.6,-60.8 0,-33.5 0.1,-61.1 0.4,-61.3 0.1,-0.2 40.8,-0.4 90.4,-0.5 49.6,-0 90.6,-0.1 91.1,-0.2 0.8,-0.1 0.8,-3.8 0.8,-70.1 v -70.1 l -3.8,-4.2 -3.8,-4.2 -0.1,-17.2 -0.1,-17.2 -6.5,-6.8 c -3.5,-3.7 -9.4,-10.1 -13.1,-14.1 -3.6,-4.1 -7.9,-8.6 -9.4,-10.2 l -2.6,-2.9 h -71.4 c -62.3,0 -71.6,-0.1 -71.8,-0.8 -0.4,-0.9 -0.4,-232.8 -0.1,-233.8 0.2,-0.6 7.6,-0.7 47.4,-0.7 h 47.1 z m 0,0"],"espacos":[{"id":"L1-01","d":"m 1612.9,696.6 v 27.8 h -466 v -55.5 h 466 z m 0,0","contrato":"12000","cx":1172.9,"cy":694.9,"r":26.7},{"id":"L1-02","d":"m 221,659 c 1.5,2.4 1.6,2.6 12,17 4.3,5.9 8.1,11.3 8.3,11.9 0.4,0.7 0.5,6.8 0.5,18.6 l -0.2,17.6 -19.4,0.2 c -10.7,0.2 -19.5,0.2 -19.8,0.2 -0.2,-0.1 -0.4,-54.9 -0.1,-67.3 0,-0.2 3.9,-0.4 8.7,-0.4 h 8.6 z m 0,0","contrato":"100196","cx":220.3,"cy":690.9,"r":19.1},{"id":"L1-03","d":"m 473.9,634.7 c 1.2,1.4 3.9,4.2 5.9,6.4 2.1,2.2 6.1,6.4 8.8,9.2 2.7,2.9 11.4,11.8 19.2,19.8 l 14.3,14.5 108,0.5 0.2,19.7 0.1,19.6 -177.6,-0.1 -177.7,-0.2 0.2,-17.2 c 0,-9.4 0.2,-17.3 0.4,-17.6 0.1,-0.2 3.9,-0.5 8.4,-0.5 h 8.1 l 4.4,-4.4 4.3,-4.4 v -47.7 h 170.9 z m 0,0","contrato":"100248","cx":345.2,"cy":676.4,"r":43.9},{"id":"L1-04","d":"m 1728.9,667.6 v 56.8 h -113.4 l -0.1,-55.5 h 49.3 l 2.2,-1.8 c 1.2,-1.1 5,-4.4 8.4,-7.7 3.4,-3.1 8.4,-7.6 11,-10 8.3,-7.4 19.8,-17.9 21.7,-19.8 0.3,-0.3 3.8,-3.4 7.8,-7 4,-3.5 8.5,-7.6 10,-9.1 1.5,-1.4 2.8,-2.7 2.9,-2.7 0,0 0.1,25.6 0.1,56.8 z m 0,0","contrato":"100201","cx":1691.4,"cy":688.9,"r":34.4},{"id":"L1-05","d":"m 1856.5,661 c 0.1,28.4 0.1,54.3 0.2,57.5 l 0.1,5.9 h -125.4 l 0.1,-57.5 v -57.5 h 124.9 z m 0,0","contrato":"129","cx":1787.4,"cy":665.4,"r":55.4},{"id":"L1-06","d":"m 1110.2,613 5.8,5.7 v 11.9 l -0.1,11.9 1.4,1.3 c 0.8,0.7 6.3,5.7 12.3,11 6,5.4 11.8,10.6 12.8,11.5 l 1.8,1.8 -0.1,56 -88.3,0.2 -88.4,0.1 0.1,-58.5 0.1,-58.5 h 136.8 z m 0,0","contrato":"11800","cx":1023.4,"cy":663.4,"r":55.4},{"id":"L1-07","d":"m 964.8,666 0.1,58.4 h -165.8 v -41.4 c 0,-22.8 0.1,-49.1 0.2,-58.5 l 0.1,-17.1 82.7,0.1 82.6,0.1 z m 0,0","contrato":"11702","cx":855.2,"cy":663.4,"r":55.4},{"id":"L1-08","d":"m 796.5,615.5 c 0.2,12.7 0.2,103.4 0,106.2 l -0.2,2.6 H 632.9 l 0.2,-19.4 c 0.1,-10.6 0.2,-19.5 0.2,-19.8 0.1,-0.2 5.6,-0.4 12.3,-0.4 h 12.2 l 3.8,-3.2 c 2.1,-1.8 5.4,-4.6 7.5,-6.4 2.1,-1.7 10.8,-9.2 19.4,-16.6 22.6,-19.5 25.4,-21.8 27.1,-23.1 1.6,-1.1 1.8,-1.1 12.4,-0.9 l 10.9,0.2 4,-4.1 c 2.2,-2.3 7.5,-7.8 11.8,-12.2 4.3,-4.4 8.4,-8.8 9.1,-9.6 l 1.4,-1.6 h 31.3 z m 0,0","contrato":"79","cx":748.9,"cy":675.4,"r":45.1},{"id":"L1-09","d":"m 234.7,559.5 v 39.9 l -89.6,0.1 c -49.3,0.1 -89.8,-0.1 -90,-0.3 -0.4,-0.3 -0.8,-78.1 -0.4,-79.1 0.2,-0.6 16.9,-0.7 90.2,-0.6 l 89.9,0.1 z m 0,0","contrato":"10701","cx":92.5,"cy":557.4,"r":38.2},{"id":"L1-10","d":"m 83,422 c 0.1,5.3 0.1,10.1 0.2,10.6 0.1,0.6 0.1,1.3 0.1,1.6 0.1,0.5 14.8,0.6 71.8,0.6 h 71.8 v 8.5 c 0,4.6 0.2,9.1 0.3,9.9 0.2,0.9 1.6,3 3.6,5.1 l 3.3,3.6 0.3,4.8 c 0.1,2.6 0.2,14.9 0.2,27.3 l -0.1,22.5 H 54.7 l -0.1,-52.1 -0.1,-52.1 h 28.5 z m 0,0","contrato":"321","cx":94.4,"cy":474.4,"r":40.1},{"id":"L1-11","d":"m 197,388 c 0.4,0.4 3.8,3.9 7.4,7.9 7.1,7.7 17.5,18.9 20.7,22.2 l 1.8,1.9 v 11.8 l -4.6,0.4 c -2.5,0.1 -34.2,0.3 -70.5,0.3 H 85.9 v -11.2 c 0,-8.6 -0.1,-11.2 -0.6,-11.3 -0.4,-0.1 -7.2,-0.1 -15.2,-0.2 -8,-0.1 -14.8,-0.2 -15,-0.4 -0.5,-0.5 -0.9,-20 -0.5,-21.1 0.2,-0.6 9.2,-0.8 71,-0.8 55.8,0 70.8,0.2 71.4,0.6 z m 0,0","contrato":"150","cx":106.4,"cy":407.4,"r":21.0},{"id":"L1-12","d":"m 1856.1,339.9 c 0.2,0.2 0.5,81.4 0.4,85.6 l -0.1,1.3 -57.1,-0.1 c -50.1,-0.2 -57.3,-0.1 -58.2,0.6 -0.6,0.4 -5.6,4.8 -11,9.8 -5.5,5 -14.8,13.2 -20.7,18.5 -5.9,5.2 -12.6,11.2 -14.9,13.4 -2.4,2.2 -4.8,4.1 -5.4,4.4 -0.7,0.2 -3.5,0.4 -6.3,0.4 -4.9,0 -5.2,-0 -5.5,-1.1 -0.4,-1.3 -0.4,-132.6 -0.1,-132.9 0.2,-0.3 178.7,-0.2 178.9,0.1 z m 0,0","contrato":"12802","cx":1722.9,"cy":385.6,"r":45.8},{"id":"L1-13","d":"m 1674.2,406.6 v 67 l -63.3,0.2 -63.3,0.1 -0.3,-1.8 c -0.4,-1.8 -0.4,-132 -0.1,-132.3 0.1,-0.1 28.8,-0.2 63.6,-0.2 h 63.4 z m 0,0","contrato":"13200","cx":1609.0,"cy":401.6,"r":61.1},{"id":"L1-14","d":"m 1544.3,406.8 0.1,67.1 h -63.5 c -34.9,0 -63.5,-0 -63.6,-0.1 -0.1,-0.4 -0.2,-108.6 -0.1,-119.9 l 0.2,-14.2 h 63.4 l 63.3,0 z m 0,0","contrato":"134","cx":1479.2,"cy":401.6,"r":61.1},{"id":"L1-15","d":"m 1414.2,339.8 c 0.6,0 0.9,124.8 0.4,130.7 l -0.3,3.3 -64.1,-0.1 -64.1,-0.2 v -66.8 c 0,-36.7 0.2,-66.8 0.3,-67 0.3,-0.2 126.1,-0.2 127.7,-0 z m 0,0","contrato":"13600","cx":1348.2,"cy":401.7,"r":61.1},{"id":"L1-16","d":"m 1283.2,340 c 0.2,0.1 0.4,125.9 0.2,133.2 0,0.5 -4.3,0.6 -19.7,0.6 h -19.8 l -10.9,9.6 c -10.6,9.4 -15.5,13.8 -33,29.1 -8.4,7.4 -14.2,12.5 -18.9,16.8 -1.3,1.2 -3.9,3.6 -5.8,5.1 -1.8,1.6 -4.3,3.8 -5.6,5 l -2.3,2.2 -0.3,-1.4 c -0.4,-1.8 -0.4,-200.1 -0.1,-200.4 0.3,-0.3 115.7,-0.2 116,0.1 z m 0,0","contrato":"81","cx":1222.9,"cy":395.7,"r":55.4},{"id":"L1-17","d":"m 1164.3,441.5 0.1,101.8 -47.8,0.1 c -55.2,0.1 -60.2,0 -60.7,-0.3 -0.3,-0.4 -0.6,-202.1 -0.3,-203 0.2,-0.4 14.8,-0.5 54.4,-0.5 h 54.2 z m 0,0","contrato":"100275","cx":1107.5,"cy":391.6,"r":51.6},{"id":"L1-18","d":"m 1052.6,339.8 c 0.2,0 0.3,45.8 0.3,101.8 v 101.8 h -84.9 l -0.2,-2.6 c -0.3,-3.7 -0.4,-200.6 -0.1,-200.9 0.2,-0.2 83.4,-0.2 84.9,0.1 z m 0,0","contrato":"254","cx":1009.5,"cy":381.6,"r":42.0},{"id":"L1-19","d":"m 964.6,339.8 c 0.2,0 0.3,45.8 0.3,101.8 v 101.8 l -31.1,0.1 c -33.2,0.1 -44.1,0 -44.3,-0.2 -0.2,-0.1 -0.2,-131.7 -0.2,-182.6 l 0.1,-21.1 37.4,0.1 c 20.5,0.1 37.5,0.2 37.8,0.2 z m 0,0","contrato":"14200","cx":925.3,"cy":375.5,"r":36.3},{"id":"L1-20","d":"m 886.6,339.8 c 0.2,0 0.3,45.8 0.3,101.8 v 101.8 l -45.1,-0.1 -45.2,-0.2 -11,-6.5 c -6,-3.6 -11.7,-7 -12.5,-7.5 l -1.7,-0.9 V 339.6 l 57.4,0.1 c 31.5,0.1 57.5,0.1 57.8,0.2 z m 0,0","contrato":"143","cx":827.4,"cy":395.6,"r":55.4},{"id":"L1-21","d":"m 768.5,346.6 c 0.4,9.1 0.5,105.2 0.1,106.6 l -0.2,1.1 h -49.5 l 0.1,25.6 c 0.1,23.4 0,25.6 -0.8,25.6 -0.4,0 -3.2,-0.1 -6.2,-0.1 l -5.4,-0.1 -6.9,-7.6 c -3.8,-4.2 -10,-10.9 -13.7,-14.9 -3.7,-4 -8.1,-8.7 -9.6,-10.5 l -2.9,-3.2 -17,-0.1 -16.9,-0.1 v -16.5 l 4.4,0.1 4.3,0.1 0.1,-55.9 c 0.1,-30.8 0.2,-56.2 0.3,-56.5 0.1,-0.3 20.6,-0.5 59.9,-0.5 h 59.7 z m 0,0","contrato":"199","cx":705.4,"cy":397.6,"r":57.3},{"id":"L1-22","d":"m 645.6,339.9 c 0.2,0.2 0.5,100.5 0.3,108.9 0,1.1 -0.1,1.1 -4.5,1.1 h -4.5 v 19 l -10.8,0.1 c -27.2,0.1 -63.2,0 -63.5,-0.1 -0.4,-0.4 -0.4,-128.9 0,-129.1 0.8,-0.2 82.7,-0.1 83,0.1 z m 0,0","contrato":"315","cx":602.3,"cy":379.6,"r":40.1},{"id":"L1-23","d":"m 559.2,340 c 0.4,0.3 0.4,128.4 0.1,128.8 -0.2,0.1 -19.4,0.2 -42.7,0.2 l -42.4,0.1 -0.1,-64.5 c -0,-35.5 0.2,-64.6 0.4,-64.8 0.6,-0.4 84.4,-0.2 84.7,0.1 z m 0,0","contrato":"100276","cx":516.1,"cy":381.6,"r":42.0},{"id":"L1-24","d":"m 405.3,244.4 c 0.1,52.1 0.2,94.8 0.4,94.9 0.1,0.2 14.4,0.3 31.6,0.3 17.2,0.1 31.9,0.1 32.8,0.2 l 1.3,0 v 129 l -10.1,0.1 c -26.8,0.1 -52.5,0 -52.9,-0.2 -0.2,-0.1 -3.1,-3.8 -6.2,-8 -3.1,-4.2 -6,-7.8 -6.2,-8 -0.2,-0.2 -20.9,-0.3 -46,-0.3 h -45.6 v -227.5 h 12.4 c 6.9,0 12.6,-0.2 12.8,-0.4 0.2,-0.2 0.3,-17.1 0.3,-37.4 0,-20.3 0.2,-37.1 0.4,-37.2 0.1,-0.2 17.1,-0.2 37.6,-0.1 l 37.3,0.1 z m 0,0","contrato":"1010","cx":366.4,"cy":385.5,"r":61.1},{"id":"L1-25","d":"m 194.3,149.8 c 0.5,0.3 0.6,11.6 0.8,52.4 l 0.1,51.9 20.9,0.2 20.8,0.1 -0.1,17.9 -0.2,17.9 -3.2,2.8 c -6.4,5.5 -16.9,14.4 -22.2,18.9 -2.9,2.6 -5.6,4.6 -5.9,4.6 -0.4,0.1 -12.4,0.1 -27,0.2 l -26.4,0.1 v -83.3 c 0,-45.8 0.2,-83.5 0.4,-83.6 0.4,-0.5 41.2,-0.4 42,0.1 z m 0,0","contrato":"59","cx":183.9,"cy":281.4,"r":32.5},{"id":"L1-26","d":"m 1446.4,571.1 c 0,37.9 -0.1,48.3 -0.6,48.6 -0.7,0.6 -117.9,0.9 -119.5,0.4 -0.9,-0.2 -0.9,-3.2 -0.9,-48.8 v -48.5 h 121 z m 0,0","contrato":"124","cx":1373.4,"cy":570.9,"r":47.8},{"id":"L1-27","d":"m 1532.1,552.6 c -0.1,16.2 -0.4,38.1 -0.6,48.5 l -0.3,18.9 -40.6,0.2 c -32.4,0.1 -40.7,0.1 -41,-0.4 -0.2,-0.4 -0.4,-22.2 -0.3,-48.7 v -48 l 40.7,-0.2 c 22.4,-0.1 41.1,-0.1 41.6,-0 0.9,0.2 0.9,1.4 0.5,29.8 z m 0,0","contrato":"12605","cx":1489.3,"cy":562.7,"r":40.1},{"id":"L1-28","d":"m 1322.9,571.1 c 0,38.7 -0.1,48.2 -0.6,48.7 -0.4,0.4 -10.1,0.5 -31.4,0.4 -16.9,-0.1 -31,-0.2 -31.2,-0.2 -0.3,-0.1 -0.5,-15.5 -0.4,-48.4 l 0.1,-48.4 30.9,-0.2 c 17,-0.1 31.3,-0.1 31.8,-0 0.8,0.1 0.8,2.8 0.8,48.3 z m 0,0","contrato":"","cx":1289.3,"cy":552.7,"r":30.6},{"id":"L1-29","d":"m 1688,559.5 c 0.3,1.1 0.4,35.9 0.1,36.7 -0.2,0.6 -2.6,2.9 -5.2,5.2 -2.6,2.3 -8.3,7.4 -12.6,11.3 l -7.9,7.1 -12.8,0.1 c -7.1,0.1 -18.8,0.1 -25.9,0 -7.1,-0.1 -13.3,-0.1 -13.6,-0.1 -0.5,0 -0.7,-6.3 -0.7,-30 v -30 l 38.9,-0.1 c 21.3,-0.1 39,-0.1 39.2,-0.2 0.2,-0.1 0.3,-0.1 0.4,0 z m 0,0","contrato":"19","cx":1637.4,"cy":587.4,"r":28.6},{"id":"L1-30","d":"m 1687.8,523 c 0.3,0.3 0.8,31.9 0.4,33 l -0.2,1.1 -38.9,-0.1 c -21.4,-0.1 -39.1,-0.2 -39.2,-0.2 -0.2,0 -0.4,-7.6 -0.4,-17 v -17 l 10.4,-0.1 c 11.9,-0.2 67.8,0.1 67.9,0.2 z m 0,0","contrato":"9","cx":1625.4,"cy":538.7,"r":17.2}]},"L2":{"vb":[137,34,1627,1169],"corredor":["m 246.4,261.8 c 0.3,0.3 0.4,2.2 0.5,15.6 l 0.1,6.7 15.6,-0.1 15.6,-0.1 0.1,57 0.1,57.1 1.8,0.4 c 1,0.2 20.4,0.2 43.2,0.1 l 41.4,-0.2 0.2,1.5 c 0.1,0.9 0.2,93.4 0.2,205.6 0,112.2 0.1,204.9 0.1,206.1 0.1,2 0.4,2.4 4.7,7 2.6,2.7 6.9,7.3 9.6,10.4 2.7,3 7.1,7.7 9.6,10.4 2.6,2.7 5.5,5.9 6.5,7 l 1.6,2 -0.1,9.5 -0.1,9.6 -5.1,4.4 c -2.9,2.3 -5.4,4.6 -5.7,5 -0.7,1.1 -0.6,41.9 0.2,43.5 0.7,1.3 4.8,6.4 11.9,14.4 2.4,2.7 5.4,6.4 6.9,8.2 1.4,1.9 3,3.6 3.5,3.8 0.4,0.2 10.5,0.3 22.3,0.2 L 452.8,946.5 457.5,941 c 2.6,-3.1 4.9,-5.5 5,-5.5 0.2,0 2.9,3.3 5.9,7.4 3.1,4.1 6.2,8.1 7,9 l 1.4,1.6 14.8,0.3 c 8.1,0.1 15.4,0.1 16.2,-0.1 l 1.5,-0.4 0.1,-17.8 c 0,-9.8 0.1,-17.9 0.1,-18.2 0,-0.3 2.1,-3.1 4.5,-6.1 2.5,-3.1 4.5,-5.8 4.5,-6.1 0,-0.6 -6.7,-7.1 -10.4,-10.2 l -1.8,-1.4 -21.2,-0.2 -21.3,-0.2 -0.1,-21.5 c -0.1,-19.5 -0.1,-21.6 0.7,-22.1 0.6,-0.4 12,-0.6 48.5,-0.6 H 560.5 v 35.4 l -6.9,-0.3 C 549.9,883.5 545.2,883.5 543.4,883.7 L 540,884.1 l 0.1,35.2 0,35.2 1.6,0.1 c 0.9,0 12.6,0 25.9,0 h 24.4 l 5.2,-6.4 c 2.9,-3.5 7.1,-8.6 9.3,-11.4 2.2,-2.8 5.3,-6.4 6.8,-8.1 l 2.7,-3.1 h 91 l 3.6,3.9 c 7.6,8.3 18.8,19.9 37.9,39.4 l 8.9,9.1 -0.1,22.7 c -0.1,12.5 -0.1,25.3 0,28.6 V 1035 l 35.9,0.1 35.9,0.1 0.1,44.1 L 829.5,1123.5 h 146 v -43.8 c 0,-34.6 0.1,-43.8 0.6,-43.8 0.3,0 62.7,0 138.5,-0.1 75.9,0 138.1,0.1 138.2,0.3 0.4,0.4 0.5,151.1 0.2,153.4 L 1252.9,1191 H 756 v -95.9 L 730.6,1095 h -25.4 l -3.9,2.1 c -2.2,1.1 -7.3,3.9 -11.5,6.2 l -7.5,4.2 -35.3,0.1 c -28.2,0.1 -35.5,-0.1 -36.2,-0.6 -0.4,-0.3 -2.9,-3.3 -5.6,-6.6 -2.6,-3.4 -5.5,-6.8 -6.3,-7.7 L 597.3,1091 h -44.4 l -1.6,1.6 c -0.9,0.9 -4.2,4.6 -7.4,8.2 l -5.9,6.6 -68.1,0.1 c -37.5,0.1 -70.8,0.1 -74.1,0 -3.3,-0.1 -6.9,0.1 -7.9,0.2 l -1.9,0.3 -0.1,20.8 -0.1,20.8 -5.2,4.2 -5.2,4.3 -11.5,0.5 -0.1,16.1 L 363.5,1191 h -52 v -32.5 h -13.8 l -9,-9 -0.1,-6.1 c -0.1,-6.2 -0.5,-22.8 -0.7,-26.9 -0.1,-1.2 0.1,-2.8 0.2,-3.4 0.2,-0.5 0.4,-15.6 0.4,-33.4 l 0.1,-32.4 4.5,-3.2 c 2.5,-1.7 5.8,-4 7.2,-5 1.5,-1 2.9,-1.9 3,-2 0.1,-0.1 0.2,-11.6 0.1,-25.5 l -0.1,-25.3 -4.5,-4.6 -4.6,-4.6 v -17 c 0,-15.4 -0.1,-17 -0.9,-17.9 -4.1,-4.6 -10.3,-11.6 -15.1,-17.1 L 272.9,918.5 211.3,918.4 149.8,918.2 149.6,889.4 149.5,860.5 l 13,0.1 c 7.1,0 13.1,-0.1 13.3,-0.2 0.2,-0.2 0.3,-6.2 0.2,-13.4 l -0.1,-13 H 229.5 v 34.5 l 2.4,0.1 c 1.3,0 7.8,0 14.4,0 C 252.9,868.5 258.6,868.5 259,868.5 c 0.6,0 0.8,-23.4 0.6,-208.4 C 259.6,545.5 259.4,451.4 259.2,451.1 259.1,450.6 251.8,450.5 224.9,450.5 H 190.8 L 190.9,356 191,261.5 l 8.6,-0.1 c 13.7,-0.2 46.5,0.1 46.8,0.4 z m 0,0"],"espacos":[{"id":"L2-01","d":"M 680.9,1150.4 680.8,1190.8 646.1,1190.9 611.6,1191 v -40.1 c 0.1,-22.1 0.1,-40.3 0.2,-40.5 0.1,-0.2 15.8,-0.3 34.7,-0.4 H 681 Z m 0,0","contrato":"100066","cx":645.6,"cy":1144.0,"r":34.4},{"id":"L2-02","d":"m 537,1150.5 v 40.5 h -73.2 l 0.1,-40.1 c 0,-22.1 0.1,-40.2 0.1,-40.5 C 464,1110.1 480.4,1110 500.5,1110 H 537 Z m 0,0","contrato":"337","cx":499.8,"cy":1146.0,"r":36.3},{"id":"L2-03","d":"M 461.5,1150.4 V 1191 h -95.4 l -0.2,-14.4 c -0.1,-7.9 -0.1,-14.7 0,-15 0.2,-0.4 1.6,-0.6 4.8,-0.6 h 4.6 l 6.6,-5.1 6.6,-5 v -40.7 l 36.5,-0.1 36.5,-0.1 z m 0,0","contrato":"100087","cx":423.8,"cy":1145.9,"r":36.3},{"id":"L2-04","d":"m 163.4,1106.5 c 0.4,0 0.5,-0.2 0.3,-0.6 -0.2,-0.4 0,-0.3 0.5,0.1 0.8,0.6 2.8,0.7 11.8,0.6 5.9,-0 15.4,-0.1 21.1,-0.2 11.3,-0.1 45.4,-0.1 49,0.1 1.2,0.1 10.6,0.1 20.9,0.2 10.2,0.1 18.8,0.2 19,0.5 0.2,0.2 0.4,9.9 0.4,21.4 0,15.1 0.2,21.4 0.6,22.1 0.3,0.6 2.6,3 5.1,5.5 l 4.6,4.5 6.3,0.2 6.4,0.2 v 29.5 l -79.9,0.1 L 149.5,1191 l -0.1,-17.2 c 0,-9.5 0,-18.4 0,-19.8 0,-1.4 0,-12.5 0,-24.8 l 0.1,-22.2 6.1,-0.2 c 5.1,-0.1 6.1,-0.2 6,-0.9 -0.2,-0.6 -0.1,-0.6 0.4,-0.1 0.3,0.3 0.9,0.6 1.3,0.6 z m 0,0","contrato":"82","cx":189.4,"cy":1147.5,"r":40.1},{"id":"L2-05","d":"M 753.5,1144.2 V 1191 h -70 v -40.4 c 0,-22.2 0.2,-40.6 0.4,-41 0.5,-0.8 19.2,-11 21.2,-11.6 0.9,-0.2 12.1,-0.5 25,-0.5 L 753.5,1097.5 Z m 0,0","contrato":"204","cx":717.5,"cy":1131.5,"r":34.4},{"id":"L2-06","d":"m 597.4,1094.6 c 7.9,9.4 11.5,14.2 11.8,15.8 0.4,2.2 0.3,78.4 -0.1,79.7 -0.2,0.8 -2.3,0.9 -34.9,0.9 H 539.5 v -81.3 l 1.1,-1.6 c 0.6,-0.8 3.8,-4.4 7.1,-8.1 l 6,-6.6 H 596.5 Z m 0,0","contrato":"100203","cx":573.5,"cy":1127.5,"r":34.4},{"id":"L2-07","d":"m 297.9,1037.9 c 0,0.2 -1.9,1.6 -4.2,3.1 -2.3,1.5 -5,3.4 -5.8,4.1 l -1.6,1.3 0.2,28.8 c 0.2,20.6 0,28.8 -0.3,29.1 -0.8,0.4 -135.2,0.6 -136,0.1 -0.5,-0.2 -0.6,-8.1 -0.6,-33.2 0,-18.1 0.1,-33.1 0.4,-33.2 0.4,-0.5 148.1,-0.5 148.1,0 z m 0,0","contrato":"100082","cx":181.5,"cy":1069.5,"r":32.5},{"id":"L2-08","d":"m 1752.5,1113.5 v 77.5 h -497 v -77.4 c 0,-51.2 0.1,-77.5 0.5,-77.7 0.2,-0.1 112.1,-0.1 248.5,0 l 248,0.1 z m 0,0","contrato":"20102","cx":1333.5,"cy":1111.8,"r":74.5},{"id":"L2-09","d":"m 272.2,921.6 c 0.7,0.6 2.4,2.4 3.6,4 3.3,4 10.9,12.6 13.7,15.8 L 292,943.9 v 14.2 c 0,7.8 0.1,15.6 0.4,17.3 0.3,3.1 0.3,3.2 4.8,7.9 L 301.5,988 301.4,1011.4 301.2,1034.8 225.4,1034.9 149.5,1035 v -56.9 c 0,-31.3 0.1,-57.1 0.4,-57.2 C 150,920.6 177.4,920.5 210.6,920.5 h 60.4 z m 0,0","contrato":"217","cx":205.5,"cy":976.5,"r":55.4},{"id":"L2-10","d":"m 510.4,900.1 c 2.7,2.6 5,4.8 5.1,5.1 0.1,0.2 -0.4,1.1 -1.1,1.8 -2.2,2.3 -6.4,7.8 -7.2,9.2 -0.6,1.2 -0.8,4.2 -0.7,17.5 0.1,8.9 0.1,16.5 0.1,16.9 -0.1,0.8 -1.4,0.8 -13.7,0.8 -7.5,0 -14,-0.1 -14.5,-0.2 -0.8,-0.2 -4.6,-4.8 -10.5,-12.8 -1.5,-2.1 -3,-4 -3.3,-4.1 -0.4,-0.2 -0.6,-6.2 -0.6,-19.6 V 895.5 h 41.5 z m 0,0","contrato":"100181","cx":484.0,"cy":915.5,"r":21.0},{"id":"L2-11","d":"M 1752.4,941.1 1752.5,1033.5 H 973 l -0.1,43.8 L 972.8,1121 902.4,1121.1 832,1121.2 l -0.1,-7 C 831.8,1110.4 831.8,1090.5 831.8,1070 v -37.2 l -36.1,0.1 -36.2,0 0.1,-28.2 0.1,-28.2 -3.2,-3.1 C 754.6,971.6 750.9,967.8 748,964.8 745.1,961.7 735.1,951.3 725.6,941.6 L 708.5,924 v -37.4 c 0,-20.6 0.1,-37.6 0.4,-37.8 0.1,-0.2 235,-0.3 521.8,-0.2 L 1752.2,848.8 Z m 0,0","contrato":"205","cx":900.5,"cy":954.6,"r":103.1},{"id":"L2-12","d":"M 705.9,885.9 706,923 h -88.2 l -0.1,-36.8 -0.1,-36.8 1.1,-0.4 c 0.6,-0.2 19.7,-0.4 44.1,-0.4 l 43,0.1 z m 0,0","contrato":"100303","cx":653.6,"cy":884.6,"r":36.3},{"id":"L2-13","d":"m 614.9,849.1 c 0.4,0.5 0.6,11.6 0.5,37.2 L 615.2,922.8 612,926.7 c -1.8,2.2 -5.1,6.2 -7.5,9 -2.4,2.8 -5.7,6.9 -7.4,9.1 -1.8,2.2 -4,4.9 -5,5.9 l -1.8,1.9 h -48.4 l 0.3,-2.3 C 542.4,948.9 542.5,934 542.5,917.1 V 886.2 h 9.4 c 5.2,0 9.8,-0.1 10.3,-0.4 C 562.9,885.6 563,884.2 563,867 v -18.5 h 25.7 c 20.4,0 25.8,0.1 26.2,0.6 z m 0,0","contrato":"17","cx":575.9,"cy":914.5,"r":34.4},{"id":"L2-14","d":"m 461.4,890.8 0.1,42 -4.8,5.6 C 454.1,941.4 451.5,944 450.9,944.2 449,944.7 411,944.6 410.1,944 c -0.5,-0.2 -2.8,-2.8 -5.1,-5.6 -2.3,-2.8 -6,-7.1 -8.2,-9.6 -2.2,-2.5 -5,-5.8 -6.1,-7.2 L 388.5,918.9 v -41.2 l 2.9,-2.5 c 1.6,-1.3 4,-3.3 5.4,-4.3 1.4,-1.1 2.6,-2.2 2.9,-2.7 0.2,-0.5 0.3,-5 0.3,-10 l 0.1,-9.1 6.6,-0.2 C 410.2,848.8 424.1,848.8 437.2,848.8 h 24 z m 0,0","contrato":"100294","cx":424.5,"cy":890.8,"r":34.4},{"id":"L2-15","d":"m 256.5,785.3 c 0.2,0.2 0.6,18.6 0.8,40.8 l 0.4,40.4 -13,-0.1 c -9.5,-0.1 -12.8,-0.3 -12.8,-0.8 0,-0.3 0.1,-8 0.1,-17.2 L 232.1,831.8 H 173.8 l -0.1,12.5 c -0,6.9 -0.1,12.9 -0.1,13.4 0,0.8 -0.9,0.9 -11.2,0.9 -6.2,0 -11.6,-0.1 -12,-0.3 C 149.6,857.9 149.5,854.2 149.5,822 c 0,-19.8 0.1,-36.1 0.4,-36.1 0.2,-0.2 22.2,-0.4 48.9,-0.6 26.7,-0.2 48.6,-0.4 48.6,-0.4 0.3,-0.4 8.8,0.1 9.1,0.4 z m 0,0","contrato":"100147","cx":171.5,"cy":806.7,"r":22.9},{"id":"L2-16","d":"M 461.2,763.1 V 846.2 h -61.9 l -3.6,-3.8 c -1.9,-2.1 -6.7,-7.1 -10.6,-11.2 -3.9,-4.1 -9.4,-10.1 -12.4,-13.4 L 367.5,811.9 V 680.1 l 7.6,-0.2 c 4.2,-0.1 25.2,-0.1 46.9,-0.1 h 39.2 z m 0,0","contrato":"336","cx":413.5,"cy":725.8,"r":45.8},{"id":"L2-17","d":"m 257,730.8 c 0,28.1 -0.1,51.2 -0.4,51.3 -0.2,0.2 -24.4,0.4 -53.8,0.6 L 149.5,783.1 v -51.5 c 0,-28.3 0.1,-51.6 0.2,-51.7 0.1,-0.1 24.3,-0.2 53.8,-0.2 L 257,679.6 Z m 0,0","contrato":"100313","cx":199.5,"cy":729.6,"r":49.7},{"id":"L2-18","d":"M 531.3,248.1 531.2,450.2 H 367.8 L 367.6,422.9 367.5,395.4 324.4,395.6 281.2,395.6 281.1,338.6 281,281.5 h -15.8 c -8.6,0 -15.8,-0.1 -15.8,-0.4 -0.1,-3.7 -0.4,-22 -0.4,-22.2 -0.1,-0.1 -13.1,-0.2 -28.9,-0.2 L 191.2,258.8 191.1,152.4 191,46 h 340.3 z m 0,0","contrato":"100","cx":385.0,"cy":190.0,"r":139.3},{"id":"L2-19","d":"m 645,1038.2 c -7.4,-0.2 -6.9,-0.1 -9.4,-2.8 -2,-2.3 -12.2,-14.6 -14.1,-17.1 l -1.5,-2 5.7,-5.6 c 6.3,-6.2 11.9,-11.1 13,-11.5 0.9,-0.3 9.9,-0.5 26.1,-0.4 l 12.3,0.1 2.3,3.4 c 1.2,1.9 4.5,6.6 7.3,10.5 2.8,3.9 5.3,7.5 5.7,8.1 l 0.6,1 -1.9,1.7 c -1.1,0.9 -3.1,2.6 -4.5,3.8 -1.4,1.2 -4.6,3.8 -7,5.9 -2.4,2.1 -4.9,4 -5.5,4.3 -2.1,0.9 -12.4,1.1 -28.9,0.7 z m 0,0","contrato":"294","cx":646.0,"cy":1016.8,"r":19.1},{"id":"L2-20","d":"m 300,537.2 c 0.1,-2.9 0.2,-11.2 0.2,-18.5 0.1,-7.3 0.2,-15.2 0.2,-17.4 l 0.1,-4.1 h 25.3 l 0.1,22.4 c 0.1,12.3 0.1,22.5 0,22.5 -0,0 -6,0.1 -13.1,0.2 l -13.1,0.1 z m 0,0","contrato":"324","cx":311.9,"cy":509.2,"r":13.4},{"id":"L2-21","d":"m 300.8,780.6 c -2.6,-0.1 -4.7,-0.2 -4.7,-0.2 -0,-0 -0.1,-9.3 -0.1,-20.6 v -20.6 l 2.1,-0.1 c 1.2,-0.1 7.8,-0.1 14.8,-0.1 h 12.6 l 0.1,0.7 c 0.2,1.6 0.6,18 0.6,29.1 l -0,11.9 h -9.1 c -5,0 -9.7,0 -10.4,0.1 -0.7,0 -3.4,0 -5.9,-0.1 z m 0,0","contrato":"100126","cx":310.0,"cy":752.9,"r":15.3},{"id":"L2-22","d":"m 298.6,828.9 c -1.2,-0.1 -2.2,-0.1 -2.2,-0.2 -0.2,-0.2 -0.2,-9.7 -0.1,-26.2 l 0.1,-15.1 0.7,-0.1 c 0.4,-0 7,-0.1 14.8,-0.2 l 14.1,-0.1 0.1,2.7 c 0.5,12.9 0.6,22.8 0.5,32 l -0.1,7.2 -12.8,-0 c -7.1,-0 -13.8,-0.1 -14.9,-0.1 z m 0,0","contrato":"100314","cx":310.2,"cy":801.1,"r":15.3}]},"L3":{"vb":[184,34,1599,1149],"corredor":["M 271.6,62.4 271.8,79.2 285.6,79.4 299.5,79.5 V 133 h 10.4 c 7.8,0 10.6,0.1 10.9,0.6 0.4,0.4 0.5,14.1 0.5,41.1 0,22.2 0,43.2 0.1,46.6 L 321.5,227.5 l 4.1,-0.2 c 4.6,-0.2 3.6,-0.9 10.4,6.7 16.9,18.9 20.7,23.2 24.4,27.4 2.3,2.7 6.4,7.2 9,10.1 2.7,2.9 7.1,7.9 9.9,11 2.8,3.1 5.5,6.2 6.1,6.8 2.6,2.3 2.4,-1.9 2.5,79.5 0,41.8 0.1,76.1 0.3,76.2 0.1,0.2 4.5,0.2 9.7,0.3 5.1,0 9.6,0.2 9.9,0.4 0.2,0.2 0.4,81.4 0.5,180.2 0,99 0.1,180.8 0.1,181.9 0,2.1 2.2,5.5 8.9,13.8 1.4,1.8 4.2,5.1 6.1,7.6 l 3.4,4.4 v 41.4 c -0.1,22.8 0,44.1 0,47.5 L 427,928.5 705.1,928.6 983.2,928.8 v 85.5 L 743.9,1014.4 504.5,1014.5 l -0.1,39.1 -0.1,39.1 -44.5,0.1 -44.5,0.1 -0.1,17.1 -0.1,17.2 -4.2,4.2 -4.2,4.2 -6.9,0.2 -6.9,0.2 -0.1,16.8 c -0.1,9.2 -0.2,17 -0.3,17.3 -0.2,0.3 -6,0.5 -19.2,0.5 L 354.2,1170.8 354.1,1153.9 354,1137.1 l -2.1,-0.3 c -1.2,-0.2 -3.7,-0.3 -5.6,-0.2 l -3.4,0.1 L 334.2,1128 v -57.4 c 0,-31.6 0.1,-70.4 0.4,-86.4 0.2,-15.9 0.4,-35.4 0.4,-43.2 v -14.2 l -7.4,-7.6 C 323.5,915.1 318.2,909.8 315.9,907.2 c -2.3,-2.4 -6.1,-6.4 -8.5,-8.9 l -4.3,-4.4 -53.3,0.1 L 196.5,894.1 V 834.5 h 25 V 812 l 18.9,-0.1 c 10.4,-0.1 20,-0.1 21.4,-0.1 l 2.5,-0.1 0.5,22.5 19.9,0.1 L 304.5,834.5 V 443 H 237 V 45.5 h 34.5 z"],"espacos":[{"id":"L3-01","d":"m 504.4,1132.9 c 0.1,20.7 -0,37.7 -0.2,37.7 -0.2,0.1 -24.8,0.1 -54.8,0.1 L 395,1170.8 l 0.1,-16.2 0.1,-16.2 5.5,0.1 5.6,0.1 5.3,-4.7 c 5.2,-4.6 5.3,-4.7 5.6,-7.3 0.2,-1.4 0.3,-8.9 0.1,-16.5 -0.1,-7.6 -0.1,-14.1 0,-14.4 0.2,-0.5 9.1,-0.6 43.5,-0.5 L 504.2,1095.2 Z","contrato":"","cx":453.0,"cy":1131.1,"r":36.3},{"id":"L3-02","d":"m 983.2,1017.3 c 0.2,0.4 0.3,35.1 0.3,76.9 v 76.1 l -2.2,0.2 c -1.2,0.1 -108.4,0.2 -238.3,0.1 H 506.9 l -0.1,-76.8 c -0.1,-42.2 0,-76.8 0.1,-77.1 0.1,-0.2 107.2,-0.4 238.1,-0.4 216.4,0 237.9,0.1 238.2,0.8 z","contrato":"","cx":584.7,"cy":1092.5,"r":74.5},{"id":"L3-03","d":"m 331.7,1017.3 c 0.2,0.4 0.3,25.6 0.3,56 V 1128.5 l 4.3,4.6 c 2.4,2.5 4.8,4.9 5.2,5.2 0.5,0.3 2.9,0.7 5.4,0.8 l 4.6,0.1 -0.1,15.5 c 0,10.6 -0.2,15.6 -0.6,15.8 -0.3,0.2 -35.2,0.3 -77.6,0.2 L 196.2,1170.8 196.4,1168 c 0,-1.5 0.1,-36.1 0.1,-76.9 l 0.1,-74.1 4.4,-0.2 c 2.4,-0.1 32.8,-0.2 67.4,-0.3 57.5,-0.1 63.1,-0.1 63.4,0.7 z","contrato":"100240","cx":262.2,"cy":1082.6,"r":64.9},{"id":"L3-04","d":"m 332.5,957.4 c 0,11.5 -0.1,29.1 -0.4,39 L 331.9,1014.5 H 196.5 v -77.4 l 2.1,-0.2 c 1.2,-0.1 31.8,-0.2 68,-0.2 L 332.5,936.5 Z","contrato":"100054","cx":234.5,"cy":974.5,"r":38.2},{"id":"L3-05","d":"m 305.9,900.1 c 1.9,2 8.4,8.8 14.5,15.1 6.2,6.3 11.5,12.1 11.9,12.9 0.4,0.8 0.7,2.4 0.6,3.5 L 332.8,933.8 322,934 c -5.9,0.1 -36.6,0.3 -68.1,0.4 L 196.5,934.6 V 896.5 h 106.1 z","contrato":"","cx":214.5,"cy":914.5,"r":19.1},{"id":"L3-06","d":"M 1771.2,927.9 V 1021 h -120 l -120,0.1 -0.1,-18.5 L 1531,984.1 h -47.6 c -26.2,0 -47.9,0 -48.2,-0.1 -0.5,0 -0.6,-4.9 -0.8,-21.9 L 1434.2,940.2 l -24.1,0.2 -24.1,0.2 -0.1,-7.9 c -0.2,-23.6 -0.3,-97.5 -0.1,-97.8 0.1,-0.2 86.9,-0.3 192.8,-0.2 L 1771.2,834.8 Z","contrato":"205","cx":1599.7,"cy":926.6,"r":89.8},{"id":"L3-07","d":"M 1383.4,888.6 1383.5,942.5 h 48.5 v 21.2 c 0,11.7 0,21.4 -0.1,21.6 0,0.2 0.2,0.6 0.7,0.8 0.3,0.2 22.1,0.4 48.3,0.4 H 1528.5 l 0.1,16.6 c 0,9.1 0.1,17.2 0.2,17.9 0.1,0.7 0.1,1.6 0.1,1.9 0.1,0.5 24.8,0.6 121.2,0.8 l 121.1,0.1 0.1,73.6 0.1,73.6 -392.6,-0.1 -392.6,-0.1 -0.2,-11.7 c -0.3,-14.1 -0.4,-323.6 -0.1,-324.1 0.1,-0.2 89.6,-0.3 198.8,-0.2 L 1383.2,834.8 Z","contrato":"20102","cx":1153.7,"cy":1000.6,"r":160.4},{"id":"L3-08","d":"m 983.4,880.3 0.1,45.6 -12.2,0.3 c -13.1,0.4 -139.1,0.3 -140.1,-0.1 -0.5,-0.2 -0.6,-9.5 -0.6,-45.9 L 830.6,834.5 906.9,834.6 983.2,834.8 Z","contrato":"","cx":874.5,"cy":878.5,"r":43.9},{"id":"L3-09","d":"m 828.3,880.1 c 0.1,32.6 -0.1,45.5 -0.5,45.8 -0.6,0.4 -45.3,0.6 -48.4,0.2 L 777.5,925.9 V 834.5 l 25.4,0.1 L 828.2,834.8 Z","contrato":"","cx":801.5,"cy":858.5,"r":24.8},{"id":"L3-10","d":"m 775.2,835.4 c 0.4,1.3 0.2,89.4 -0.1,90 C 774.8,925.9 728.2,926.5 715.9,926.1 L 709.5,925.9 V 834.5 h 32.7 c 30.8,0 32.8,0.1 33,0.9 z","contrato":"","cx":741.5,"cy":866.5,"r":32.5},{"id":"L3-11","d":"m 707.2,835.4 c 0.4,1.4 0.3,89.3 -0.1,89.9 -0.2,0.4 -9.5,0.6 -33.6,0.8 L 640.2,926.2 640.1,880.4 640,834.5 h 33.4 c 31.4,0 33.5,0.1 33.8,0.9 z","contrato":"","cx":672.0,"cy":866.5,"r":32.5},{"id":"L3-12","d":"m 637.4,880.3 -0.1,45.8 -31.1,0.1 c -17.1,0.1 -31.4,-0.1 -31.8,-0.2 -0.5,-0.3 -0.7,-9.4 -0.8,-45.2 C 573.5,856 573.6,835.6 573.7,835.1 573.9,834.6 579.8,834.5 605.8,834.5 h 31.8 z","contrato":"","cx":603.5,"cy":864.5,"r":30.6},{"id":"L3-13","d":"m 571.2,835.3 c 0.2,0.4 0.3,21 0.3,45.8 V 926 l -19.6,0.1 c -22.8,0.1 -45.4,0 -46.2,-0.4 -0.5,-0.1 -0.6,-10.3 -0.6,-45 0,-24.6 0.1,-45.1 0.3,-45.5 0.2,-0.6 4.8,-0.8 32.9,-0.8 29.3,0 32.6,0.1 32.9,0.8 z","contrato":"","cx":537.1,"cy":866.5,"r":32.5},{"id":"L3-14","d":"m 502.7,836.3 c 0.5,2.6 0.2,89.2 -0.3,89.5 -0.2,0.1 -16.8,0.3 -36.8,0.3 L 429.2,926.2 429.1,880.4 429,834.5 h 73.4 z","contrato":"","cx":465.0,"cy":870.5,"r":36.3},{"id":"L3-15","d":"m 502.6,786.9 c 0,16.8 0.1,33.6 0.1,37.6 l 0.1,7.2 -9,0.4 c -9.7,0.5 -63.5,0.1 -64.8,-0.4 -0.4,-0.1 -2.4,-2.4 -4.4,-4.9 -2,-2.6 -5.9,-7.6 -8.8,-11.1 l -5.1,-6.5 -0.1,-25.8 c -0.1,-14.1 0,-26 0.1,-26.4 C 410.9,756.6 419.8,756.5 456.8,756.5 h 45.8 z","contrato":"","cx":446.6,"cy":792.5,"r":36.3},{"id":"L3-16","d":"m 302,766.4 c 0,5.4 0.1,22.5 0.1,37.9 l 0.1,28 L 267.2,832.1 267.1,820.8 267,809.5 243.1,809.6 219.2,809.8 219.1,820.9 219,832 h -22.5 v -74.9 l 1.6,-0.2 c 0.9,-0.1 24.6,-0.2 52.8,-0.2 L 302,756.5 Z","contrato":"","cx":222.5,"cy":782.5,"r":26.7},{"id":"L3-17","d":"m 502.5,669.1 c 0,0.3 0,19.5 0.1,42.5 0,23 -0.1,42 -0.3,42.2 -0.4,0.4 -88.9,0.8 -90.7,0.4 L 410.5,754 v -42.4 c 0,-23.3 0.1,-42.6 0.4,-42.7 0.1,-0.2 20.8,-0.4 46,-0.4 36.2,0 45.6,0.1 45.6,0.6 z","contrato":"","cx":452.5,"cy":710.5,"r":42.0},{"id":"L3-18","d":"m 302.1,678.1 c 0.3,13.3 0.3,72.2 0,74.5 l -0.2,1.9 H 196.5 L 196.4,712 c -0.1,-23.4 -0,-42.8 0,-43 0.2,-0.4 18.2,-0.5 52.9,-0.5 h 52.7 z","contrato":"","cx":238.3,"cy":710.5,"r":42.0},{"id":"L3-19","d":"m 571.2,244.2 v 198.5 L 480.6,442.9 389.9,443 390,367.6 c 0,-41.5 0.1,-75.8 0,-76.2 0,-0.5 -1.8,-2.8 -3.9,-5 C 381.2,281.2 378.1,277.8 374,273 c -1.8,-2.1 -5.4,-6.1 -8.1,-9 -2.6,-2.9 -6.3,-7.1 -8.2,-9.2 -1.9,-2.2 -5.7,-6.5 -8.5,-9.5 C 344,239.6 334.6,228.9 332.6,226.4 331.5,225.1 331.2,225 327.4,225 H 323.5 L 323.4,177.9 323.2,130.8 312.5,130.9 301.8,131.1 301.9,104 302.1,77 H 274 V 61.6 c 0,-8.5 0.1,-15.6 0.4,-15.8 0.1,-0.2 67,-0.3 148.6,-0.2 L 571.2,45.8 Z","contrato":"100167","cx":448.0,"cy":167.6,"r":118.4}]},"L4":{"vb":[138,34,1627,1169],"corredor":["M 226.4,64.4 226.5,82.5 h 2.1 c 1.2,0.1 7.5,0 14,0 L 254.5,82.4 v 1.4 c 0,0.8 0.1,12.2 0.1,25.4 l 0.1,24 10.5,0.5 0.1,2 v 2 l 2.8,0.2 c 1.5,0.1 3.8,0.1 5.2,0 2.4,-0.2 2.4,-0.4 2.6,-1.8 0.1,-0.9 0.1,-1.8 0.1,-2.1 C 276,133.6 290.6,133.5 347.1,133.5 c 39.1,0 71.6,0.1 72.2,0.3 1,0.3 1.1,0.6 0.8,2 -0.2,1.4 -0.1,1.7 0.9,1.9 0.6,0.1 7.1,0.2 14.4,0.1 L 448.6,137.8 448.7,91.9 448.8,46 h 82.5 l 0.1,55.6 c 0.1,30.6 0,56 -0.2,56.5 -0.2,0.8 -3.3,0.9 -56.2,0.9 h -56 l 0.2,55.1 c 0,30.3 0.2,67.4 0.4,82.4 0.2,15 0.4,37.2 0.5,49.5 l 0.2,22.2 -55,0.5 v 311 h 48 l 48,0.1 0.1,84.3 L 461.5,848.5 h 2.4 c 1.3,0 69.2,0 150.9,0 119.7,0 148.7,0.1 149.1,0.6 0.7,0.8 0.9,240.7 0.2,241.1 -0.2,0.1 -6.8,0.3 -14.7,0.4 l -14.2,0.1 -0.1,-73.6 L 735,943.4 541.4,943.6 347.9,943.8 l -0.1,216 h -16.5 l -0.5,31 -13.4,0.1 L 304,1191 l -0.1,-10.9 c 0,-6 -0.1,-12.9 -0.1,-15.4 l -0.1,-4.5 -5.9,-0.1 -5.9,-0.2 0.2,-107.9 0.1,-107.9 -2.8,-0.3 C 287.9,943.6 256,943.5 218.5,943.6 c -39.6,0 -68.3,-0.2 -68.6,-0.4 -0.2,-0.2 -0.4,-54.8 -0.3,-131.8 l 0.1,-131.4 54.9,-0.1 c 30.1,-0.1 54.9,-0.2 55,-0.3 0.1,-0.1 0.1,-51.7 0,-114.6 L 259.5,450.5 H 190.8 L 190.9,343.2 191,236 l 9.9,-0.1 c 5.4,-0 24.1,-0.1 41.4,-0.1 17.4,-0.1 31.9,-0.1 32.6,-0.1 L 275.9,235.5 275.8,198.1 c -0.1,-20.6 -0.1,-37.5 -0.2,-37.6 0,-0.1 -16.1,-0.1 -35.7,-0.1 -19.6,0.1 -38.6,0.1 -42.2,-0.1 L 191,159.9 V 46.1 l 17.6,0 L 226.2,46.2 Z"],"espacos":[{"id":"L4-01","d":"m 732.5,946.9 c 0,0.5 0.1,33.5 0.1,73.4 l 0.1,72.5 15.6,0.1 15.6,0.1 0.3,1.4 c 0.2,0.8 0.2,22.7 0.2,48.9 l -0.1,47.5 -215.5,0.1 -215.5,0.1 0.1,-13.4 c 0,-7.4 0.1,-13.8 0.1,-14.4 0.1,-0.9 0.4,-1 8.2,-1 H 349.8 L 349.9,1054.4 350,946.5 535.1,946.4 c 101.8,-0.1 187.9,-0.2 191.2,-0.2 5.5,-0.1 6.1,0 6.1,0.8 z","contrato":"","cx":471.2,"cy":1066.1,"r":116.5},{"id":"L4-02","d":"m 289.5,947.1 c 0.2,0.3 0.4,48.8 0.4,107.6 0.1,58.9 0.2,107.2 0.4,107.5 0.1,0.2 2.5,0.4 5.6,0.3 L 301.2,1162.2 v 28.5 l -75.9,0.1 L 149.5,1191 v -122.1 c 0,-67.2 0.1,-122.3 0.2,-122.4 0.1,-0.1 31.6,-0.1 69.9,-0.1 54.4,0 69.6,0.2 69.9,0.7 z","contrato":"","cx":219.5,"cy":1014.3,"r":66.9},{"id":"L4-03","d":"m 1752.2,848.9 c 0.2,0.2 0.3,77.2 0.3,171.1 V 1190.8 l -96,0.1 -96,0.1 V 1038.8 L 1348,1038.6 1347.9,944 c -0.1,-79 0.1,-94.7 0.6,-95.1 0.9,-0.6 403.3,-0.6 403.6,0 z","contrato":"","cx":1637.9,"cy":960.5,"r":108.7},{"id":"L4-04","d":"m 1344.9,849.1 c 0.5,0.4 0.6,22.5 0.6,96.2 V 1041 H 1558 v 150 H 766.5 v -171.2 l 0.1,-171.2 h 288.9 c 224,0 289,0.1 289.4,0.6 z","contrato":"","cx":938.5,"cy":1018.5,"r":164.3},{"id":"L4-05","d":"M 531.1,347.9 C 531.1,349.7 531.2,373.5 531.2,400.8 v 49.5 h -163.5 l -0.1,-39.6 -0.1,-39.6 6.1,-0.2 c 3.4,-0.1 15.8,-0.1 27.5,-0.1 H 422.5 l 0.1,-12.5 0.1,-12.5 28,-0.4 c 15.4,-0.2 32.1,-0.4 37.2,-0.5 5.1,-0.1 16.8,-0.2 26.1,-0.3 l 16.8,-0.2 z","contrato":"158","cx":471.5,"cy":396.4,"r":51.6},{"id":"L4-06","d":"M 531.1,238.6 C 531.2,240.9 531.2,265 531.2,292.2 v 49.5 l -7,0.3 c -3.9,0.2 -28.2,0.5 -54.1,0.7 -45.8,0.4 -47.1,0.4 -47.3,-0.6 -0.4,-1.1 -0.8,-26.9 -1.2,-72.8 L 421.4,234.5 h 109.5 z","contrato":"13","cx":473.4,"cy":286.5,"r":51.6},{"id":"L4-07","d":"m 273.2,163.6 c 0.1,0.6 0.2,16.5 0.1,35.3 l -0.1,34.2 -40.8,-0 c -22.4,0 -40.9,-0.1 -41.1,-0.1 C 191.1,233 191,217.1 191,197.8 V 162.5 h 82 z","contrato":"100260","cx":225.0,"cy":196.5,"r":34.4},{"id":"L4-08","d":"m 531.1,161.6 c 0.3,0.8 0.3,69.3 -0.1,69.9 -0.4,0.6 -6.4,0.8 -47.9,0.9 -26,0.1 -50.6,0 -54.5,-0.2 L 421.5,231.9 V 161.5 h 54.8 c 30.1,0 54.8,0.1 54.8,0.1 z","contrato":"12","cx":455.5,"cy":195.5,"r":34.4},{"id":"L4-09","d":"M 446.2,46.8 C 446.4,47.2 446.5,67.3 446.5,91.5 v 44 H 423 l -0.2,-1.1 c -0.2,-0.6 -0.4,-1.6 -0.4,-2.1 -0.1,-1 -0.6,-1 -36.6,-1.1 -20.1,-0.1 -36.8,-0.2 -37.1,-0.3 -0.4,-0.2 -0.6,-11.4 -0.6,-42 -0.1,-23 0,-42 0.1,-42.2 0.2,-0.2 20.8,-0.4 49,-0.5 43.9,-0.1 48.7,0 49,0.7 z","contrato":"332","cx":388.0,"cy":86.0,"r":40.1},{"id":"L4-10","d":"m 345.5,88.5 c 0,33.6 -0.1,42.5 -0.6,42.5 -0.3,0 -16.1,0 -35.1,0 -18.9,0 -34.9,0.1 -35.6,0.3 -0.9,0.2 -1.1,0.6 -1.1,2.1 l 0.1,1.9 -2.4,0.1 c -2.8,0.2 -3.4,-0.3 -2.9,-2.4 0.2,-1.2 0.1,-1.3 -1.8,-1.7 -1.2,-0.2 -3.6,-0.2 -5.4,-0.1 L 257.2,131.2 257.1,106.5 c -0.1,-13.6 -0.2,-25.1 -0.2,-25.4 -0.1,-0.6 -2.4,-0.8 -14.1,-0.8 l -14,-0.1 L 228.7,63.1 228.6,46 H 345.5 Z","contrato":"100306","cx":296.6,"cy":86.0,"r":40.1}]}};
 
@@ -2610,8 +2396,6 @@ window.MAPA_PLANTA = window.MAPA_PLANTA || {"L1":{"vb":[42,137,1826,599],"corred
 const baseContrato = c => String(c == null ? '' : c).split('-')[0].trim();
 const variacao = (a, b) => (b ? (a / b - 1) * 100 : null);
 const pctTxt = (p, casas = 1) => p == null || !isFinite(p) ? '—' : (p > 0 ? '+' : p < 0 ? '−' : '') + Math.abs(p).toLocaleString('pt-BR', { maximumFractionDigits: casas }) + '%';
-const deltaTag = (p, lab, inverso) => p == null || !isFinite(p) ? '' : `<span class="d ${(inverso ? p <= 0 : p >= 0) ? 'up' : 'down'}">${p >= 0 ? '▲' : '▼'} ${Math.abs(p).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% ${lab}</span>`;
-const somaObj = o => Object.values(o || {}).reduce((s, v) => s + (+v || 0), 0);
 const totaisMes = o => { const r = {}; for (const k in (o || {})) r[k] = o[k][0]; return r; };
 const ablNum = l => parseFloat(String((l && l.ABL) || '').replace(',', '.')) || 0;
 const partesDe = l => String((l && l.Partes) || '').split(';').map(x => x.trim()).filter(Boolean).slice(0, 3);
@@ -2675,291 +2459,12 @@ function com21Mes(m) {
   };
 }
 function mesesCom21() { return S.anal ? Object.keys(S.anal.mensal).sort() : []; }
-function mesAnalise() {
-  const ms = mesesCom21();
-  let m = S.ui.anMes;
-  if (!m || (ms.length && !ms.includes(m) && S.ui.painelAba !== 'mapa')) m = S.anal && S.anal.ultima ? S.anal.ultima.slice(0, 7) : today().slice(0, 7);
-  return m;
-}
-
-/* ---------- Gráfico de barras em pares (ano atual × ano anterior) ---------- */
-function pairChart(items) {
-  const W = 340, H = 160, top = 8, bottom = 22;
-  const max = Math.max(1, ...items.map(i => Math.max(i.a || 0, i.b || 0)));
-  const nice = (() => { const p = Math.pow(10, Math.floor(Math.log10(max))); const m = max / p; return [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(x => m <= x) * p; })();
-  const y = v => top + (H - top - bottom) * (1 - v / nice);
-  const bw = W / items.length;
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico comparativo">`;
-  [0.5, 1].forEach(f => { s += `<line x1="0" x2="${W}" y1="${y(nice * f)}" y2="${y(nice * f)}" stroke="var(--line)" stroke-dasharray="3 3"/><text x="${W}" y="${y(nice * f) - 3}" text-anchor="end" font-size="9" fill="var(--muted)">${esc(moneyShort(nice * f))}</text>`; });
-  s += `<line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/>`;
-  items.forEach((it, i) => {
-    const x = i * bw, w = bw * 0.36;
-    s += `<g data-bar="par" data-key="${esc(it.key)}" data-value="${it.a || 0}" data-extra="${it.b || 0}" style="cursor:pointer">
-      <rect x="${x}" y="${top}" width="${bw}" height="${H - top - bottom}" fill="transparent"/>
-      <rect x="${x + bw * 0.12}" y="${y(it.b || 0)}" width="${w}" height="${Math.max(it.b ? 1.5 : 0, y(0) - y(it.b || 0))}" rx="2" fill="var(--line)"/>
-      <rect x="${x + bw * 0.12 + w}" y="${y(it.a || 0)}" width="${w}" height="${Math.max(it.a ? 1.5 : 0, y(0) - y(it.a || 0))}" rx="2" fill="${it.hl ? 'var(--brand-strong)' : 'var(--brand)'}"/>
-      <text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle" font-size="9.5" fill="var(--muted)">${esc(it.label)}</text></g>`;
-  });
-  return s + '</svg>';
-}
-
 function semCom21Html(titulo) {
   return `<div class="gutter section" style="display:grid;gap:12px">
     ${S.analBusy ? '<div class="loading">Carregando dados do Com21…</div>' : S.analErr ? `<div class="alert bad"><div>${esc(S.analErr)}</div></div>` : `<div class="empty" style="padding:24px 8px">${ICON.chart}<div>${esc(titulo)}</div></div>`}
     ${isMaster() && !S.analBusy ? `<button class="btn primary" data-act="importar">${ICON.sync}Importar relatório do Com21</button>` : ''}
     ${!S.analBusy ? `<button class="btn" data-act="analRecarregar">${ICON.sync}Buscar dados de novo</button>` : ''}
   </div>`;
-}
-
-/* ---------- Painel > Lojista (Com21) ---------- */
-VIEWS.analises = () => {
-  if (!S.anal && !S.analBusy && !S.analErr) loadAnal();
-  const A = S.anal;
-  const vazio = !A || !Object.keys(A.mensal || {}).length;
-  const head = `${topbar({ title: 'Painel', sub: 'Vendas declaradas no Com21', actions: `<button class="icon-btn" data-act="analRecarregar" aria-label="Atualizar análises" title="Atualizar análises">${ICON.chart}</button>` })}
-  <main><div class="wrap"><div class="gutter" style="padding-top:14px">${painelAbas()}</div>`;
-  if (vazio) return { html: head + semCom21Html(A ? 'Ainda não há vendas do Com21 na planilha.' : 'Carregando…') + `</div></main>${navbar('painel')}` };
-
-  const ms = mesesCom21();
-  const m = ms.includes(mesAnalise()) ? mesAnalise() : ms[ms.length - 1];
-  const D = com21Mes(m);
-  const lim = +A.limite || +cfg('div_limite') || 5;
-  const tot = somaObj(D.cur), tLy = somaObj(D.ly), tPm = somaObj(D.pm);
-  const per = D.parcial ? ` (1 a ${D.ate})` : '';
-  // SSS: mesmas lojas com venda nos dois períodos
-  let sA = 0, sB = 0, nS = 0;
-  for (const c in ((A.sss || {})[m] || {})) { const x = A.sss[m][c]; sA += x[0]; sB += x[1]; nS++; }
-  // venda por m²
-  let vM = 0, aM = 0;
-  for (const c in D.cur) { const a = ablContrato(c); if (a > 0 && D.cur[c] > 0) { vM += D.cur[c]; aM += a; } }
-  const nDecl = Object.values(D.cur).filter(v => v > 0).length;
-  // auditoria × lojista
-  const cz = (A.cruz || {})[m] || {};
-  let au = 0, lo = 0, diasCz = 0;
-  const div = Object.keys(cz).map(c => { const [a, b, n, nd] = cz[c]; au += a; lo += b; diasCz += n; return { c, a, b, n, nd, p: b ? (a - b) / b * 100 : (a ? 100 : 0) }; })
-    .sort((x, y) => Math.abs(y.p) - Math.abs(x.p) || y.nd - x.nd);
-  const acima = div.filter(x => Math.abs(x.p) > lim || x.nd > 0);
-  const divTotal = lo ? (au - lo) / lo * 100 : null;
-  // 13 meses
-  const serie = []; for (let i = 12; i >= 0; i--) { const mm = addMonth(m, -i); serie.push({ key: mm, label: MESES[+mm.slice(5) - 1].slice(0, 3), a: somaObj(totaisMes(A.mensal[mm])), b: somaObj(totaisMes(A.mensal[addMonth(mm, -12)])), hl: mm === m }); }
-  // dia da semana
-  const dw = Array.from({ length: 7 }, () => ({ s: 0, n: 0 }));
-  Object.keys(A.diario).forEach(k => { if (k.startsWith(m)) { const w = new Date(k + 'T12:00:00').getDay(); dw[w].s += A.diario[k]; dw[w].n++; } });
-  const dwItems = [1, 2, 3, 4, 5, 6, 0].map(w => ({ label: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][w], value: dw[w].n ? dw[w].s / dw[w].n : 0, key: String(w), extra: dw[w].n }));
-  // ranking
-  const by = S.ui.anRank || 'vendas';
-  const linhas = Object.keys(D.cur).filter(c => D.cur[c] > 0).map(c => {
-    const a = ablContrato(c);
-    return { c, nome: nomeContrato(c), v: D.cur[c], m2: a ? D.cur[c] / a : null, cr: (D.ly[c] || 0) > 0 ? variacao(D.cur[c], D.ly[c]) : null, loja: lojaDoContrato(c) };
-  });
-  const rk = linhas.filter(r => by === 'vendas' ? true : by === 'm2' ? r.m2 != null : r.cr != null)
-    .sort((x, y) => by === 'vendas' ? y.v - x.v : by === 'm2' ? y.m2 - x.m2 : y.cr - x.cr);
-  const valR = r => by === 'vendas' ? r.v : by === 'm2' ? r.m2 : r.cr;
-  const maxR = Math.max(1, ...rk.map(r => Math.abs(valR(r))));
-  const mais = S.ui.anMais || {};
-  // por ramo
-  const ramo = {};
-  for (const c in D.cur) {
-    const k = S.anal.contratos[c]; const nm = tituloCase((k && k.ramo) || 'Sem ramo');
-    const o = ramo[nm] || (ramo[nm] = { v: 0, ly: 0 }); o.v += D.cur[c]; o.ly += D.ly[c] || 0;
-  }
-  const ramos = Object.entries(ramo).filter(([, o]) => o.v > 0).sort((x, y) => y[1].v - x[1].v);
-  // curva ABC
-  const ord = linhas.slice().sort((x, y) => y.v - x.v);
-  let acc = 0; const abc = { A: [], B: [], C: [] };
-  ord.forEach(r => { acc += r.v; const sh = tot ? acc / tot : 1; (sh <= 0.8 || !abc.A.length ? abc.A : sh <= 0.95 ? abc.B : abc.C).push(r); });
-  // altas e quedas (lojas com venda relevante no ano anterior)
-  const comp = linhas.filter(r => r.cr != null && (D.ly[r.c] || 0) >= 5000).sort((x, y) => y.cr - x.cr);
-  const altas = comp.slice(0, 5), quedas = comp.slice(-5).reverse().filter(r => r.cr < 0);
-  // contratos do Com21 sem loja no app
-  const semLoja = linhas.filter(r => !r.loja).sort((x, y) => y.v - x.v);
-  const ultTxt = A.ultima ? dBR(A.ultima) : '—';
-  const rowLink = r => r.loja ? `data-loja="${esc(r.loja.IdLoja)}" data-lojames="${m}"` : '';
-
-  const html = head + `
-    <div class="gutter section" style="display:grid;gap:12px">
-      <div class="month-nav">
-        <button class="cal-nav" data-act="anMes" data-mes="${addMonth(m, -1)}" ${m <= ms[0] ? 'disabled' : ''} aria-label="Mês anterior">${ICON.left}</button>
-        <strong>${esc(mesNome(m))}${D.parcial ? ` <span class="muted" style="font-weight:600;font-size:13px">até dia ${D.ate}</span>` : ''}</strong>
-        <button class="cal-nav" data-act="anMes" data-mes="${addMonth(m, 1)}" ${m >= ms[ms.length - 1] ? 'disabled' : ''} aria-label="Próximo mês">${ICON.right}</button>
-      </div>
-      <div class="kpis">
-        <div class="kpi wide"><span class="l">Vendas declaradas pelos lojistas</span><span class="v num">${money(tot)}</span>${deltaTag(variacao(tot, tLy), 'vs. ' + MESES[+m.slice(5) - 1] + '/' + (+m.slice(0, 4) - 1) + per)}${deltaTag(variacao(tot, tPm), 'vs. mês anterior' + per)}</div>
-        <div class="kpi"><span class="l">SSS (mesmas lojas)</span><span class="v num">${pctTxt(variacao(sA, sB))}</span><span class="d muted">${nS} lojas nos mesmos dias do ano anterior</span></div>
-        <div class="kpi"><span class="l">Venda por m²</span><span class="v num">${aM ? money(vM / aM) : '—'}</span><span class="d muted">${aM ? int(aM) + ' m² com ABL cadastrada' : 'cadastre a ABL das lojas'}</span></div>
-        <div class="kpi"><span class="l">Lojas que declararam</span><span class="v num">${nDecl}</span><span class="d muted">com venda no mês</span></div>
-        <div class="kpi"><span class="l">Auditoria × lojista</span><span class="v num">${divTotal == null ? '—' : pctTxt(divTotal)}</span><span class="d ${acima.length ? 'down' : 'muted'}">${diasCz ? `${acima.length} loja${acima.length === 1 ? '' : 's'} fora do limite de ${String(lim).replace('.', ',')}%` : 'sem dias para comparar'}</span></div>
-      </div>
-      <div class="muted" style="font-size:12.5px">Com21 até ${ultTxt}${S.analAt ? ' · atualizado ' + new Date(S.analAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : ''}${S.analBusy ? ' · atualizando…' : ''}.${D.parcial ? ' Mês incompleto: as comparações usam o mesmo período (1 a ' + D.ate + ').' : ''} SSS compara só as lojas que venderam nos dois períodos.</div>
-      ${isMaster() ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn" data-act="importar">${ICON.sync}Importar Com21</button><button class="btn" data-act="faixas">${ICON.chart}Limites</button></div>` : ''}
-    </div>
-    <div class="gutter section">
-      <h3 class="h2">Últimos 13 meses</h3>
-      <div class="card chart"><div class="tip num" id="tipPar"><span style="display:inline-block;width:10px;height:10px;background:var(--brand);border-radius:2px"></span> ${esc(m.slice(0, 4))} e anteriores &nbsp; <span style="display:inline-block;width:10px;height:10px;background:var(--line);border-radius:2px"></span> mesmo mês do ano anterior. Toque num mês.</div>${pairChart(serie)}</div>
-    </div>
-    <div class="section">
-      <h3 class="h2 gutter">Auditoria × lojista <span style="text-transform:none;letter-spacing:0;font-weight:600">nos dias lançados pelos dois</span></h3>
-      <div class="list">${div.slice(0, mais.div ? 200 : 8).map(x => { const l = lojaDoContrato(x.c); const ruim = Math.abs(x.p) > lim || x.nd > 0; return `<button class="row" style="grid-template-columns:1fr auto" ${l ? `data-act="comparar" data-id="${esc(l.IdLoja)}" data-mes="${m}"` : ''}>
-        <div><div class="t">${esc(nomeContrato(x.c))}</div><div class="s">Auditoria ${moneyShort(x.a)} · lojista ${moneyShort(x.b)} · ${x.n} dia${x.n === 1 ? '' : 's'}${x.nd ? ` · <b style="color:var(--bad)">${x.nd} com diferença</b>` : ''}</div></div>
-        <div class="v num"><span class="status ${ruim ? 'st-no' : 'st-ok'}">${pctTxt(x.p)}</span></div></button>`; }).join('') || '<div class="empty">Nenhum dia com lançamento da auditoria e do lojista neste mês.</div>'}
-      ${div.length > 8 ? `<button class="more" data-act="anMais" data-k="div">${mais.div ? 'Mostrar menos' : 'Ver todas as ' + div.length + ' lojas'}</button>` : ''}</div>
-      <div class="gutter muted" style="font-size:12px;margin-top:6px">Diferença = (auditoria − lojista) ÷ lojista, somando só os dias que existem nos dois. Um dia conta como "com diferença" quando passa de ${String(lim).replace('.', ',')}%. Toque para ver dia a dia.</div>
-    </div>
-    <div class="section">
-      <div class="gutter" style="display:grid;gap:10px;margin-bottom:10px">
-        <h3 class="h2" style="margin:0">Ranking de lojas</h3>
-        <div class="seg">${[['vendas', 'Vendas'], ['m2', 'R$ por m²'], ['cresc', 'Cresc. a/a']].map(([k, l]) => `<button data-anrank="${k}" aria-pressed="${by === k}">${l}</button>`).join('')}</div>
-      </div>
-      <div class="list">${rk.slice(0, mais.rank ? 300 : 10).map((r, i) => { const v = valR(r); return `<button class="hbar" ${rowLink(r)}><span class="n"><span class="rank num">${i + 1}</span>${esc(r.nome)}</span><span class="val num">${by === 'vendas' ? moneyShort(v) : by === 'm2' ? money(v) : pctTxt(v)}</span><span class="bar"><i style="width:${(Math.abs(v) / maxR * 100).toFixed(1)}%;${by === 'cresc' && v < 0 ? 'background:var(--bad)' : ''}"></i></span></button>`; }).join('') || '<div class="empty">Sem dados.</div>'}
-      ${rk.length > 10 ? `<button class="more" data-act="anMais" data-k="rank">${mais.rank ? 'Mostrar só as 10 primeiras' : 'Ver todas as ' + rk.length + ' lojas'}</button>` : ''}</div>
-      ${by === 'm2' ? '<div class="gutter muted" style="font-size:12px;margin-top:6px">Só lojas com ABL (m²) no cadastro.</div>' : by === 'cresc' ? `<div class="gutter muted" style="font-size:12px;margin-top:6px">Comparado com ${MESES[+m.slice(5) - 1]} de ${+m.slice(0, 4) - 1}${per}.</div>` : ''}
-    </div>
-    <div class="section">
-      <h3 class="h2 gutter">Altas e quedas sobre o ano anterior</h3>
-      <div class="list">${altas.concat(quedas).map(r => `<button class="row" style="grid-template-columns:1fr auto" ${rowLink(r)}><div><div class="t">${esc(r.nome)}</div><div class="s">${moneyShort(r.v)} · antes ${moneyShort(D.ly[r.c])}</div></div><div class="v num ${r.cr >= 0 ? 'up' : 'down'}">${pctTxt(r.cr)}</div></button>`).join('') || '<div class="empty">Sem lojas para comparar com o ano anterior.</div>'}</div>
-    </div>
-    <div class="section">
-      <h3 class="h2 gutter">Por ramo de atividade</h3>
-      <div class="list">${ramos.slice(0, mais.ramo ? 99 : 8).map(([n, o]) => `<div class="hbar"><span class="n">${esc(n)}</span><span class="val num">${moneyShort(o.v)} <span class="muted" style="font-weight:600">${tot ? Math.round(o.v / tot * 100) : 0}%</span>${o.ly ? ` <span class="${o.v >= o.ly ? 'up' : 'down'}" style="font-size:12px">${pctTxt(variacao(o.v, o.ly), 0)}</span>` : ''}</span><span class="bar"><i style="width:${(o.v / (ramos[0][1].v || 1) * 100).toFixed(1)}%"></i></span></div>`).join('')}
-      ${ramos.length > 8 ? `<button class="more" data-act="anMais" data-k="ramo">${mais.ramo ? 'Mostrar menos' : 'Ver os ' + ramos.length + ' ramos'}</button>` : ''}</div>
-    </div>
-    <div class="gutter section">
-      <h3 class="h2">Curva ABC</h3>
-      <div class="kpis">${['A', 'B', 'C'].map(k => `<div class="kpi"><span class="l">Curva ${k}</span><span class="v num">${abc[k].length} lojas</span><span class="d muted">${tot ? Math.round(abc[k].reduce((s, r) => s + r.v, 0) / tot * 100) : 0}% das vendas</span></div>`).join('')}</div>
-      <div class="muted" style="font-size:12.5px;margin-top:8px">A = lojas que somam 80% das vendas; B = os 15% seguintes; C = os últimos 5%.</div>
-      <div class="list" style="margin-top:10px;border-radius:12px">${['A', 'B', 'C'].map(k => abc[k].slice(0, mais.abc ? 999 : (k === 'A' ? 8 : 4)).map(r => `<button class="hbar" ${rowLink(r)}><span class="n"><span class="rank num abc-${k}">${k}</span>${esc(r.nome)}</span><span class="val num">${moneyShort(r.v)} <span class="muted" style="font-weight:600">${tot ? (r.v / tot * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : 0}%</span></span></button>`).join('')).join('')}
-      <button class="more" data-act="anMais" data-k="abc">${mais.abc ? 'Mostrar menos' : 'Ver todas as ' + ord.length + ' lojas'}</button></div>
-    </div>
-    <div class="gutter section">
-      <h3 class="h2">Média por dia da semana</h3>
-      <div class="card chart"><div class="tip num" id="tipDow">Toque num dia.</div>${barChart(dwItems, 'dow')}</div>
-    </div>
-    ${isMaster() && semLoja.length ? `<div class="section"><h3 class="h2 gutter">No Com21, mas sem loja no app <span>${semLoja.length}</span></h3>
-      <div class="list">${semLoja.slice(0, mais.sem ? 99 : 5).map(r => { const k = A.contratos[r.c] || {}; return `<div class="row" style="grid-template-columns:1fr auto"><div><div class="t">${esc(tituloCase(k.nome || r.c))}</div><div class="s">Contrato ${esc(r.c)} · LUC ${esc(k.luc || '—')}</div></div><div class="v num">${moneyShort(r.v)}</div></div>`; }).join('')}
-      ${semLoja.length > 5 ? `<button class="more" data-act="anMais" data-k="sem">${mais.sem ? 'Mostrar menos' : 'Ver todos'}</button>` : ''}</div>
-      <div class="gutter muted" style="font-size:12px;margin-top:6px">Para ligar, preencha o Contrato no cadastro da loja (o número do Com21).</div></div>` : ''}
-  </div></main>
-  ${navbar('painel')}`;
-  return {
-    html,
-    mount() {
-      $$('[data-bar]').forEach(b => b.addEventListener('click', () => {
-        const kind = b.dataset.bar, key = b.dataset.key;
-        $$('[data-bar="' + kind + '"]').forEach(x => x.setAttribute('opacity', x === b ? '1' : '.55'));
-        if (kind === 'par') $('#tipPar').textContent = `${mesNome(key)}: ${money(+b.dataset.value)} · ano anterior ${money(+b.dataset.extra)} (${pctTxt(variacao(+b.dataset.value, +b.dataset.extra))})`;
-        if (kind === 'dow') $('#tipDow').textContent = `${DOW[+key]}: média de ${money(+b.dataset.value)} (${b.dataset.extra} dia${+b.dataset.extra === 1 ? '' : 's'})`;
-      }));
-    }
-  };
-};
-
-/* ---------- Loja: cartão com o Com21 ---------- */
-function cardCom21Loja(l, mes) {
-  const c = baseContrato(l.Contrato);
-  if (!S.anal) { loadAnal(); return ''; }
-  if (!c) return `<div class="gutter section"><div class="muted" style="font-size:12.5px">Sem contrato no cadastro: não dá para comparar com o Com21.</div></div>`;
-  const D = com21Mes(mes);
-  const lojista = D.cur[c];
-  const cz = ((S.anal.cruz || {})[mes] || {})[c];
-  const lim = +S.anal.limite || 5;
-  const p = cz && cz[1] ? (cz[0] - cz[1]) / cz[1] * 100 : null;
-  const partes = D.raw[c] && partesDe(l).length ? partesDe(l).map((n, i) => `${n} ${moneyShort(D.raw[c][i + 1])}`).join(' · ') : '';
-  if (lojista == null && !cz) return `<div class="gutter section"><div class="card" style="padding:12px 14px;display:grid;gap:4px"><b>Lojista (Com21)</b><span class="muted" style="font-size:13px">Sem vendas declaradas em ${esc(mesNome(mes))}${S.anal.ultima ? ' (Com21 até ' + dBR(S.anal.ultima) + ')' : ''}.</span></div></div>`;
-  return `<div class="gutter section"><div class="card" style="padding:14px;display:grid;gap:8px">
-    <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>Lojista (Com21)</b><span class="muted" style="font-size:12px">até ${esc(dBR(S.anal.ultima))}</span></div>
-    <div class="num" style="font-size:22px;font-weight:800">${money(lojista || 0)}${deltaTag(variacao(lojista || 0, D.ly[c]), 'vs. ano ant.' + (D.parcial ? ' (mesmo período)' : ''))}</div>
-    ${partes ? `<div class="muted" style="font-size:12.5px">${esc(partes)}</div>` : ''}
-    ${cz ? `<div style="font-size:13.5px">Nos <b>${cz[2]}</b> dias lançados pelos dois: auditoria <b>${money(cz[0])}</b> × lojista <b>${money(cz[1])}</b> <span class="status ${Math.abs(p) > lim || cz[3] ? 'st-no' : 'st-ok'}" style="margin-left:4px">${pctTxt(p)}</span>${cz[3] ? `<br><span style="color:var(--bad);font-size:12.5px">${cz[3]} dia${cz[3] > 1 ? 's' : ''} com diferença acima de ${String(lim).replace('.', ',')}%</span>` : ''}</div>` : '<div class="muted" style="font-size:12.5px">Nenhum dia com lançamento dos dois para comparar.</div>'}
-    <button class="btn" data-act="comparar" data-id="${esc(l.IdLoja)}" data-mes="${mes}">${ICON.cal}Comparar dia a dia</button>
-  </div></div>`;
-}
-/* o que a loja paga no mês e o ponto de equilíbrio */
-/* ---------- Projeção do mês pela auditoria (dia da semana) ----------
-   Dias lançados entram com o valor real; dias com motivo de loja fechada valem zero;
-   os outros dias em que a loja abre são estimados pela média do mesmo dia da semana
-   (no mês; se ainda não houver, nas 6 semanas anteriores; por último, a média do mês). */
-const DIAS_SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
-function projecaoMesLoja(l, mes, todas, mots) {
-  const nd = daysIn(mes), hoje = today();
-  if (mes > hoje.slice(0, 7)) return null;
-  const real = new Map(); todas.forEach(v => { const d = v.data.slice(0, 10); if (d.startsWith(mes)) real.set(d, (real.get(d) || 0) + (+v.vendas || 0)); });
-  if (!real.size) return null;
-  const fechadoDia = new Set(mots.filter(m => /fechad|não abriu/i.test(m.motivo || '')).map(m => (m.motivo.match(/(\d{2})\/(\d{2})\/(\d{4})/) ? m.motivo.replace(/.*?(\d{2})\/(\d{2})\/(\d{4}).*/, '$3-$2-$1') : m.data.slice(0, 10))));
-  const dow = d => new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)).getDay();
-  const soma = Array(7).fill(0), n = Array(7).fill(0);
-  real.forEach((v, d) => { soma[dow(d)] += v; n[dow(d)]++; });
-  const ini = mes + '-01', antes = addDays(ini, -42), s2 = Array(7).fill(0), n2 = Array(7).fill(0);
-  todas.forEach(v => { const d = v.data.slice(0, 10); if (d >= antes && d < ini) { s2[dow(d)] += +v.vendas || 0; n2[dow(d)]++; } });
-  const mediaMes = Array.from(real.values()).reduce((a, b) => a + b, 0) / real.size;
-  const media = w => n[w] ? soma[w] / n[w] : n2[w] ? s2[w] / n2[w] : mediaMes;
-  let total = 0, lancado = 0, est = 0, nEst = 0, nFech = 0;
-  for (let k = 1; k <= nd; k++) {
-    const d = mes + '-' + pad(k);
-    if (real.has(d)) { total += real.get(d); lancado += real.get(d); continue; }
-    if (!lojaEsperada(l, d) && l['Situação'] !== 'Inativo') continue;
-    if (fechadoDia.has(d)) { nFech++; continue; }
-    const e = media(dow(d)); total += e; est += e; nEst++;
-  }
-  if (!nEst) return null;   // mês todo lançado: não há o que projetar
-  return { total, lancado, est, nLanc: real.size, nEst, nFech, medias: [1, 2, 3, 4, 5, 6, 0].map(w => ({ w, v: media(w), n: n[w], fonte: n[w] ? 'mes' : n2[w] ? 'antes' : 'media' })) };
-}
-function cardProjMes(l, mes, todas, mots) {
-  const P = projecaoMesLoja(l, mes, todas, mots); if (!P) return '';
-  const c = baseContrato(l.Contrato || ''); const A = veAnalises() ? S.anal : null;
-  let cmp = '';
-  if (A && c) {
-    const ly = (((A.mensal || {})[addMonth(mes, -12)] || {})[c] || [0])[0];
-    if (ly > 0) cmp += `<div style="font-size:13px">Mesmo mês de ${addMonth(mes, -12).slice(0, 4)} (lojista): ${money(ly)} ${deltaTag(variacao(P.total, ly), '')}</div>`;
-    // ponto de equilíbrio com o aluguel mínimo do último mês faturado
-    const pct = (A.perc || {})[c] > 0 ? +A.perc[c] : null;
-    const mf = Object.keys(A.fat || {}).filter(m => m <= mes && A.fat[m][c] && A.fat[m][c][6] > 0).sort().pop();
-    if (pct && mf) cmp += `<div>${avisoPE(P.total, A.fat[mf][c][6] / (pct / 100), true)}</div>`;
-  }
-  return `<div class="gutter section"><div class="card" style="padding:14px;display:grid;gap:6px">
-    <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>Projeção de ${esc(mesNome(mes).toLowerCase())}</b><span class="muted" style="font-size:12px">pela auditoria</span></div>
-    <div class="num" style="font-size:22px;font-weight:800">${money(P.total)}</div>
-    <div class="muted" style="font-size:12.5px">${money(P.lancado)} lançados em ${P.nLanc} dia${P.nLanc > 1 ? 's' : ''} + ${money(P.est)} estimados para ${P.nEst} dia${P.nEst > 1 ? 's' : ''} sem lançamento${P.nFech ? ` (${P.nFech} dia${P.nFech > 1 ? 's' : ''} fechado${P.nFech > 1 ? 's' : ''} contam zero)` : ''}.</div>
-    ${cmp}
-    <details><summary class="muted" style="font-size:12.5px;cursor:pointer">Média por dia da semana usada</summary>
-      <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:6px;text-align:center;font-size:11.5px">${P.medias.map(x => `<div style="border:1px solid var(--line);border-radius:8px;padding:4px 2px"><div class="muted">${DIAS_SEM[x.w]}</div><b class="num" style="font-size:11px">${moneyShort(x.v).replace('R$ ', '')}</b><div class="muted" style="font-size:10px">${x.fonte === 'mes' ? x.n + '×' : x.fonte === 'antes' ? '6 sem.' : 'média'}</div></div>`).join('')}</div>
-      <div class="muted" style="font-size:11.5px;margin-top:4px">"3×" = média de 3 dias lançados no mês; "6 sem." = sem esse dia no mês ainda, usa as 6 semanas anteriores.</div>
-    </details>
-  </div></div>`;
-}
-/* aviso do ponto de equilíbrio: quanto faltou para alcançar ou quanto passou (em % do ponto e em R$).
-   futuro = true para projeção ("faltam", "deve passar") */
-function avisoPE(v, pe, futuro) {
-  if (!(pe > 0) || v == null) return '';
-  const dif = v - pe, pc = Math.abs(dif) / pe * 100;
-  const pct = pc < 1 && dif !== 0 ? fmtPP(Math.round(pc * 10) / 10) : fmtPP(Math.round(pc));
-  if (dif >= 0) return `<span class="pe pe-ok">${ICON.check}<span>${futuro ? 'Deve passar' : 'Passou'} o ponto de equilíbrio em <b>${pct}</b> (${money(dif)} a mais)</span></span>`;
-  return `<span class="pe pe-no">${ICON.x}<span>${futuro ? 'Faltam' : 'Faltaram'} <b>${pct}</b> (${money(-dif)}) para alcançar o ponto de equilíbrio</span></span>`;
-}
-function cardAluguelLoja(c, mes) {
-  const A = S.anal; if (!A || !c) return '';
-  // mês sem faturamento importado ainda: mostra o último mês faturado da loja
-  if (!(((A.fat || {})[mes] || {})[c])) { const ms = Object.keys(A.fat || {}).filter(m => m <= mes && A.fat[m][c]).sort(); if (!ms.length) return ''; mes = ms[ms.length - 1]; }
-  const f = A.fat[mes][c];
-  if (!(f[0] > 0)) return '';
-  const outros = Math.max(0, Math.round((f[0] - f[6] - f[7] - f[3] - f[4]) * 100) / 100);
-  const D = com21Mes(mes); const v = D.cur[c] > 0 ? D.cur[c] : null; const pct = (A.perc || {})[c] > 0 ? +A.perc[c] : null;
-  const pe = pct && f[6] > 0 ? f[6] / (pct / 100) : null; const fechado = v && !D.parcial;
-  const cel = (r, x) => `<div><span>${r}</span>${x ? money(x) : '—'}</div>`;
-  return `<div class="gutter section"><div class="card" style="padding:14px;display:grid;gap:8px">
-    <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>O que a loja paga</b><span class="muted" style="font-size:12px">${esc(mesNome(mes))}</span></div>
-    <div class="alug-g num" style="grid-template-columns:1fr 1fr">${cel('Aluguel mínimo', f[6])}${cel('Aluguel percentual', f[7])}${cel('Condomínio', f[3])}${cel('Fundo de promoção', f[4])}${outros > 0 ? cel('Outras cobranças', outros) : ''}${cel('Boleto inteiro', f[0])}</div>
-    <div class="alug-s">${fechado ? `Custo de ocupação (boleto ÷ vendas): <b>${fmtPP(f[0] / v * 100)}</b><br>` : ''}${pe ? `Ponto de equilíbrio: <b>${money(pe)}</b> em vendas (aluguel mínimo ÷ ${fmtPP(pct)})${fechado ? `<br>${avisoPE(v, pe)}` : ''}` : f[6] > 0 ? '<span class="muted">Sem % de aluguel definido: ponto de equilíbrio não calculado.</span>' : ''}</div>
-    ${encargosLojaHtml(c, mes)}
-    ${isMaster() ? `<button class="btn" data-act="percEditar" data-c="${esc(c)}">${ICON.edit}${pct ? 'Alterar o % de aluguel' : 'Informar o % de aluguel'}</button>` : ''}
-  </div></div>`;
-}
-function encargosLojaHtml(c, mes) {
-  const A = S.anal || {}; const E = ((A.enc || {})[mes] || {})[c]; if (!E) return '';
-  const it = Object.keys(E).map(i => Object.assign({ v: E[i] }, (A.encargos || [])[i])).filter(x => x.nome).sort((a, b) => b.v - a.v);
-  if (!it.length) return '';
-  const es = encSel();
-  return `<details ${es.length ? 'open' : ''}><summary class="muted" style="font-size:13px;cursor:pointer">Ver por encargo (${it.length})</summary>
-    <div style="display:grid;gap:3px;margin-top:6px;font-size:13px">${it.map(x => `<div style="display:flex;justify-content:space-between;gap:8px${es.includes(x.nome) ? ';font-weight:700;color:var(--brand)' : ''}"><span>${esc(x.nome)} <span class="muted" style="font-size:11.5px">${esc(x.grupo)}</span></span><span class="num">${money(x.v)}</span></div>`).join('')}</div></details>`;
 }
 
 /* ---------- Comparar dia a dia (auditoria × Com21) ---------- */
@@ -3028,17 +2533,37 @@ function contratoPorLuc(luc) {
   for (const [c, k] of Object.entries(S.anal.contratos)) { if (lucNorm(k.luc) === n && k.ultima > dt) { best = c; dt = k.ultima; } }
   return best;
 }
-/* espaços de um piso: os da planta + os quiosques desenhados pelo master */
+const lePontos = s => String(s || '').trim().split(/\s+/).filter(Boolean).map(p => p.split(',').map(Number));
+const dPontos = pts => 'M' + pts.map(p => p.join(' ')).join('L') + 'z';
+const cantos = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+/* ponto mais "dentro" da forma, onde vai o rótulo, e a distância dele até a borda */
+function centroPontos(pts) {
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0, N = 16;
+  let best = { cx: x0 + w / 2, cy: y0 + h / 2, r: 0 };
+  for (let i = 1; i < N; i++) for (let j = 1; j < N; j++) {
+    const x = x0 + w * i / N, y = y0 + h * j / N; let dentro = false, d = Infinity;
+    pts.forEach(([ax, ay], k) => {
+      const [bx, by] = pts[(k + 1) % pts.length], dx = bx - ax, dy = by - ay;
+      if ((ay > y) !== (by > y) && x < dx * (y - ay) / dy + ax) dentro = !dentro;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+      d = Math.min(d, Math.hypot(x - ax - t * dx, y - ay - t * dy));
+    });
+    if (dentro && d > best.r + 0.01) best = { cx: x, cy: y, r: d };
+  }
+  return best;
+}
+/* espaço desenhado pelo master, a partir da linha da planilha (sem pontos = retângulo) */
+function espacoExtra(x) {
+  const w = x.w || x.lado, h = x.h || x.lado, p = lePontos(x.pontos), ret = p.length < 3;
+  return { id: x.id, piso: x.piso, ret, pts: ret ? cantos(x.x - w / 2, x.y - h / 2, x.x + w / 2, x.y + h / 2) : p, oculto: !!x.oculto };
+}
 /* espaços de um piso: os da planta (menos os retirados) + os desenhados pelo master.
    comRetirados = true devolve também os retirados (com retirado: true) */
 function espacosDoPiso(p, comRetirados) {
   const P = window.MAPA_PLANTA || {};
   const ext = ((S.data && S.data.mapaExtra) || []).filter(x => x.piso === p);
   const oculto = new Set(ext.filter(x => x.oculto).map(x => x.id));
-  const ex = ext.filter(x => x.extra !== false && /-9\d\d$/.test(x.id)).map(x => {
-    const w = x.w || x.lado, h = x.h || x.lado;
-    return { id: x.id, extra: true, contrato: '', cx: x.x, cy: x.y, w, h, r: Math.min(w, h) / 2, d: `M${x.x - w / 2} ${x.y - h / 2}h${w}v${h}h${-w}z`, retirado: oculto.has(x.id) };
-  });
+  const ex = ext.filter(x => x.extra !== false && /-9\d\d$/.test(x.id)).map(x => { const e = espacoExtra(x); return Object.assign({ id: x.id, extra: true, contrato: '', d: dPontos(e.pts), retirado: e.oculto }, centroPontos(e.pts)); });
   const orig = ((P[p] || {}).espacos || []).map(e => oculto.has(e.id) ? Object.assign({}, e, { retirado: true }) : e);
   return orig.concat(ex).filter(e => comRetirados || !e.retirado);
 }
@@ -3069,9 +2594,9 @@ function resolverEspaco(e, linhas, mes) {
 }
 const MET = {
   vendas: { nome: 'Vendas', ks: ['mapa_vendas_verm', 'mapa_vendas_verde'], fmt: v => kShort(v).replace('mi', 'M').replace('k', 'K'), unid: v => moneyShort(v) },
-  m2: { nome: 'R$ por m²', ks: ['mapa_m2_verm', 'mapa_m2_verde'], fmt: v => int(v), unid: v => money(v) + '/m²' },
-  cresc: { nome: 'Cresc. a/a', ks: ['mapa_cresc_verm', 'mapa_cresc_verde'], fmt: v => pctTxt(v, 0), unid: v => pctTxt(v) },
-  div: { nome: 'Divergência', ks: ['mapa_div_verm', 'mapa_div_verde'], fmt: v => pctTxt(v, 0).replace('+', ''), unid: v => pctTxt(v).replace('+', ''), inverso: true }
+  m2: { nome: 'Por m²', ks: ['mapa_m2_verm', 'mapa_m2_verde'], fmt: v => int(v), unid: v => money(v) + '/m²' },
+  cresc: { nome: 'Crescimento', ks: ['mapa_cresc_verm', 'mapa_cresc_verde'], fmt: v => pctTxt(v, 0), unid: v => pctTxt(v) },
+  div: { nome: 'Diferença', ks: ['mapa_div_verm', 'mapa_div_verde'], fmt: v => pctTxt(v, 0).replace('+', ''), unid: v => pctTxt(v).replace('+', ''), inverso: true }
 };
 function faixa(met, v) {
   if (v == null || !isFinite(v)) return 'na';
@@ -3124,95 +2649,289 @@ function valoresEspaco(res, m, fonte) {
   return out;
 }
 
-VIEWS.mapa = () => {
-  const P = window.MAPA_PLANTA;
-  if (!S.anal && !S.analBusy && !S.analErr) loadAnal();
-  const pisos = P ? Object.keys(P) : [];
-  const piso = pisos.includes(S.ui.mapaPiso) ? S.ui.mapaPiso : pisos[0];
-  const met = S.ui.mapaMet || 'vendas';
-  let fonte = S.ui.mapaFonte || (S.anal && S.anal.ultima ? 'com21' : 'aud');
-  if (met === 'div') fonte = 'com21';
-  const ms = fonte === 'com21' ? mesesCom21() : Object.keys((S.data && S.data.mensal) || {}).sort();
-  let m = S.ui.anMes || (fonte === 'com21' && S.anal && S.anal.ultima ? S.anal.ultima.slice(0, 7) : today().slice(0, 7));
-  if (ms.length && !ms.includes(m)) m = ms[ms.length - 1];
-  const edit = S.ui.mapaEdit && isMaster();
-  const head = `${topbar({ title: 'Painel', sub: 'Mapa de calor por piso' })}
-  <main><div class="wrap"><div class="gutter" style="padding-top:14px">${painelAbas()}</div>`;
-  if (!P) return { html: head + '<div class="empty">Planta não encontrada no app.</div></div></main>' + navbar('painel') };
-  const F = P[piso];
-  const linhasMapa = mapaLinhas();
-  const itens = espacosDoPiso(piso).map(e => { const r = vagoSeSaiu(resolverEspaco(e, linhasMapa, m), m); const vals = valoresEspaco(r, m, fonte); return { e, r, vals, v: vals[met] }; });
-  // rótulo só no maior pedaço de cada loja
-  const chave = it => it.r.loja ? 'L' + it.r.loja.IdLoja : it.r.contrato ? 'C' + it.r.contrato : 'E' + it.e.id;
-  const maior = {};
-  itens.forEach(it => { const k = chave(it); if (!maior[k] || it.e.r > maior[k].e.r) maior[k] = it; });
-  const zoom = S.ui.mapaZoom || 1;
-  const sel = S.ui.mapaSel ? itens.find(it => it.e.id === S.ui.mapaSel) : null;
-  let svg = `<svg viewBox="${F.vb.join(' ')}" class="planta${edit && S.ui.mapaTool ? ' planta-ed' : ''}" data-piso="${esc(piso)}" style="width:${zoom * 100}%" role="img" aria-label="Planta do piso ${esc(piso)}">`;
-  F.corredor.forEach(c => { svg += `<path d="${c}" class="hm-corr"/>`; });
-  itens.forEach(it => {
-    const { e } = it;
-    const fx = edit ? (it.r.vazio ? 'na' : it.r.semLoja ? 'na' : 'edit') : (it.r.vazio ? 'na' : faixa(met, it.v));
-    svg += `<g data-esp="${e.id}" ${e.extra ? 'data-extra="1"' : ''} style="cursor:${edit && S.ui.mapaTool === 'move' && e.extra ? 'move' : 'pointer'}"><path d="${e.d}" class="hm-${fx}${sel && sel.e.id === e.id ? ' hm-sel' : ''}${edit && S.ui.mapaTool === 'move' && e.extra ? ' hm-movel' : ''}"/></g>`;
+/* ---------- Janela da planta: dois dedos ou roda do mouse aproximam, arrastar move ----------
+   h = { toque, ed, down, move, solta, cancela, hover }; ed = editor (arrastar move sempre).
+   chave guarda a posição, para o mapa não voltar ao começo quando a tela é redesenhada. */
+let vista = null; const vistaPos = {};
+function abreVista(svg, vb, desenha, h, chave) {
+  const v = { svg, k: 1, x: 0, y: 0, kf: 1 }, R = () => svg.getBoundingClientRect(), ps = new Map(); let pin = null, ini = null;
+  const limite = k => Math.min(v.kf * 1.3, Math.max(v.kf / 14, k));
+  const base = () => { const r = R(); v.kf = Math.max(vb[2] / r.width, vb[3] / r.height) * 1.04; return r; };
+  v.up = () => { const r = R(); svg.setAttribute('viewBox', [v.x, v.y, r.width * v.k, r.height * v.k].join(' ')); if (!h.ed) svg.style.touchAction = v.k < v.kf * 0.98 ? 'none' : 'pan-y'; vistaPos[chave] = { k: v.k, x: v.x, y: v.y, w: r.width }; desenha(v.k); };
+  v.fit = () => { const r = base(); v.k = v.kf; v.x = vb[0] + vb[2] / 2 - r.width * v.k / 2; v.y = vb[1] + vb[3] / 2 - r.height * v.k / 2; v.up(); };
+  v.pt = e => { const r = R(); return [v.x + (e.clientX - r.left) * v.k, v.y + (e.clientY - r.top) * v.k]; };
+  v.z = (f, px, py) => { const r = R(); px = px == null ? r.width / 2 : px; py = py == null ? r.height / 2 : py; const wx = v.x + px * v.k, wy = v.y + py * v.k; v.k = limite(v.k / f); v.x = wx - px * v.k; v.y = wy - py * v.k; v.up(); };
+  const dois = () => { const [a, b] = [...ps.values()], r = R(); return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, mx: (a.clientX + b.clientX) / 2 - r.left, my: (a.clientY + b.clientY) / 2 - r.top }; };
+  svg.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    ps.set(e.pointerId, e); try { svg.setPointerCapture(e.pointerId); } catch (_) { /* segue sem captura */ }
+    if (ps.size === 2) { if (h.cancela) h.cancela(); const q = dois(); pin = { d: q.d, k: v.k, wx: v.x + q.mx * v.k, wy: v.y + q.my * v.k }; ini = null; }
+    else if (ps.size === 1) ini = { sx: e.clientX, sy: e.clientY, x: v.x, y: v.y, mov: false, alvo: e.target, op: h.down ? h.down(e, v.pt(e)) : null };
   });
-  if (edit && S.ui.mapaTool === 'move') itens.forEach(({ e }) => { if (e.extra) svg += `<circle class="hm-alca" data-alca="${e.id}" cx="${e.cx + e.w / 2}" cy="${e.cy + e.h / 2}" r="${Math.max(9, Math.min(F.vb[2], F.vb[3]) * 0.012)}"/>`; });
-  // rótulos por cima de todas as formas (no ponto mais "dentro" de cada uma)
-  itens.forEach(it => {
-    const { e } = it;
-    const lab = edit ? (it.r.vazio ? 'Vago' : it.r.nome) : (it.v == null || maior[chave(it)] !== it ? '' : MET[met].fmt(it.v));
-    if (!lab) return;
-    const larg = e.r * 2;
-    const txt = edit ? lab.slice(0, Math.max(3, Math.floor(larg / 11))) : lab;
-    const fs = Math.min(edit ? 22 : 30, larg / (txt.length * 0.62 + 0.3), e.r * 1.3);
-    if (fs >= (edit ? 8 : 14)) svg += `<text x="${e.cx}" y="${e.cy + fs * 0.36}" font-size="${fs.toFixed(1)}" class="hm-txt">${esc(txt)}</text>`;
-    else if (!edit) svg += `<g class="hm-tag"><rect x="${e.cx - txt.length * 4.2 - 5}" y="${e.cy - 9}" width="${txt.length * 8.4 + 10}" height="18" rx="3"/><text x="${e.cx}" y="${e.cy + 4.5}" font-size="13" class="hm-txt">${esc(txt)}</text></g>`;
+  svg.addEventListener('pointermove', e => {
+    if (!ps.has(e.pointerId)) { if (h.hover) h.hover(v.pt(e)); return; }
+    ps.set(e.pointerId, e);
+    if (pin && ps.size >= 2) { const q = dois(); v.k = limite(pin.k * pin.d / q.d); v.x = pin.wx - q.mx * v.k; v.y = pin.wy - q.my * v.k; return v.up(); }
+    if (!ini || (!ini.mov && Math.hypot(e.clientX - ini.sx, e.clientY - ini.sy) < 6)) return;
+    ini.mov = true;
+    if (ini.op) return h.move(v.pt(e));
+    if (h.ed || v.k < v.kf * 0.98 || e.pointerType === 'mouse') { v.x = ini.x - (e.clientX - ini.sx) * v.k; v.y = ini.y - (e.clientY - ini.sy) * v.k; v.up(); }
   });
-  svg += '</svg>';
-  const alertas = isMaster() ? alertasMapa() : '';
-  const lista = itens.filter(it => !it.r.vazio && maior[chave(it)] === it).sort((a, b) => (b.v == null ? -Infinity : b.v) - (a.v == null ? -Infinity : a.v));
-  const vagos = itens.filter(it => it.r.vazio).length;
-  const selHtml = sel ? (() => {
-    const r = sel.r, v = sel.vals;
-    return `<div class="card" style="padding:14px;display:grid;gap:8px;border-left:6px solid var(--hm-${r.vazio ? 'na' : faixa(met, sel.v)})">
-      <div style="display:flex;justify-content:space-between;gap:8px"><div><b style="font-size:16px">${esc(r.nome)}</b><div class="muted" style="font-size:12.5px">Espaço ${esc(sel.e.id)}${r.loja ? ' · LUC ' + esc(r.loja.Luc) : ''}${r.contrato ? ' · contrato ' + esc(r.contrato) : ''}${r.escolhido ? ' · escolhido pelo master' : ''}</div>${historicoEspaco(sel.e, linhasMapa)}</div><button class="icon-btn" data-act="mapaFechar" aria-label="Fechar">${ICON.x}</button></div>
-      ${r.vazio ? '<span class="muted">Espaço sem loja.</span>' : `<div class="kpis" style="grid-template-columns:1fr 1fr">${Object.keys(MET).map(k => `<div class="kpi" style="padding:10px"><span class="l">${MET[k].nome}</span><span class="v num" style="font-size:17px">${v[k] == null ? '—' : MET[k].unid(v[k])}</span></div>`).join('')}</div>`}
-      <div style="display:grid;grid-template-columns:${r.loja && isMaster() ? '1fr 1fr' : '1fr'};gap:8px">
-        ${r.loja ? `<button class="btn" data-loja="${esc(r.loja.IdLoja)}" data-lojames="${m}">${ICON.store}Abrir loja</button>` : ''}
-        ${isMaster() ? `<button class="btn" data-act="mapaTrocar" data-id="${esc(sel.e.id)}">${ICON.edit}Trocar loja</button>` : ''}
-      </div></div>`;
-  })() : '';
-  const html = head + `
-    <div class="gutter section" style="display:grid;gap:10px">
-      <div class="seg">${pisos.map(p => `<button data-mpiso="${p}" aria-pressed="${p === piso}">${p}</button>`).join('')}</div>
-      <div class="seg" style="font-size:12.5px">${Object.keys(MET).map(k => `<button data-mmet="${k}" aria-pressed="${met === k}">${MET[k].nome}</button>`).join('')}</div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        ${met === 'div' ? '<span class="muted" style="font-size:12.5px">Divergência compara auditoria × lojista</span>' : `<div class="seg" style="flex:1;min-width:220px;font-size:12.5px">${[['com21', 'Lojista (Com21)'], ['aud', 'Auditoria']].map(([k, l]) => `<button data-mfonte="${k}" aria-pressed="${fonte === k}">${l}</button>`).join('')}</div>`}
-      </div>
-      <div class="month-nav">
-        <button class="cal-nav" data-act="anMes" data-mes="${addMonth(m, -1)}" ${ms.length && m <= ms[0] ? 'disabled' : ''} aria-label="Mês anterior">${ICON.left}</button>
-        <strong>${esc(mesNome(m))}${fonte === 'com21' && S.anal && S.anal.comp && S.anal.comp.mes === m && S.anal.comp.ate < daysIn(m) ? ` <span class="muted" style="font-weight:600;font-size:13px">até dia ${S.anal.comp.ate}</span>` : ''}</strong>
-        <button class="cal-nav" data-act="anMes" data-mes="${addMonth(m, 1)}" ${ms.length && m >= ms[ms.length - 1] ? 'disabled' : ''} aria-label="Próximo mês">${ICON.right}</button>
-      </div>
-      ${fonte === 'com21' && !S.anal ? `<div class="alert warn"><div>${S.analBusy ? 'Carregando os dados do Com21…' : 'Sem dados do Com21 neste aparelho ainda.'}</div></div>` : ''}
-      ${alertas}
-      ${edit ? `<div class="alert warn"><div><b>Modo edição.</b> ${{ draw: 'Arraste o dedo na planta para desenhar o espaço. Um toque só cria um quiosque quadrado.', move: 'Arraste um espaço desenhado para mudar de lugar. Puxe a bolinha do canto para mudar o tamanho.' }[S.ui.mapaTool] || 'Toque num espaço para escolher a loja que fica nele ou para tirá-lo do mapa.'}</div></div>` : ''}
-    </div>
-    <div class="planta-wrap gutter"><div class="planta-scroll">${svg}</div>
-      <div class="planta-zoom"><span class="muted" style="font-size:12px;align-self:center;margin-right:auto">Toque numa loja para ver os números</span>${[[1, '1×'], [1.7, '2×'], [2.6, '3×']].map(([z, l]) => `<button data-act="mapaZoom" data-z="${z}" aria-pressed="${zoom === z}" aria-label="Zoom ${l}">${l}</button>`).join('')}</div></div>
-    <div class="gutter" style="display:grid;gap:10px;padding-top:10px">
-      ${edit ? '' : `<div class="legend hm-legend">${legendaFaixas(met)}</div>`}
-      ${selHtml}
-      ${isMaster() ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn ${edit ? 'primary' : ''}" data-act="mapaEdit">${ICON.edit}${edit ? 'Concluir edição' : 'Escolher lojas'}</button><button class="btn" data-act="faixas">${ICON.chart}Faixas de cor</button></div>
-        ${edit ? ferramentasPlanta(piso) : ''}` : ''}
-    </div>
-    <div class="section">
-      <h3 class="h2 gutter">Lojas do ${esc(piso)} <span>${lista.length}${vagos ? ' · ' + vagos + ' espaço' + (vagos > 1 ? 's' : '') + ' vago' + (vagos > 1 ? 's' : '') : ''}</span></h3>
-      <div class="list">${lista.map(it => `<button class="row" style="grid-template-columns:auto 1fr auto;gap:12px" data-esp="${it.e.id}"><span class="hm-dot hm-${faixa(met, it.v)}"></span><div><div class="t">${esc(it.r.nome)}</div><div class="s">${it.r.loja ? 'LUC ' + esc(it.r.loja.Luc) : it.r.contrato ? 'Contrato ' + esc(it.r.contrato) : 'sem loja ligada'}</div></div><div class="v num">${it.v == null ? '—' : esc(MET[met].unid(it.v))}</div></button>`).join('')}</div>
-    </div>
-  </div></main>
-  ${navbar('painel')}`;
-  return { html, mount() { if (edit && S.ui.mapaTool) ligarEditorPlanta(); } };
+  const fim = e => {
+    if (!ps.delete(e.pointerId)) return;
+    if (pin) { if (!ps.size) pin = null; return; }
+    if (!ini) return;
+    const i = ini; ini = null;
+    if (e.type === 'pointercancel') { if (h.cancela) h.cancela(); return; }
+    if (i.mov) { if (i.op) h.solta(v.pt(e)); } else { if (h.cancela) h.cancela(); h.toque(i.alvo, v.pt(e)); }
+  };
+  svg.addEventListener('pointerup', fim); svg.addEventListener('pointercancel', fim);
+  svg.addEventListener('wheel', e => { if (!h.ed && !e.ctrlKey) return; e.preventDefault(); const r = R(); v.z(e.deltaY < 0 ? 1.18 : 1 / 1.18, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  vista = v;
+  const p = vistaPos[chave]; if (p && p.w === base().width) { v.k = p.k; v.x = p.x; v.y = p.y; v.up(); } else v.fit();
+  return v;
+}
+let vistaT = null;
+window.addEventListener('resize', () => { clearTimeout(vistaT); vistaT = setTimeout(() => { if (vista && vista.svg.isConnected) vista.fit(); }, 120); });
+/* rótulo que só aparece quando cabe; larg = largura livre no ponto do rótulo */
+function rotuloPl(e, t, k, max) {
+  t = String(t); const fs = Math.min(max, e.r * 2 / (t.length * 0.6 + 0.4), e.r * 1.2);
+  return fs / k < 7 ? '' : `<text x="${e.cx}" y="${e.cy + fs * 0.35}" font-size="${fs.toFixed(1)}">${esc(t)}</text>`;
+}
+const corredorPl = p => (window.MAPA_PLANTA[p].corredor || []).map(d => `<path class="corr" d="${d}"/>`).join('');
+const botoesZoom = `<div class="zoom"><button class="ic" data-act="plZoom" data-z="1.5" aria-label="Aproximar">+</button><button class="ic" data-act="plZoom" data-z="0.667" aria-label="Afastar">−</button><button class="ic" data-act="plZoom" data-z="0" aria-label="Ver tudo" style="font-size:12px">Tudo</button></div>`;
+
+/* ---------- Painel > Mapa ---------- */
+const pisoMapa = () => { const ps = Object.keys(window.MAPA_PLANTA); return ps.includes(S.ui.mapaPiso) ? S.ui.mapaPiso : ps[0]; };
+const metMapa = () => MET[S.ui.mapaMet] ? S.ui.mapaMet : 'vendas';
+/* sem os dados do Com21 no aparelho, o mapa mostra as vendas da auditoria */
+const fonteMapa = () => S.anal && S.anal.ultima ? 'com21' : 'aud';
+function itensMapa(m) {
+  const L = mapaLinhas(), met = metMapa(), filt = filtroAtivo();
+  return espacosDoPiso(pisoMapa()).map(e => {
+    const r = vagoSeSaiu(resolverEspaco(e, L, m), m), vals = valoresEspaco(r, m, fonteMapa());
+    return { e, r, vals, v: vals[met], fora: filt && !(r.contrato && passaFiltro(r.contrato)) };
+  });
+}
+function painelMapa(m) {
+  if (!window.MAPA_PLANTA) return '<p class="muted">Planta não encontrada no app.</p>';
+  const piso = pisoMapa(), met = metMapa(), itens = itensMapa(m), vagos = itens.filter(i => i.r.vazio).length;
+  return `<div style="padding-top:12px;display:grid;gap:8px">${segN(Object.keys(window.MAPA_PLANTA).map(p => [p, p]), piso, 'data-mpiso')}${segN(Object.keys(MET).map(k => [k, MET[k].nome]), met, 'data-mmet')}</div>
+    ${rascunhoPlanta() ? '<div class="filtro"><span>Há um rascunho da planta neste aparelho, ainda não salvo.</span><button class="link" data-act="plEditar">Continuar</button></div>' : ''}
+    ${isMaster() ? `<div style="margin-top:10px">${alertasMapa()}</div>` : ''}
+    <div class="mapa"><svg class="pl" id="pl" role="img" aria-label="Planta do piso ${esc(piso)}"></svg>${botoesZoom}</div>
+    <div class="leg">${legendaFaixas(met).replace(/hm-/g, '')}</div>
+    ${fonteMapa() === 'aud' ? '<p class="sub">Sem os dados do lojista neste aparelho: as vendas são as da auditoria.</p>' : ''}
+    <div id="ficha" style="margin-top:12px">${fichaMapa(m, itens)}</div>
+    ${isMaster() ? `<div class="g2 no-print" style="margin-top:14px"><button class="btn" data-act="plEditar">${ICON.edit}Editar planta</button><button class="btn" data-act="faixas">Cores e limites</button></div>` : ''}
+    <p class="muted" style="font-size:13px">${plural(vagos, 'espaço vago', 'espaços vagos')} no ${esc(piso)}.</p>`;
+}
+function fichaMapa(m, itens) {
+  const it = S.ui.mapaSel && (itens || itensMapa(m)).find(i => i.e.id === S.ui.mapaSel);
+  if (!it) return '<p class="muted" style="margin:0;font-size:14px">Toque numa loja para ver os números dela. Use dois dedos ou os botões + e − para aproximar.</p>';
+  const { e, r, vals } = it, l = r.loja, trocar = isMaster() ? `<button class="link" data-act="mapaTrocar" data-id="${esc(e.id)}">Trocar loja</button>` : '';
+  const hist = isMaster() ? historicoEspaco(e) : '';
+  if (r.vazio) return `<div class="box"><div class="row"><span><b class="t">${esc(r.nome)}</b><small>Espaço ${esc(e.id)}</small>${hist}</span>${trocar}</div></div>`;
+  const z = r.contrato && S.anal && ((S.anal.cruz || {})[m] || {})[r.contrato], p = z && z[1] ? (z[0] - z[1]) / z[1] * 100 : null, lim = S.anal ? +S.anal.limite || 5 : 5;
+  const abl = r.contrato ? ablContrato(r.contrato) : ablNum(l), abre = l ? `data-loja="${esc(l.IdLoja)}" data-lojames="${m}" data-laba="num"` : '';
+  return `<div class="box"><button class="row num" ${abre || 'disabled'}><span><b class="t">${esc(r.nome)}</b><small class="q">${[r.contrato ? esc(attrContrato(r.contrato).seg) : '', l ? 'LUC ' + esc(l.Luc) : 'contrato ' + esc(r.contrato), abl ? String(abl).replace('.', ',') + ' m²' : ''].filter(Boolean).join(' · ')}</small></span><span class="v">${vals.vendas == null ? SEM_DECL : moneyShort(vals.vendas) + smDelta(vals.cresc)}</span></button>
+    <div class="row num" style="min-height:0"><span>${p == null ? '<span class="tag na">sem dias em comum com a auditoria</span>' : `<span class="tag ${Math.abs(p) > lim ? 'bad' : 'ok'}">${Math.abs(p) > lim ? 'diferença ' + pctTxt(p) : 'auditoria confere'}</span>`}${vals.m2 ? ` <span class="muted" style="font-size:13px">${money(vals.m2)} por m²</span>` : ''}${hist}</span><span style="display:flex;gap:14px">${trocar}${abre ? `<button class="link" ${abre}>Abrir loja</button>` : ''}</span></div></div>`;
+}
+function ligaMapa(m) {
+  const svg = $('#pl'); if (!svg) return;
+  const piso = pisoMapa(), met = metMapa(), itens = itensMapa(m), corr = corredorPl(piso);
+  // o valor aparece só no maior pedaço de cada loja
+  const chave = i => i.r.loja ? 'L' + i.r.loja.IdLoja : i.r.contrato ? 'C' + i.r.contrato : i.e.id, maior = {};
+  itens.forEach(i => { const k = chave(i); if (!maior[k] || i.e.r > maior[k].e.r) maior[k] = i; });
+  abreVista(svg, window.MAPA_PLANTA[piso].vb, k => {
+    let s = corr, t = '';
+    itens.forEach(i => {
+      const on = !i.r.vazio && !i.fora;
+      s += `<path d="${i.e.d}" data-e="${i.e.id}" class="${on ? faixa(met, i.v) : 'na'}${i.e.id === S.ui.mapaSel ? ' sel' : ''}"/>`;
+      if (on && i.v != null && maior[chave(i)] === i) t += rotuloPl(i.e, MET[met].fmt(i.v), k, 30);
+    });
+    svg.innerHTML = s + t;
+  }, { toque(a) { S.ui.mapaSel = (a.dataset && a.dataset.e) || ''; $('#ficha').innerHTML = fichaMapa(m, itens); vista.up(); } }, 'mapa' + piso);
+}
+
+/* ---------- Editor da planta (master) ----------
+   Trabalha num rascunho guardado no aparelho e grava tudo de uma vez em Salvar (ação salvarPlanta).
+   B = como estava ao abrir, P = rascunho: { esp: [{id, piso, ret, pts, oculto}], oc: {id original escondido: 1}, loja: {id: 'L:…' | 'C:…' | 'V:…'} } */
+let ED = null;
+const copia = o => JSON.parse(JSON.stringify(o));
+const rascunhoPlanta = () => { try { const r = JSON.parse(localStorage.getItem('plantaRasc')); return isMaster() && r && r.u === S.user.id ? r : null; } catch (e) { return null; } };
+function guardaRascunho() { try { if (ED.mudou) localStorage.setItem('plantaRasc', JSON.stringify({ u: S.user.id, B: ED.B, P: ED.P })); else localStorage.removeItem('plantaRasc'); } catch (e) { /* sem espaço: segue só na memória */ } }
+function abreEditor() {
+  const ext = S.data.mapaExtra || [], r = rascunhoPlanta();
+  const B = r ? r.B : { esp: ext.filter(x => /-9\d\d$/.test(x.id)).map(espacoExtra), oc: Object.fromEntries(ext.filter(x => x.oculto && !/-9\d\d$/.test(x.id)).map(x => [x.id, 1])), loja: {} };
+  ED = { B, P: r ? r.P : copia(B), des: [], ref: [], tool: 'mover', sel: null, op: null, pts: null, guia: [], mudou: !!r, linhas: mapaLinhas() };
+  go('planta');
+}
+VIEWS.planta = () => {
+  if (!ED || !isMaster()) return VIEWS.painel();
+  return {
+    html: `<div class="n9 ed"><div class="cab"><button class="ic" data-act="back" aria-label="Sair do editor">${ICON.x}</button><b>Editar planta<small id="edSt"></small></b><button class="ic" data-act="edDes" id="edDes" aria-label="Desfazer">${IC_DES}</button><button class="ic" data-act="edRef" id="edRef" aria-label="Refazer"><span style="display:grid;transform:scaleX(-1)">${IC_DES}</span></button><button class="btn" data-act="edSalvar" id="edSal">Salvar</button></div>
+      <div class="pis"><div class="seg" id="edPis"></div></div><div class="area"><svg class="pl" id="pe" aria-label="Planta em edição"></svg>${botoesZoom}</div>
+      <div class="fer"><div class="seg" id="edFer"></div></div><div class="pain" id="edPain"></div></div>`,
+    form: true, cheia: true, mount: edPiso
+  };
 };
+const IC_ED = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC_DES = IC_ED('<path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10h-2"/>');
+function edPiso() {
+  Object.assign(ED, { sel: null, pts: null, cur: null, guia: [], op: null, alvos: null });
+  const piso = pisoMapa(); edTela();
+  // recomeça com um svg novo, sem os toques do piso anterior
+  const velho = $('#pe'), svg = velho.cloneNode(false); velho.replaceWith(svg);
+  abreVista(svg, window.MAPA_PLANTA[piso].vb, edDesenha, {
+    ed: true, down: edDown, move: edMove, toque: edToque,
+    solta() { const o = ED.op; ED.op = null; ED.guia = []; if (!o) return; if (o.t !== 'novo') return edMarca(o.ant); if (o.r && o.r[1][0] - o.r[0][0] > 9 && o.r[2][1] - o.r[0][1] > 9) edCria({ ret: true, pts: o.r }); else edDesenha(); },
+    cancela() { if (!ED.op) return; if (ED.op.ant) ED.P = ED.op.ant; ED.op = null; ED.guia = []; edDesenha(); },
+    hover(p) { if (ED.pts && ED.pts.length) { ED.cur = edEncaixa(p); edDesenha(); } }
+  }, 'ed' + piso);
+}
+const edEsp = id => ED.P.esp.find(e => e.id === id);
+const edEspacos = () => { const p = pisoMapa(); return window.MAPA_PLANTA[p].espacos.concat(ED.P.esp.filter(e => e.piso === p)); };
+const edEscondido = e => e.pts ? !!e.oculto : !!ED.P.oc[e.id];
+function edLoja(e) {
+  const v = ED.P.loja[e.id];
+  if (v == null) return resolverEspaco(e, ED.linhas);
+  const x = v.slice(2);
+  return v[0] === 'V' ? { vazio: true, nome: x } : v[0] === 'C' ? { contrato: x, nome: nomeContrato(x) } : { loja: lojaById(x), nome: (lojaById(x) || {}).NomeFantasia || x };
+}
+function edMarca(ant) {
+  ED.des.push(ant); if (ED.des.length > 60) ED.des.shift();
+  ED.ref = []; edMudou();
+}
+function edMudou() {
+  ED.mudou = JSON.stringify(ED.P) !== JSON.stringify(ED.B); ED.alvos = null;
+  if (ED.sel && !edEspacos().some(e => e.id === ED.sel)) ED.sel = null;
+  guardaRascunho(); edTela(); edDesenha();
+}
+function edMuda(f) { const a = copia(ED.P); f(ED.P); edMarca(a); }
+function edVolta(de, para) { if (!ED[de].length) return; ED[para].push(copia(ED.P)); ED.P = ED[de].pop(); edMudou(); }
+function edDesenha() {
+  const k = vista.k; let s = corredorPl(pisoMapa()), t = '';
+  edEspacos().forEach(e => {
+    const r = edLoja(e), oc = edEscondido(e), geo = e.pts ? centroPontos(e.pts) : e;
+    s += `<path id="e-${e.id}" d="${e.pts ? dPontos(e.pts) : e.d}" data-e="${e.id}" class="${oc ? 'oculto' : r.vazio ? 'na' : 'edit'}${e.pts && !oc ? ' novo' : ''}${ED.sel === e.id ? ' sel' : ''}"/>`;
+    if (!oc) t += rotuloPl(geo, r.vazio ? 'Vago' : r.nome, k, 20);
+  });
+  s += t;
+  if (ED.op && ED.op.r) s += `<path class="rasc" d="${dPontos(ED.op.r)}"/>`;
+  const e = ED.sel && edEsp(ED.sel);
+  if (e && ED.tool === 'mover' && !e.oculto) s += e.pts.map(([x, y], i) => `<circle class="alca" cx="${x}" cy="${y}" r="${7 * k}" stroke-width="${2.5 * k}"/><circle class="pega" data-h="${i}" cx="${x}" cy="${y}" r="${18 * k}"/>`).join('');
+  if (ED.pts && ED.pts.length) s += `<path class="rasc" d="M${ED.pts.concat(ED.cur ? [ED.cur] : []).map(p => p.join(' ')).join('L')}"/>` + ED.pts.map(([x, y], i) => `<circle class="alca" cx="${x}" cy="${y}" r="${(i ? 5 : 8) * k}" stroke-width="${2.5 * k}"/>`).join('');
+  const r = vista.svg.getBoundingClientRect();
+  ED.guia.forEach(([q, v]) => { s += q === 'x' ? `<line class="guia" x1="${v}" x2="${v}" y1="${vista.y}" y2="${vista.y + r.height * k}"/>` : `<line class="guia" y1="${v}" y2="${v}" x1="${vista.x}" x2="${vista.x + r.width * k}"/>`; });
+  vista.svg.innerHTML = s;
+}
+/* encaixe nas bordas dos outros espaços */
+function edAlvos() {
+  if (ED.alvos) return ED.alvos;
+  const X = [], Y = [];
+  edEspacos().forEach(e => { const el = e.id !== ED.sel && document.getElementById('e-' + e.id); if (el) { const b = el.getBBox(); X.push(b.x, b.x + b.width); Y.push(b.y, b.y + b.height); } });
+  return (ED.alvos = [X, Y]);
+}
+function edPerto(L, v) { let m = null; const lim = 9 * vista.k; L.forEach(a => { const d = Math.abs(a - v); if (d < lim && (m == null || d < Math.abs(m - v))) m = a; }); return m; }
+function edEncaixa(p) {
+  const A = edAlvos(); ED.guia = [];
+  return [0, 1].map(i => { const a = edPerto(A[i].concat((ED.pts || []).map(q => q[i])), p[i]); if (a != null) ED.guia.push([i ? 'y' : 'x', a]); return a == null ? Math.round(p[i]) : a; });
+}
+function edDown(ev, p) {
+  const d = ev.target.dataset || {}; ED.alvos = null;
+  if (d.h != null && ED.sel) return (ED.op = { t: 'canto', i: +d.h, ant: copia(ED.P) });
+  if (ED.tool === 'ret') return (ED.op = { t: 'novo', p: edEncaixa(p) });
+  const e = ED.tool === 'mover' && d.e && edEsp(d.e);
+  if (!e || e.oculto) return null;
+  if (ED.sel !== e.id) { ED.sel = e.id; edTela(); edDesenha(); }
+  return (ED.op = { t: 'mover', p, pts: copia(e.pts), ant: copia(ED.P) });
+}
+function edMove(p) {
+  const o = ED.op; if (!o) return;
+  const e = edEsp(ED.sel);
+  if (o.t === 'novo') { const q = edEncaixa(p); o.r = cantos(Math.min(q[0], o.p[0]), Math.min(q[1], o.p[1]), Math.max(q[0], o.p[0]), Math.max(q[1], o.p[1])); }
+  else if (o.t === 'canto') {
+    const q = edEncaixa(p);
+    if (!e.ret) e.pts[o.i] = q;
+    else {   // retângulo: o canto oposto fica parado
+      const f = o.ant.esp.find(x => x.id === e.id).pts[(o.i + 2) % 4], dir = [o.i === 0 || o.i === 3 ? -1 : 1, o.i < 2 ? -1 : 1];
+      const n = [0, 1].map(i => (q[i] - f[i]) * dir[i] < 12 ? f[i] + 12 * dir[i] : q[i]);
+      e.pts = cantos(Math.min(f[0], n[0]), Math.min(f[1], n[1]), Math.max(f[0], n[0]), Math.max(f[1], n[1]));
+    }
+  } else {
+    const A = edAlvos(), dl = [p[0] - o.p[0], p[1] - o.p[1]]; ED.guia = [];
+    [0, 1].forEach(i => {
+      let best = null;
+      o.pts.forEach(q => { const v = q[i] + dl[i], a = edPerto(A[i], v); if (a != null && (!best || Math.abs(a - v) < Math.abs(best[0]))) best = [a - v, a]; });
+      if (best) { dl[i] += best[0]; ED.guia.push([i ? 'y' : 'x', best[1]]); }
+    });
+    e.pts = o.pts.map(q => [q[0] + dl[0], q[1] + dl[1]]);
+  }
+  edDesenha();
+}
+function edCria(x) {
+  const piso = pisoMapa(), ids = [].concat(ED.P.esp, ED.B.esp, S.data.mapaExtra || []).map(e => e.id).concat(Object.keys(ED.linhas));
+  ED.des.concat(ED.ref).forEach(P => P.esp.forEach(e => ids.push(e.id)));
+  const n = Math.max(900, ...ids.filter(i => i.startsWith(piso + '-9') && i.length === 6).map(i => +i.slice(3))) + 1;
+  if (n > 999) return toast('Limite de espaços desenhados neste piso.');
+  const id = `${piso}-${n}`;
+  edMuda(P => { P.esp.push(Object.assign({ id, piso, oculto: false }, x)); });
+  ED.sel = id; ED.tool = 'mover'; ED.alvos = null; edTela(); edDesenha();
+}
+function edFecha() { const pts = ED.pts; ED.pts = null; ED.cur = null; ED.guia = []; edCria({ ret: false, pts }); }
+function edToque(alvo, p) {
+  if (ED.tool === 'pon') {
+    ED.pts = ED.pts || [];
+    if (ED.pts.length > 2 && Math.hypot(ED.pts[0][0] - p[0], ED.pts[0][1] - p[1]) < 16 * vista.k) return edFecha();
+    if (ED.pts.length < 60) ED.pts.push(edEncaixa(p));
+    ED.guia = []; edTela(); return edDesenha();
+  }
+  if (ED.tool === 'ret') { const s = Math.round(Math.max(18, Math.min(...window.MAPA_PLANTA[pisoMapa()].vb.slice(2)) * 0.035)) / 2, [x, y] = p.map(Math.round); return edCria({ ret: true, pts: cantos(x - s, y - s, x + s, y + s) }); }
+  ED.sel = (alvo.dataset && alvo.dataset.e) || null; ED.alvos = null; edTela(); edDesenha();
+}
+function edTela() {
+  $('#edDes').disabled = !ED.des.length; $('#edRef').disabled = !ED.ref.length; $('#edSal').disabled = !ED.mudou;
+  $('#edSt').textContent = ED.mudou ? 'rascunho guardado neste aparelho' : 'sem mudanças';
+  const piso = pisoMapa(), T = [['mover', 'Mover', '<path d="M12 3v18M3 12h18M12 3 9 6M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>'], ['ret', 'Retângulo', '<rect x="4" y="6" width="16" height="12" rx="1"/>'], ['pon', 'Ponto a ponto', '<path d="M5 18 8 6l11 3-3 10z"/><circle cx="5" cy="18" r="1.6"/><circle cx="8" cy="6" r="1.6"/><circle cx="19" cy="9" r="1.6"/>']];
+  $('#edPis').innerHTML = Object.keys(window.MAPA_PLANTA).map(p => `<button data-act="edPiso" data-p="${p}" aria-pressed="${piso === p}">${p}</button>`).join('');
+  $('#edFer').innerHTML = T.map(([k, t, i]) => `<button data-act="edTool" data-t="${k}" aria-pressed="${ED.tool === k}">${IC_ED(i)}${t}</button>`).join('');
+  const e = ED.sel && edEspacos().find(x => x.id === ED.sel); let h;
+  if (ED.tool === 'ret') h = '<p>Arraste na planta para desenhar. Um toque só cria um quiosque quadrado. A linha vermelha mostra quando encaixou no vizinho.</p>';
+  else if (ED.tool === 'pon') h = `<p>Toque em cada canto do espaço. Para terminar, toque no primeiro ponto ou em Fechar.</p><div class="g2"><button class="btn p" data-act="edFecha" ${ED.pts && ED.pts.length > 2 ? '' : 'disabled'}>Fechar forma</button><button class="btn" data-act="edTira" ${ED.pts && ED.pts.length ? '' : 'disabled'}>Tirar último ponto</button></div>`;
+  else if (!e) h = '<p>Toque num espaço para trocar a loja, mudar o tamanho ou escondê-lo. No celular, dois dedos aproximam e movem a planta. No computador, use a roda do mouse e arraste o fundo.</p>';
+  else if (edEscondido(e)) h = '<p><b>Espaço escondido.</b> Ele não aparece no mapa. O tracejado só ajuda a desenhar o novo.</p><button class="btn" data-act="edEsconde">Mostrar de novo</button>';
+  else {
+    const r = edLoja(e), at = r.vazio ? (r.nome === 'Expansão' ? 'V:Expansão' : 'V:Disponível') : r.loja ? 'L:' + r.loja.IdLoja : 'C:' + r.contrato;
+    const ls = lojasAll().filter(l => l['Situação'] !== 'Inativo' || 'L:' + l.IdLoja === at).map(l => ['L:' + l.IdLoja, l.NomeFantasia]).concat(S.anal ? Object.keys(S.anal.contratos).filter(c => !lojaDoContrato(c)).map(c => ['C:' + c, nomeContrato(c) + ' (só no Com21)']) : at[0] === 'C' ? [[at, r.nome]] : []).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'));
+    h = `<label style="display:grid;gap:4px;font-weight:600;font-size:13.5px;margin-bottom:8px">Loja do espaço ${esc(e.id)}, a partir de ${esc(mesMin(today()))}<select class="in" id="edLoja">${[['V:Disponível', 'Vago'], ['V:Expansão', 'Expansão / obra']].concat(ls).map(([v, t]) => `<option value="${esc(v)}" ${v === at ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>${e.pts ? '<div class="g2"><button class="btn" data-act="edDup">Duplicar</button><button class="btn d" data-act="edApaga">Apagar</button></div>' : '<button class="btn" data-act="edEsconde">Esconder e desenhar no lugar</button>'}`;
+  }
+  $('#edPain').innerHTML = h;
+}
+function edEsconde() {
+  const e = edEspacos().find(x => x.id === ED.sel), mostra = edEscondido(e);
+  edMuda(P => { if (e.pts) P.esp.find(x => x.id === e.id).oculto = !mostra; else if (mostra) delete P.oc[e.id]; else P.oc[e.id] = 1; });
+  if (!mostra) { ED.tool = 'ret'; ED.sel = null; edTela(); edDesenha(); }
+}
+function edDuplica() { const e = copia(edEsp(ED.sel)), xs = e.pts.map(p => p[0]), w = Math.max(...xs) - Math.min(...xs); edCria({ ret: e.ret, pts: e.pts.map(p => [p[0] + w, p[1]]) }); }
+function edApaga() { const id = ED.sel; edMuda(P => { P.esp = P.esp.filter(e => e.id !== id); delete P.loja[id]; }); }
+async function edSalvar() {
+  if (!DEMO && !navigator.onLine) return toast('Salvar precisa de internet. O rascunho está guardado neste aparelho.');
+  const { B, P } = ED, desde = today().slice(0, 7), antes = id => JSON.stringify(B.esp.find(e => e.id === id));
+  const espacos = P.esp.filter(e => JSON.stringify(e) !== antes(e.id)).map(e => ({ id: e.id, piso: e.piso, pontos: e.pts, oculto: !!e.oculto }));
+  const remover = B.esp.filter(e => !P.esp.some(x => x.id === e.id)).map(e => e.id), ocultos = {}, mudancas = {};
+  Object.keys(Object.assign({}, B.oc, P.oc)).forEach(id => { if (!!B.oc[id] !== !!P.oc[id]) ocultos[id] = !!P.oc[id]; });
+  Object.keys(P.loja).forEach(id => { const v = P.loja[id], x = v.slice(2); mudancas[id] = Object.assign({ Piso: id.slice(0, 2), Desde: desde }, v[0] === 'L' ? { IdLoja: x } : v[0] === 'C' ? { Contrato: x } : { Rotulo: x }); });
+  const b = $('#edSal'); b.disabled = true; b.textContent = 'Salvando…';
+  try {
+    const r = await api('salvarPlanta', { espacos, ocultos, remover, mudancas });
+    S.data.mapaExtra = r.mapaExtra; S.data.mapa = r.mapa; S.ver++;
+    if (ED) { ED.mudou = false; guardaRascunho(); }
+    await persist();
+    toast('Planta salva. Os outros aparelhos recebem na próxima atualização.');
+    if (cur().v === 'planta') back();
+  } catch (e) { toast(e.message); if ($('#edSal')) { $('#edSal').disabled = false; $('#edSal').textContent = 'Salvar'; } }
+}
 
 /* ---------- Escolher a loja de um espaço (master) ---------- */
 VIEWS.mapaEspaco = (p) => {
@@ -3233,10 +2952,7 @@ VIEWS.mapaEspaco = (p) => {
   <main><div class="wrap">
     <div class="gutter section" style="display:grid;gap:8px">
       <div class="card" style="padding:12px 14px"><b>Agora:</b> ${esc(r.nome)}${r.escolhido ? '' : ' <span class="muted">(sugestão pelo contrato da planta)</span>'}<div class="muted" style="font-size:12.5px">${e.extra ? 'Quiosque desenhado pelo master' : e.contrato ? 'Contrato na planta: ' + esc(e.contrato) : 'Espaço sem contrato na planta'}</div>
-        <div style="display:grid;grid-template-columns:${e.extra ? '1fr 1fr' : '1fr'};gap:8px;margin-top:8px">
-          <button class="btn" data-act="mapaOcultar" data-id="${esc(e.id)}">${ICON.x}${S.ui.ocultarConf === e.id ? 'Toque de novo: tirar' : 'Tirar do mapa'}</button>
-          ${e.extra ? `<button class="btn" data-act="mapaExtraDel" data-id="${esc(e.id)}" style="color:var(--bad)">${S.ui.apagarConf === e.id ? 'Toque de novo: apagar' : 'Apagar de vez'}</button>` : ''}</div>
-        <div class="muted" style="font-size:12px;margin-top:6px">"Tirar do mapa" esconde o espaço e guarda a loja dele: dá para devolver depois em "Espaços retirados".${e.extra ? ' "Apagar de vez" some com o espaço e com o histórico de lojas dele.' : ''}</div></div>
+        <div class="muted" style="font-size:12px;margin-top:6px">Para esconder, mover ou desenhar espaços, use "Editar planta" no Mapa.</div></div>
       <div class="field" style="margin:0"><label for="espDesde">A troca vale a partir de</label>
         <select class="input" id="espDesde"><option value="" ${desde === '' ? 'selected' : ''}>Sempre (corrige o histórico todo)</option>${optsDesde.map(k => `<option value="${k}" ${k === desde ? 'selected' : ''}>${esc(mesNome(k))}</option>`).join('')}</select>
         <div class="hint">Os meses anteriores continuam mostrando quem estava no espaço.</div></div>
@@ -3478,7 +3194,6 @@ async function unificarCinema() {
 
 /* ============================ Resumo do shopping (sócios) ============================ */
 const MES_CURTO = m => MESES[+m.slice(5) - 1].slice(0, 3) + '/' + m.slice(2, 4);
-const sinal = ok => `<span class="sem ${ok == null ? 'na' : ok ? 'ok' : 'bad'}" aria-label="${ok == null ? 'sem comparação' : ok ? 'bom' : 'atenção'}"></span>`;
 const fmtPP = v => v == null || !isFinite(v) ? '—' : v.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
 
 /* atributos de um contrato para os filtros (tipo de loja e segmento) */
@@ -3487,9 +3202,9 @@ function attrContrato(c) {
   const l = lojaDoContrato(c);
   return { tipo: tituloCase(k.tipo || (l && l.Tipo) || 'Sem tipo'), seg: tituloCase(k.ramo || (l && l.Segmento) || 'Sem segmento'), nome: nomeContrato(c) };
 }
-function filtroAtivo() { return !!(S.ui.rTipo || S.ui.rSeg || S.ui.rLoja); }
+function filtroAtivo() { return !!(S.ui.rTipo || S.ui.rSeg); }
 function passaFiltro(c) {
-  if (S.ui.rLoja) return c === S.ui.rLoja;
+  if (!filtroAtivo()) return true;
   const a = attrContrato(c);
   return (!S.ui.rTipo || a.tipo === S.ui.rTipo) && (!S.ui.rSeg || a.seg === S.ui.rSeg);
 }
@@ -3606,110 +3321,6 @@ async function atualizarResumo() {
   refresh();
 }
 
-VIEWS.resumo = () => {
-  if (!S.anal && !S.analBusy && !S.analErr) loadAnal();
-  const A = S.anal;
-  const head = `${topbar({ title: 'Painel', sub: 'Resumo do shopping' })}
-  <main><div class="wrap"><div class="gutter" style="padding-top:14px">${painelAbas()}</div>`;
-  const ms = mesesResumo();
-  if (!A || !ms.length) return { html: head + semCom21Html(A ? 'Ainda não há dados de vendas, fluxo ou faturamento. Importe os relatórios.' : 'Carregando…') + `</div></main>${navbar('painel')}` };
-  let m = S.ui.rMes || (A.ultima ? A.ultima.slice(0, 7) : ms[ms.length - 1]);
-  if (!ms.includes(m)) m = ms[ms.length - 1];
-  // opções dos filtros
-  const cs = new Set(Object.keys((A.mensal || {})[m] || {}).concat(Object.keys((A.fat || {})[m] || {})));
-  const tipos = new Set(), segs = new Set(); const lojasOpt = [];
-  cs.forEach(c => { const a = attrContrato(c); tipos.add(a.tipo); segs.add(a.seg); lojasOpt.push([c, a.nome]); });
-  lojasOpt.sort((x, y) => x[1].localeCompare(y[1], 'pt-BR'));
-  const sel = (id, rot, val, opts) => `<label class="field" style="gap:4px;margin:0;min-width:0"><span style="font-size:12px;font-weight:700;color:var(--muted)">${rot}</span><select class="input" id="${id}" style="min-height:42px;font-size:14px;padding:6px 10px"><option value="">Todos</option>${opts.map(([v, t]) => `<option value="${esc(v)}" ${v === val ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
-  const R = resumoMes(m);
-  const filt = filtroAtivo();
-  const per = R.parcial ? ` (1 a ${R.ate})` : '';
-  const lyTxt = MES_CURTO(addMonth(m, -12));
-  const kpi = (rot, val, linhas, ok, wide) => `<div class="kpi${wide ? ' wide' : ''}"><span class="l">${sinal(ok)}${rot}</span><span class="v num">${val}</span>${linhas}</div>`;
-  const ab = R.ab;
-  const okV = R.real == null ? (R.cresc == null ? null : R.cresc >= 0) : ab.vendas ? R.real >= ab.vendas.v : R.real >= 0;
-  const okF = R.fluxoCresc == null ? null : ab.fluxo ? R.fluxoCresc >= ab.fluxo.v : R.fluxoCresc >= 0;
-  const okFat = R.fatCresc == null ? null : R.ipca ? R.fatCresc >= R.ipca.v : R.fatCresc >= 0;
-  const okI = R.inad == null ? null : ab.inad ? R.inad <= ab.inad.v : R.inad <= 5;
-  const okO = R.ocup == null ? null : ab.ocup ? R.ocup >= ab.ocup.v : R.ocup >= 95;
-  const okC = R.cto == null ? null : R.cto <= (A.ctoLimite || 12);
-  const capa = `<div class="kpis">
-    ${kpi('Vendas' + per, R.temVendas ? moneyShort(R.vendas) : '—', `${deltaTag(R.cresc, 'vs. ' + lyTxt)}${R.real != null ? `<span class="d ${R.real >= 0 ? 'up' : 'down'}">${pctTxt(R.real)} acima da inflação</span>` : ''}`, okV)}
-    ${kpi('Visitantes' + (R.fluxoParcial ? ` (1 a ${R.ateF})` : ''), R.fluxo == null ? '—' : int(R.fluxo), `${deltaTag(R.fluxoCresc, 'vs. ' + lyTxt)}${R.fluxoSemana != null ? `<span class="d muted">${pctTxt(R.fluxoSemana)} nos mesmos dias da semana</span>` : ''}${filt ? '<span class="d muted">shopping todo</span>' : ''}`, okF)}
-    ${kpi('Aluguel e encargos', R.temFat ? moneyShort(R.fat) : '—', `${deltaTag(R.fatCresc, 'vs. ' + lyTxt)}<span class="d muted">faturado no mês</span>`, okFat)}
-    ${kpi('Inadimplência', fmtPP(R.inad), `<span class="d muted">${ab.inad ? 'Abrasce ' + fmtPP(ab.inad.v) : 'das cobranças vencidas'}</span>`, okI)}
-    ${kpi('Ocupação', R.ocup == null ? '—' : fmtPP(R.ocup), `<span class="d muted">${filt ? 'shopping todo' : !A.ablTotal ? (isMaster() ? 'defina a ABL total em Limites' : 'ABL total não definida') : ab.ocup ? 'Abrasce ' + fmtPP(ab.ocup.v) : 'da ABL total'}</span>`, okO)}
-    ${kpi('Custo de ocupação', fmtPP(R.cto), `<span class="d muted">${R.parcial ? 'aparece com o mês de vendas fechado' : 'boleto ÷ vendas · limite ' + fmtPP(A.ctoLimite || 12)}</span>`, okC)}
-  </div>`;
-  // shopping × mercado
-  const barra = (rot, nos, eles, unid, inverso) => {
-    if (nos == null && eles == null) return '';
-    const max = Math.max(Math.abs(nos || 0), Math.abs(eles ? eles.v : 0), 1);
-    const okk = nos == null || !eles ? null : inverso ? nos <= eles.v : nos >= eles.v;
-    const w = v => (Math.abs(v) / max * 100).toFixed(0) + '%';
-    const lab = v => unid === 'pp' ? fmtPP(v) : pctTxt(v);
-    return `<div class="cmp"><div class="cmp-t">${rot}</div>
-      <div class="cmp-r"><span>${filt ? 'Seleção' : 'Shopping'}</span><span class="cmp-b"><i class="${okk == null ? '' : okk ? 'ok' : 'bad'}" style="width:${nos == null ? 0 : w(nos)}"></i></span><b class="num">${nos == null ? '—' : lab(nos)}</b></div>
-      <div class="cmp-r"><span>Abrasce</span><span class="cmp-b"><i class="ref" style="width:${eles ? w(eles.v) : 0}"></i></span><b class="num">${eles ? lab(eles.v) : '—'}</b></div>
-      ${eles ? `<div class="muted" style="font-size:11.5px">Abrasce de ${MES_CURTO(eles.mes)}</div>` : ''}</div>`;
-  };
-  const mercado = [
-    barra('Vendas, crescimento real sobre o ano anterior', R.real, ab.vendas),
-    filt ? '' : barra('Visitantes, crescimento sobre o ano anterior', R.fluxoCresc, ab.fluxo),
-    filt ? '' : barra('Ocupação', R.ocup, ab.ocup, 'pp'),
-    barra('Inadimplência', R.inad, ab.inad, 'pp', true)
-  ].join('');
-  // funil
-  const fun = [];
-  if (!filt && R.fluxo != null) fun.push(['Visitantes', int(R.fluxo), R.fluxoParcial ? `dias 1 a ${R.ateF}` : 'no mês', 100]);
-  if (R.temVendas) fun.push(['Vendas das lojas', moneyShort(R.vendas), R.porVisit ? money(R.porVisit) + ' por visitante' : R.m2 ? money(R.m2) + ' por m²' : '', 86]);
-  if (R.temFat) fun.push(['Faturado pelo shopping', moneyShort(R.fat), R.temVendas && !R.parcial && !filt && R.vendas ? fmtPP(R.fat / R.vendas * 100) + ' das vendas (tudo que foi cobrado)' : '', 72]);
-  if (R.temFat) fun.push(['Recebido até hoje', moneyShort(R.receb), R.fat ? fmtPP(R.receb / R.fat * 100) + ' do faturado' : '', 58]);
-  const funil = fun.map(([t, v, s, w]) => `<div class="fun" style="width:${w}%"><span>${t}</span><b class="num">${v}</b><small>${esc(s)}</small></div>`).join('');
-  // destaques (respeitam o filtro)
-  const D = com21Mes(m);
-  const linhasV = Object.keys(D.cur).filter(c => passaFiltro(c) && D.cur[c] > 0).map(c => ({ c, nome: nomeContrato(c), v: D.cur[c], cr: (D.ly[c] || 0) >= 5000 ? variacao(D.cur[c], D.ly[c]) : null, loja: lojaDoContrato(c) }));
-  const top = linhasV.slice().sort((x, y) => y.v - x.v).slice(0, 5);
-  const comp = linhasV.filter(x => x.cr != null).sort((x, y) => y.cr - x.cr);
-  const F = (A.fat || {})[m] || {};
-  const aberto = Object.keys(F).filter(c => passaFiltro(c) && F[c][0] - F[c][1] > 1).map(c => ({ c, nome: nomeContrato(c), v: F[c][0] - F[c][1], loja: lojaDoContrato(c) })).sort((x, y) => y.v - x.v).slice(0, 5);
-  const link = x => x.loja ? `data-loja="${esc(x.loja.IdLoja)}" data-lojames="${m}"` : '';
-  const lista = (tit, arr, val) => arr.length ? `<div class="section"><h3 class="h2 gutter">${tit}</h3><div class="list">${arr.map(x => `<button class="row" style="grid-template-columns:1fr auto" ${link(x)}><div><div class="t">${esc(x.nome)}</div></div><div class="v num">${val(x)}</div></button>`).join('')}</div></div>` : '';
-  const ip = R.ipca;
-  const html = head + `
-    <div class="gutter section" style="display:grid;gap:12px">
-      <div class="month-nav">
-        <button class="cal-nav" data-act="rMes" data-mes="${addMonth(m, -1)}" ${m <= ms[0] ? 'disabled' : ''} aria-label="Mês anterior">${ICON.left}</button>
-        <strong>${esc(mesNome(m))}</strong>
-        <button class="cal-nav" data-act="rMes" data-mes="${addMonth(m, 1)}" ${m >= ms[ms.length - 1] ? 'disabled' : ''} aria-label="Próximo mês">${ICON.right}</button>
-      </div>
-      <div class="filtros3">${sel('rTipo', 'Tipo de loja', S.ui.rTipo || '', Array.from(tipos).sort().map(x => [x, x]))}${sel('rSeg', 'Segmento', S.ui.rSeg || '', Array.from(segs).sort().map(x => [x, x]))}${sel('rLoja', 'Loja', S.ui.rLoja || '', lojasOpt)}</div>
-      ${filt ? `<button class="btn" data-act="rLimpar" style="justify-self:start;min-height:36px;padding:6px 12px;font-size:13px">${ICON.x}Limpar filtros</button>` : ''}
-      ${capa}
-      <div class="muted" style="font-size:12px">${ip ? `IPCA de ${MES_CURTO(ip.mes)}: ${fmtPP(ip.mesV)} · 12 meses: ${fmtPP(ip.v)}. ` : 'IPCA ainda não carregado: toque em Atualizar. '}${R.parcial ? 'Vendas do mês até o dia ' + R.ate + ', comparadas com os mesmos dias do ano anterior. ' : ''}Bolinha verde: melhor que a Abrasce (ou que a inflação, no faturamento). Faturamento considera só cobranças emitidas ou baixadas.${S.analAt ? ' Atualizado em ' + new Date(S.analAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) + '.' : ''}</div>
-      ${fontesHtml()}
-      <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:10px" class="no-print"><button class="btn" data-act="resumoAtualizar" ${S.resumoMsg || S.analBusy ? 'disabled' : ''}>${ICON.sync}${S.resumoMsg || (S.analBusy ? 'Atualizando…' : 'Atualizar informações')}</button><button class="btn" data-act="imprimir">${ICON.hist}Salvar em PDF</button></div>
-    </div>
-    <div class="gutter section"><h3 class="h2">Crescimento sobre ${esc(mesNome(addMonth(m, -12)).toLowerCase())}</h3>
-      <div class="kpis">
-        ${[['Ano -1', 'vendas totais, todas as lojas', R.cresc, R.real, ''], ['SSS', 'vendas, mesmas lojas e mesmos dias', R.sss, R.sssReal, R.sssN + ' lojas'], ['SSR', (R.aluguelParcial ? 'só aluguel mínimo (percentual ainda não faturado)' : 'aluguel mínimo + percentual') + ', mesmas lojas', R.ssr, R.ssrReal, R.ssrN + ' lojas'], ['SAR', (R.aluguelParcial ? 'só aluguel mínimo' : 'aluguel mínimo + percentual') + ', mesma área (LUC)', R.sar, R.sarReal, R.sarN + ' espaços']]
-          .map(([t, sub, v, rv, n]) => `<div class="kpi"><span class="l">${sinal(v == null ? null : (rv == null ? v : rv) >= 0)}${t}</span><span class="v num">${pctTxt(v)}</span><span class="d ${rv == null ? 'muted' : rv >= 0 ? 'up' : 'down'}">${v == null ? 'sem dados no mês' : rv == null ? 'real: sem IPCA' : 'real ' + pctTxt(rv)}</span><span class="d muted">${sub}${n ? ' · ' + n : ''}</span></div>`).join('')}
-      </div>
-      <div class="muted" style="font-size:12px;margin-top:6px">Real = descontada a inflação (IPCA 12 meses). SSS compara só os dias em que a loja operava nos dois anos: quem abriu ou fechou no meio do mês entra com os mesmos dias.</div></div>
-    ${R.temFat ? `<div class="gutter section"><h3 class="h2">Inadimplência por tipo</h3><div class="list" style="border-radius:12px">
-      ${[['Empreendedores', 'aluguel e afins'], ['Condomínio', 'encargos, água, energia'], ['Fundo de promoção', '']].map(([t, sub], i) => { const x = R.inadTipo[i]; return `<div class="row" style="grid-template-columns:1fr auto"><div><div class="t">${t}</div><div class="s">${x.venc ? moneyShort(x.aberto) + ' em aberto de ' + moneyShort(x.venc) + ' vencidos' : 'nada vencido ainda'}${sub ? ' · ' + sub : ''}</div></div><div class="v num"><span class="status ${x.pct == null ? '' : x.pct > ((ab.inad && ab.inad.v) || 5) ? 'st-no' : 'st-ok'}">${fmtPP(x.pct)}</span></div></div>`; }).join('')}
-      </div><div class="muted" style="font-size:12px;margin-top:6px">Só cobranças emitidas ou baixadas e já vencidas na data do relatório importado.${R.aVencer ? ' A vencer: ' + moneyShort(R.aVencer) + '.' : ''}</div></div>` : ''}
-    ${mercado ? `<div class="gutter section"><h3 class="h2">Shopping × mercado</h3><div class="card" style="padding:14px;display:grid;gap:14px">${mercado}</div>
-      ${!Object.values(A.ind || {}).some(x => x.AbrasceVendas != null || x.AbrasceOcupacao != null) ? `<div class="muted" style="font-size:12.5px;margin-top:6px">Sem números da Abrasce ainda.${isMaster() ? ' Cadastre em Conta > Indicadores da Abrasce.' : ''}</div>` : ''}</div>` : ''}
-    ${funil ? `<div class="gutter section"><h3 class="h2">Do visitante ao caixa</h3><div class="card" style="padding:14px;display:grid;gap:8px;justify-items:center">${funil}</div></div>` : ''}
-    ${lista('Maiores vendas', top, x => moneyShort(x.v))}
-    ${lista('Maiores altas e quedas', comp.slice(0, 3).concat(comp.slice(-3).reverse().filter(x => x.cr < 0 && !comp.slice(0, 3).includes(x))), x => `<span class="${x.cr >= 0 ? 'up' : 'down'}">${pctTxt(x.cr)}</span>`)}
-    ${lista('Maiores valores em aberto no mês', aberto, x => moneyShort(x.v))}
-  </div></main>
-  ${navbar('painel')}`;
-  return { html };
-};
-
 /* ---------- Indicadores da Abrasce (master digita todo mês) ---------- */
 VIEWS.abrasce = () => {
   if (!isMaster()) return VIEWS.painel();
@@ -3778,18 +3389,24 @@ function espacosDaLoja(l, m) {
   Object.keys(P).forEach(p => espacosDoPiso(p).forEach(e => { const r = resolverEspaco(e, L, m); if (r.loja && r.loja.IdLoja === l.IdLoja) out.push(e); }));
   return out;
 }
+function botaoVerMapa(l) {
+  const es = window.MAPA_PLANTA ? espacosDaLoja(l, today().slice(0, 7)) : [];
+  return es.length ? `<button class="btn" style="margin-top:10px;width:100%" data-act="verNoMapa" data-id="${es[0].id}">Ver no mapa</button>` : '';
+}
 function cardMapaLoja(l) {
-  if (!isMaster() || !window.MAPA_PLANTA) return '';
+  if (!veAnalises() || !window.MAPA_PLANTA) return '';
   const m = today().slice(0, 7);
   const es = espacosDaLoja(l, m);
+  if (!isMaster()) return botaoVerMapa(l);
   const inativa = l['Situação'] === 'Inativo';
   if (inativa && !es.length) return '';
-  return `<div class="card" style="margin-top:10px;padding:12px 14px;display:grid;gap:8px">
+  return `<div class="card" style="margin-top:14px;padding:12px 14px;display:grid;gap:8px">
     <b>No mapa</b>
     ${es.length ? `<span class="muted" style="font-size:13px">Espaço ${es.map(e => e.id).join(', ')}</span>` : '<span class="muted" style="font-size:13px">Esta loja ainda não está no mapa.</span>'}
     ${inativa && es.length ? `<div class="alert warn"><div>A loja está inativa, mas ainda ocupa ${es.length > 1 ? 'os espaços' : 'o espaço'} ${es.map(e => e.id).join(', ')}.</div></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${es.map(e => `<button class="btn" data-act="liberarEspaco" data-id="${e.id}">Deixar ${e.id} vago a partir de ${MES_CURTO(m)}</button><button class="btn" data-act="mapaTrocar" data-id="${e.id}">Colocar outra loja</button>`).join('')}</div>` : ''}
     ${!inativa ? `<button class="btn" data-act="mapaPick" data-id="${esc(l.IdLoja)}">${ICON.store}${es.length ? 'Mudar de espaço' : 'Colocar no mapa'}</button>` : ''}
+    ${botaoVerMapa(l)}
   </div>`;
 }
 async function salvarEspaco(id, valor, desde) {
@@ -3841,157 +3458,6 @@ function alertasMapa() {
     ${fora.map(l => `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px"><span>${esc(l.NomeFantasia)} (LUC ${esc(l.Luc)})</span><button class="btn" style="min-height:32px;padding:4px 10px;font-size:12.5px" data-act="mapaPick" data-id="${esc(l.IdLoja)}">Colocar</button></div>`).join('')}` : ''}</div>`;
 }
 
-/* ---------- Vendas projetadas (ano seguinte) ---------- */
-function premissaPadrao() { const ip = ipca12(today().slice(0, 7)); return ip ? Math.round(ip.v * 10) / 10 : 4; }
-function crescimentoDe(c) {
-  const P = (S.anal && S.anal.proj) || {}; const a = attrContrato(c);
-  for (const k of ['c:' + c, 'seg:' + a.seg, 'tipo:' + a.tipo, 'geral']) if (P[k] != null) return { g: P[k], origem: k };
-  return { g: premissaPadrao(), origem: 'padrao' };
-}
-/* base do ano anterior por loja e mês: realizado onde já existe; nos meses que faltam, o mesmo mês do ano anterior corrigido pelo crescimento da loja no ano */
-function projecao(ano, soC) {
-  const A = S.anal; const y0 = ano - 1;
-  const ultimoCompleto = A.comp && A.comp.ate < daysIn(A.comp.mes) ? addMonth(A.comp.mes, -1) : (A.ultima || '').slice(0, 7);
-  const recentes = [ultimoCompleto, addMonth(ultimoCompleto, -1)];
-  const ativos = new Set();
-  recentes.forEach(mm => Object.entries((A.mensal || {})[mm] || {}).forEach(([c, x]) => { if (x[0] > 0) ativos.add(c); }));
-  const lojas = [];
-  const saz = []; for (let mo = 1; mo <= 12; mo++) { let t = 0; const o = (A.mensal || {})[(y0 - 1) + '-' + pad(mo)] || {}; for (const c in o) t += o[c][0] || 0; saz.push(t); }
-  ativos.forEach(c => {
-    if (soC ? c !== soC : !passaFiltro(c)) return;
-    let a = 0, b = 0; const reais = [];
-    for (let mo = 1; mo <= 12; mo++) {
-      const k = y0 + '-' + pad(mo); if (k > ultimoCompleto) break;
-      const v = (((A.mensal || {})[k] || {})[c] || [0])[0]; const v1 = (((A.mensal || {})[(y0 - 1) + '-' + pad(mo)] || {})[c] || [0])[0];
-      if (v > 0) reais.push(v);
-      if (v > 0 && v1 > 0) { a += v; b += v1; }
-    }
-    const ytd = b ? Math.max(-0.5, Math.min(1, a / b - 1)) : 0;
-    const media = reais.length ? reais.reduce((s, x) => s + x, 0) / reais.length : 0;
-    // loja sem o mesmo mês no ano anterior: média dos meses dela, ajustada pelo peso de cada mês no shopping
-    const mesesReais = []; for (let mo = 1; mo <= 12; mo++) { const k = y0 + '-' + pad(mo); if (k <= ultimoCompleto && (((A.mensal || {})[k] || {})[c] || [0])[0] > 0) mesesReais.push(mo); }
-    const refS = mesesReais.length ? mesesReais.reduce((t, mo) => t + saz[mo - 1], 0) / mesesReais.length : 0;
-    const base = [], estimado = [];
-    for (let mo = 1; mo <= 12; mo++) {
-      const k = y0 + '-' + pad(mo);
-      const real = (((A.mensal || {})[k] || {})[c] || [null])[0];
-      if (k <= ultimoCompleto && real != null) { base.push(real); estimado.push(false); continue; }
-      const ant = (((A.mensal || {})[(y0 - 1) + '-' + pad(mo)] || {})[c] || [0])[0];
-      base.push(ant > 0 ? ant * (1 + ytd) : refS > 0 && saz[mo - 1] > 0 ? media * saz[mo - 1] / refS : media); estimado.push(true);
-    }
-    const cr = crescimentoDe(c);
-    const proj = base.map(v => v * (1 + cr.g / 100));
-    lojas.push({ c, nome: nomeContrato(c), loja: lojaDoContrato(c), base, estimado, proj, g: cr.g, origem: cr.origem, tb: base.reduce((s, x) => s + x, 0), tp: proj.reduce((s, x) => s + x, 0) });
-  });
-  lojas.sort((x, y) => y.tp - x.tp);
-  return { lojas, ultimoCompleto, y0 };
-}
-VIEWS.projecao = () => {
-  if (!S.anal && !S.analBusy && !S.analErr) loadAnal();
-  const A = S.anal;
-  const ano = anoProjecao();
-  const head = `${topbar({ title: 'Painel', sub: 'Vendas projetadas ' + ano })}
-  <main><div class="wrap"><div class="gutter" style="padding-top:14px">${painelAbas()}</div>`;
-  if (!A || !Object.keys(A.mensal || {}).length) return { html: head + semCom21Html('Sem vendas do Com21 para projetar.') + `</div></main>${navbar('painel')}` };
-  const P = projecao(ano);
-  const tb = P.lojas.reduce((s, l) => s + l.tb, 0), tp = P.lojas.reduce((s, l) => s + l.tp, 0);
-  const mesesEst = []; for (let mo = 1; mo <= 12; mo++) if ((P.y0 + '-' + pad(mo)) > P.ultimoCompleto) mesesEst.push(MESES[mo - 1].slice(0, 3));
-  const serie = []; for (let mo = 1; mo <= 12; mo++) serie.push({ key: String(mo), label: MESES[mo - 1].slice(0, 3), a: P.lojas.reduce((s, l) => s + l.proj[mo - 1], 0), b: P.lojas.reduce((s, l) => s + l.base[mo - 1], 0) });
-  const Pm = A.proj || {};
-  const origemTxt = o => o === 'padrao' ? 'inflação (padrão)' : o === 'geral' ? 'premissa geral' : o.startsWith('seg:') ? 'segmento' : o.startsWith('tipo:') ? 'tipo de loja' : 'definido para a loja';
-  const tipos = new Set(), segs = new Set(), lojasOpt = [];
-  Object.keys(A.contratos).forEach(c => { const a = attrContrato(c); tipos.add(a.tipo); segs.add(a.seg); });
-  P.lojas.forEach(l => lojasOpt.push([l.c, l.nome]));
-  const sel = (id, rot, val, opts) => `<label class="field" style="gap:4px;margin:0;min-width:0"><span style="font-size:12px;font-weight:700;color:var(--muted)">${rot}</span><select class="input" id="${id}" style="min-height:42px;font-size:14px;padding:6px 10px"><option value="">Todos</option>${opts.map(([v, t]) => `<option value="${esc(v)}" ${v === val ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
-  const mais = S.ui.anMais || {};
-  const html = head + `
-    <div class="gutter section" style="display:grid;gap:12px">
-      <div class="month-nav"><button class="cal-nav" data-act="projAno" data-ano="${ano - 1}" aria-label="Ano anterior">${ICON.left}</button><strong>Projeção ${ano}</strong><button class="cal-nav" data-act="projAno" data-ano="${ano + 1}" ${ano >= +today().slice(0, 4) + 1 ? 'disabled' : ''} aria-label="Próximo ano">${ICON.right}</button></div>
-      <div class="filtros3">${sel('rTipo', 'Tipo de loja', S.ui.rTipo || '', Array.from(tipos).sort().map(x => [x, x]))}${sel('rSeg', 'Segmento', S.ui.rSeg || '', Array.from(segs).sort().map(x => [x, x]))}${sel('rLoja', 'Loja', S.ui.rLoja || '', lojasOpt.sort((x, y) => x[1].localeCompare(y[1], 'pt-BR')))}</div>
-      <div class="kpis">
-        <div class="kpi wide"><span class="l">Vendas projetadas ${ano}</span><span class="v num">${money(tp)}</span>${deltaTag(variacao(tp, tb), 'sobre ' + P.y0)}</div>
-        <div class="kpi"><span class="l">Base ${P.y0}</span><span class="v num">${moneyShort(tb)}</span><span class="d muted">${mesesEst.length ? mesesEst.join(', ') + ' estimados' : 'realizado'}</span></div>
-        <div class="kpi"><span class="l">Lojas na projeção</span><span class="v num">${P.lojas.length}</span><span class="d muted">com venda nos últimos 2 meses</span></div>
-      </div>
-      <div class="muted" style="font-size:12.5px">Como é calculado: para cada loja, as vendas de ${P.y0} no Com21 (realizado até ${esc(mesNome(P.ultimoCompleto).toLowerCase())}); os meses que faltam usam o mesmo mês de ${P.y0 - 1} corrigido pelo crescimento da loja em ${P.y0}. Sobre essa base entra o crescimento previsto: o da loja, se o master definiu; senão o do segmento, o do tipo de loja ou o geral (${Pm.geral != null ? fmtPP(Pm.geral) : 'padrão: IPCA de 12 meses, ' + fmtPP(premissaPadrao())}).</div>
-      ${isMaster() ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn" data-act="premissas">${ICON.edit}Premissas</button><button class="btn" data-act="projExcel" data-ano="${ano}">${ICON.sync}Baixar Excel</button></div>` : ''}
-    </div>
-    <div class="gutter section"><h3 class="h2">Por mês</h3>
-      <div class="card chart"><div class="tip num" id="tipPar"><span style="display:inline-block;width:10px;height:10px;background:var(--brand);border-radius:2px"></span> ${ano} projetado &nbsp; <span style="display:inline-block;width:10px;height:10px;background:var(--line);border-radius:2px"></span> ${P.y0}. Toque num mês.</div>${pairChart(serie)}</div></div>
-    <div class="section"><h3 class="h2 gutter">Por loja <span>${P.lojas.length}</span></h3>
-      <div class="list">${P.lojas.slice(0, mais.proj ? 999 : 15).map(l => `<${isMaster() ? `button data-act="premissaLoja" data-c="${esc(l.c)}"` : 'div'} class="row" style="grid-template-columns:1fr auto"><div><div class="t">${esc(l.nome)}</div><div class="s">${P.y0}: ${moneyShort(l.tb)} · ${fmtPP(l.g).replace(/^(?!-)/, '+')} (${origemTxt(l.origem)})</div></div><div class="v num">${moneyShort(l.tp)}</div></${isMaster() ? 'button' : 'div'}>`).join('')}
-      ${P.lojas.length > 15 ? `<button class="more" data-act="anMais" data-k="proj">${mais.proj ? 'Mostrar menos' : 'Ver todas as ' + P.lojas.length + ' lojas'}</button>` : ''}</div></div>
-  </div></main>
-  ${navbar('painel')}`;
-  return { html, mount() { $$('[data-bar="par"]').forEach(b => b.addEventListener('click', () => { $$('[data-bar="par"]').forEach(x => x.setAttribute('opacity', x === b ? '1' : '.55')); $('#tipPar').textContent = `${MESES[+b.dataset.key - 1]}: ${money(+b.dataset.value)} em ${ano} · ${money(+b.dataset.extra)} em ${P.y0} (${pctTxt(variacao(+b.dataset.value, +b.dataset.extra))})`; })); } };
-};
-VIEWS.premissas = (p) => {
-  if (!isMaster()) return VIEWS.painel();
-  const Pm = (S.anal && S.anal.proj) || {};
-  const segs = new Set(), tipos = new Set();
-  Object.keys((S.anal && S.anal.contratos) || {}).forEach(c => { const a = attrContrato(c); segs.add(a.seg); tipos.add(a.tipo); });
-  const campo = (k, rot, ph) => `<div class="field" style="margin:0"><label for="pm_${esc(k)}" style="font-size:13.5px">${esc(rot)}</label><input class="input num" id="pm_${esc(k)}" data-pm="${esc(k)}" inputmode="decimal" placeholder="${esc(ph)}" value="${Pm[k] == null ? '' : String(Pm[k]).replace('.', ',')}"></div>`;
-  const lojasDef = Object.keys(Pm).filter(k => k.startsWith('c:'));
-  const so = p && p.c ? 'c:' + p.c : '';
-  const html = `${topbar({ title: so ? 'Crescimento da loja' : 'Premissas da projeção', backBtn: true })}
-  <main class="form-main"><div class="wrap gutter" style="display:grid;gap:14px;padding-top:14px">
-    <div class="muted" style="font-size:13.5px">Crescimento previsto das vendas sobre o ano anterior, em %. Vale o mais específico: loja, depois segmento, depois tipo de loja, depois o geral. Em branco = usa o próximo nível.</div>
-    ${so ? campo(so, nomeContrato(p.c), 'em branco: usa ' + (crescimentoDe(p.c).origem === so ? 'o padrão' : fmtPP(crescimentoDe(p.c).g))) : `
-    ${campo('geral', 'Geral (todas as lojas)', 'padrão: IPCA 12 meses, ' + fmtPP(premissaPadrao()))}
-    <h3 class="h2" style="margin:6px 0 0">Por tipo de loja</h3>${Array.from(tipos).sort().map(t => campo('tipo:' + t, t, 'usa o geral')).join('')}
-    <h3 class="h2" style="margin:6px 0 0">Por segmento</h3>${Array.from(segs).sort().map(t => campo('seg:' + t, t, 'usa o tipo ou o geral')).join('')}
-    ${lojasDef.length ? `<h3 class="h2" style="margin:6px 0 0">Definidos por loja</h3>${lojasDef.map(k => campo(k, nomeContrato(k.slice(2)), '')).join('')}` : ''}
-    <div class="muted" style="font-size:12.5px">Para uma loja específica, toque nela na lista da projeção.</div>`}
-    <div id="pmErr"></div>
-  </div></main>
-  <div class="formbar"><button class="btn" data-act="back">Cancelar</button><button class="btn primary" data-act="savePremissas">${ICON.check}Salvar</button></div>`;
-  return { html, form: true };
-};
-/* ano que a projeção mostra: o próximo, a partir de julho */
-function anoProjecao() { return S.ui.projAno || (+today().slice(0, 4) + (+today().slice(5, 7) >= 7 ? 1 : 0)); }
-function cardProjLoja(c) {
-  const A = S.anal; if (!A || !c || !Object.keys(A.mensal || {}).length) return '';
-  const ano = anoProjecao(); const P = projecao(ano, c); const l = P.lojas[0];
-  if (!l) return `<div class="gutter section"><div class="card" style="padding:12px 14px;display:grid;gap:4px"><b>Vendas projetadas ${ano}</b><span class="muted" style="font-size:13px">Sem vendas no Com21 nos últimos 2 meses: a loja fica fora da projeção.</span></div></div>`;
-  const serie = l.proj.map((v, i) => ({ key: String(i + 1), label: MESES[i].slice(0, 3), a: v, b: l.base[i] }));
-  const est = l.estimado.map((e, i) => e ? MESES[i].slice(0, 3) : '').filter(Boolean);
-  const origem = l.origem === 'padrao' ? 'inflação (padrão)' : l.origem === 'geral' ? 'premissa geral' : l.origem.startsWith('seg:') ? 'premissa do segmento' : l.origem.startsWith('tipo:') ? 'premissa do tipo de loja' : 'definido para a loja';
-  return `<div class="gutter section"><div class="card" style="padding:14px;display:grid;gap:8px">
-    <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>Vendas projetadas ${ano}</b><span class="muted" style="font-size:12px">crescimento ${fmtPP(l.g)} · ${esc(origem)}</span></div>
-    <div><div class="num" style="font-size:22px;font-weight:800">${money(l.tp)}</div><div style="font-size:13px">${deltaTag(variacao(l.tp, l.tb), 'sobre ' + P.y0)}</div></div>
-    <div class="muted" style="font-size:12.5px">${P.y0}: ${money(l.tb)}${est.length ? ' (realizado até ' + esc(mesNome(P.ultimoCompleto).toLowerCase()) + '; ' + est.join(', ') + ' estimados)' : ''} · média de ${moneyShort(l.tp / 12)} por mês em ${ano}</div>
-    <div class="chart" style="padding:0">${pairChart(serie)}</div>
-    <div class="muted" style="font-size:12px"><span style="display:inline-block;width:10px;height:10px;background:var(--brand);border-radius:2px"></span> ${ano} projetado &nbsp; <span style="display:inline-block;width:10px;height:10px;background:var(--line);border-radius:2px"></span> ${P.y0}</div>
-    ${isMaster() ? `<button class="btn" data-act="premissaLoja" data-c="${esc(c)}">${ICON.edit}Alterar o crescimento da loja</button>` : ''}
-  </div></div>`;
-}
-async function savePremissas() {
-  if (!DEMO && !navigator.onLine) { $('#pmErr').innerHTML = '<div class="alert bad">Precisa de internet.</div>'; return; }
-  const Pm = (S.anal && S.anal.proj) || {}; const mud = {}; let erro = '';
-  $$('[data-pm]').forEach(i => {
-    const v = i.value.trim().replace(',', '.'); const k = i.dataset.pm;
-    if (v && !/^-?\d+(\.\d+)?$/.test(v)) erro = 'Use apenas números (ex.: 5 ou -2,5).';
-    const novo = v === '' ? null : +v;
-    if ((Pm[k] == null ? null : Pm[k]) !== novo) mud[k] = novo;
-  });
-  if (erro) { $('#pmErr').innerHTML = `<div class="alert bad">${esc(erro)}</div>`; return; }
-  if (!Object.keys(mud).length) return back();
-  const btn = $('[data-act="savePremissas"]'); btn.disabled = true;
-  try { const r = await api('salvarProjecao', { premissas: mud }); S.anal.proj = r.proj; KV.set('anal', { r: S.anal, at: S.analAt }); toast('Premissas salvas.'); back(); }
-  catch (e) { $('#pmErr').innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; btn.disabled = false; }
-}
-async function projExcel(ano) {
-  try {
-    await carregarXLSX();
-    const X = window.XLSX; const P = projecao(ano);
-    const cab = ['Loja', 'Contrato', 'Tipo', 'Segmento', 'Crescimento %', 'Origem', 'Total ' + P.y0, 'Total ' + ano].concat(MESES.map(m => m.slice(0, 3) + '/' + ano));
-    const rows = P.lojas.map(l => { const a = attrContrato(l.c); return [l.nome, l.c, a.tipo, a.seg, l.g, l.origem, Math.round(l.tb * 100) / 100, Math.round(l.tp * 100) / 100].concat(l.proj.map(v => Math.round(v * 100) / 100)); });
-    const ws = X.utils.aoa_to_sheet([cab].concat(rows));
-    const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Projeção ' + ano);
-    X.writeFile(wb, `Vendas projetadas ${ano}.xlsx`);
-  } catch (e) { toast(e.message); }
-}
-
 /* ---------- Aluguéis: o que cada loja paga, custo de ocupação e ponto de equilíbrio ---------- */
 const addDays = (k, n) => { const d = new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10) + n); return ymdOf(d); };
 const diasDesde = k => k ? Math.round((new Date(today() + 'T12:00:00') - new Date(k.slice(0, 10) + 'T12:00:00')) / 864e5) : null;
@@ -4014,23 +3480,16 @@ function sugerePerc(c) {
   const r = Math.round(med * 2) / 2;
   return r >= 1 && r <= 30 ? r : null;
 }
-function alugueisMes(m) {
-  const A = S.anal; const D = com21Mes(m); const F = (A.fat || {})[m] || {}; const P = A.perc || {};
-  const out = [];
-  Object.keys(F).forEach(c => {
-    if (!passaFiltro(c)) return;
-    const f = F[c]; const min = f[6] || 0, perc = f[7] || 0, cond = f[3] || 0, fpp = f[4] || 0, boleto = f[0] || 0;
-    const outros = Math.max(0, Math.round((boleto - min - perc - cond - fpp) * 100) / 100);
-    if (!(boleto > 0)) return;
-    const v = D.cur[c] > 0 ? D.cur[c] : null; const pct = P[c] > 0 ? +P[c] : null;
-    const pe = pct && min > 0 ? min / (pct / 100) : null;
-    const enc = {}; const E = ((A.enc || {})[m] || {})[c] || {};
-    Object.keys(E).forEach(i => { const n = (A.encargos || [])[i]; if (n) enc[n.nome] = E[i]; });
-    out.push({ c, nome: nomeContrato(c), loja: lojaDoContrato(c), v, min, perc, cond, fpp, outros, boleto, pct, pe, enc,
-      cto: v && !D.parcial ? boleto / v * 100 : null,
-      ating: pe && v && !D.parcial ? v / pe * 100 : null });
-  });
-  return { linhas: out, parcial: D.parcial, ate: D.ate };
+/* cobrança de uma loja no mês, ou null se não houve */
+function aluguelDe(c, m) {
+  const A = S.anal, f = ((A.fat || {})[m] || {})[c]; if (!f || !(f[0] > 0)) return null;
+  const min = f[6] || 0, perc = f[7] || 0, cond = f[3] || 0, fpp = f[4] || 0, boleto = f[0];
+  const outros = Math.max(0, Math.round((boleto - min - perc - cond - fpp) * 100) / 100);
+  const v = vendaDecl(c, m) || null, pct = (A.perc || {})[c] > 0 ? +A.perc[c] : null, em = andamento(m);
+  const pe = pct && min > 0 ? min / (pct / 100) : null;
+  const enc = {}; const E = ((A.enc || {})[m] || {})[c] || {};
+  Object.keys(E).forEach(i => { const n = (A.encargos || [])[i]; if (n) enc[n.nome] = E[i]; });
+  return { c, v, min, perc, cond, fpp, outros, boleto, pct, pe, enc, cto: v && !em ? boleto / v * 100 : null, ating: pe && v && !em ? v / pe * 100 : null };
 }
 /* encargos do mês (com o total de cada um, do maior para o menor) */
 function encargosDoMes(m) {
@@ -4040,92 +3499,28 @@ function encargosDoMes(m) {
 }
 const encSel = () => S.ui.encSel || [];
 const somaEnc = x => encSel().reduce((t, n) => t + ((x.enc || {})[n] || 0), 0);
-VIEWS.alugueis = () => {
-  if (!S.anal && !S.analBusy && !S.analErr) loadAnal();
-  const A = S.anal;
-  const head = `${topbar({ title: 'Painel', sub: 'Aluguéis e ponto de equilíbrio' })}
-  <main><div class="wrap"><div class="gutter" style="padding-top:14px">${painelAbas()}</div>`;
-  const ms = A ? Object.keys(A.fat || {}).sort() : [];
-  if (!A || !ms.length) return { html: head + semCom21Html(A ? 'Ainda não há faturamento importado.' : 'Carregando…') + `</div></main>${navbar('painel')}` };
-  let m = S.ui.rMes || (A.ultima ? A.ultima.slice(0, 7) : ms[ms.length - 1]);
-  if (!ms.includes(m)) m = ms[ms.length - 1];
-  const tipos = new Set(), segs = new Set(); const lojasOpt = [];
-  Object.keys(A.fat[m] || {}).forEach(c => { const a = attrContrato(c); tipos.add(a.tipo); segs.add(a.seg); lojasOpt.push([c, a.nome]); });
-  lojasOpt.sort((x, y) => x[1].localeCompare(y[1], 'pt-BR'));
-  const sel = (id, rot, val, opts) => `<label class="field" style="gap:4px;margin:0;min-width:0"><span style="font-size:12px;font-weight:700;color:var(--muted)">${rot}</span><select class="input" id="${id}" style="min-height:42px;font-size:14px;padding:6px 10px"><option value="">Todos</option>${opts.map(([v, t]) => `<option value="${esc(v)}" ${v === val ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
-  const T = alugueisMes(m); let L = T.linhas;
-  // filtro por encargo: mostra só as lojas que pagaram algum dos encargos escolhidos (o CTO continua sendo o do boleto inteiro)
-  const EN = encargosDoMes(m); const es = encSel().filter(n => EN.some(e => e.nome === n));
-  if (es.length) L = L.filter(x => somaEnc(x) > 0);
-  const ord = S.ui.alOrd || 'cto';
-  const chave = { cto: x => x.cto == null ? -1 : x.cto, pe: x => x.ating == null ? 1e9 : x.ating, vendas: x => x.v || 0, alug: x => es.length ? somaEnc(x) : x.boleto };
-  if (ord === 'nome') L.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-  else if (ord === 'pe') L.sort((a, b) => chave.pe(a) - chave.pe(b));
-  else L.sort((a, b) => chave[ord](b) - chave[ord](a));
-  const s = k => L.reduce((t, x) => t + (x[k] || 0), 0);
-  const comV = L.filter(x => x.v && x.boleto > 0);
-  const ctoT = !T.parcial && comV.length ? comV.reduce((t, x) => t + x.boleto, 0) / comV.reduce((t, x) => t + x.v, 0) * 100 : null;
-  const comPe = L.filter(x => x.ating != null), acima = comPe.filter(x => x.ating >= 100).length;
-  const semPct = L.filter(x => x.min > 0 && !x.pct).length;
-  const limC = A.ctoLimite || 12; const mais = S.ui.anMais || {};
-  const cel = (r, v) => `<div><span>${r}</span>${v ? moneyShort(v) : '—'}</div>`;
-  const linha = x => {
-    const tag = isMaster() ? `button data-act="percEditar" data-c="${esc(x.c)}"` : 'div';
-    const peTxt = x.pe ? `Ponto de equilíbrio <b>${money(x.pe)}</b> (${fmtPP(x.pct)} das vendas)` : x.min > 0 ? `<span class="muted">Sem % de aluguel definido${isMaster() ? ' · toque para informar' : ''}</span>` : '<span class="muted">Sem aluguel mínimo no mês</span>';
-    const st = x.ating == null ? '' : '<br>' + avisoPE(x.v, x.pe);
-    return `<${tag} class="alug"><div class="alug-h"><div class="t">${esc(x.nome)}</div><div class="num ${x.cto != null && x.cto > limC ? 'bad' : ''}">${x.cto == null ? '' : 'CTO ' + fmtPP(x.cto)}</div></div>
-      <div class="alug-g num">${cel('Aluguel mínimo', x.min)}${cel('Aluguel percentual', x.perc)}${cel('Condomínio', x.cond)}${cel('Fundo de promoção', x.fpp)}</div>
-      <div class="alug-s">Boleto <b>${money(x.boleto)}</b>${x.outros > 0 ? ` <span class="muted">(inclui ${money(x.outros)} de outras cobranças)</span>` : ''} · vendas ${x.v ? '<b>' + money(x.v) + '</b>' + (T.parcial ? ' (até o dia ' + T.ate + ')' : '') : '<span class="muted">sem Com21</span>'}</div>
-      ${es.length ? `<div class="alug-enc">${es.filter(n => (x.enc || {})[n]).map(n => `<span>${esc(n)} <b class="num">${money(x.enc[n])}</b></span>`).join('')}${es.length > 1 ? `<span class="tot">Escolhidos <b class="num">${money(somaEnc(x))}</b></span>` : ''}</div>` : ''}
-      <div class="alug-s">${peTxt} ${st}</div></${tag.split(' ')[0]}>`;
-  };
-  const grupos = ['Empreendedor', 'Condomínio', 'Fundo de promoção', 'Outros'];
-  const encHtml = !EN.length ? '' : `<details class="card no-print enc-box" ${S.ui.encAberto || es.length ? 'open' : ''}>
-      <summary data-act="encAbrir"><b>Filtrar por encargo</b> <span class="muted">${es.length ? es.length + ' escolhido' + (es.length > 1 ? 's' : '') + ': ' + esc(es.join(', ')) : 'todos'}</span></summary>
-      ${grupos.map(g => { const it = EN.filter(e => e.grupo === g); return it.length ? `<div class="enc-g"><span class="muted">${g}</span><div class="chips" style="padding:0">${it.map(e => `<button class="chip" aria-pressed="${es.includes(e.nome)}" data-act="encTog" data-n="${esc(e.nome)}">${esc(e.nome)} <span class="muted num">${moneyShort(e.total)}</span></button>`).join('')}</div></div>` : ''; }).join('')}
-      ${es.length ? `<button class="btn" data-act="encLimpar" style="min-height:36px;justify-self:start">${ICON.x}Ver todos os encargos</button>` : ''}
-    </details>`;
-  const html = head + `
-    <div class="gutter section" style="display:grid;gap:12px">
-      <div class="month-nav">
-        <button class="cal-nav" data-act="rMes" data-mes="${addMonth(m, -1)}" ${m <= ms[0] ? 'disabled' : ''} aria-label="Mês anterior">${ICON.left}</button>
-        <strong>${esc(mesNome(m))}</strong>
-        <button class="cal-nav" data-act="rMes" data-mes="${addMonth(m, 1)}" ${m >= ms[ms.length - 1] ? 'disabled' : ''} aria-label="Próximo mês">${ICON.right}</button>
-      </div>
-      <div class="filtros3">${sel('rTipo', 'Tipo de loja', S.ui.rTipo || '', Array.from(tipos).sort().map(x => [x, x]))}${sel('rSeg', 'Segmento', S.ui.rSeg || '', Array.from(segs).sort().map(x => [x, x]))}${sel('rLoja', 'Loja', S.ui.rLoja || '', lojasOpt)}</div>
-      ${filtroAtivo() ? `<button class="btn" data-act="rLimpar" style="justify-self:start;min-height:36px;padding:6px 12px;font-size:13px">${ICON.x}Limpar filtros</button>` : ''}
-      ${encHtml}
-      <div class="kpis">
-        ${es.length ? `<div class="kpi" style="grid-column:1 / -1;border-color:var(--brand)"><span class="l">${esc(es.length > 2 ? es.length + ' encargos escolhidos' : es.join(' + '))}</span><span class="v num">${money(L.reduce((t, x) => t + somaEnc(x), 0))}</span><span class="d muted">${L.length} loja${L.length > 1 ? 's' : ''} pagaram em ${esc(mesNome(m).toLowerCase())}</span></div>` : ''}
-        <div class="kpi"><span class="l">Aluguel mínimo</span><span class="v num">${moneyShort(s('min'))}</span></div>
-        <div class="kpi"><span class="l">Aluguel percentual</span><span class="v num">${moneyShort(s('perc'))}</span><span class="d muted">${L.filter(x => x.perc > 0).length} lojas pagaram</span></div>
-        <div class="kpi"><span class="l">Condomínio</span><span class="v num">${moneyShort(s('cond'))}</span></div>
-        <div class="kpi"><span class="l">Fundo de promoção</span><span class="v num">${moneyShort(s('fpp'))}</span>${s('outros') > 0 ? `<span class="d muted">outras cobranças ${moneyShort(s('outros'))}</span>` : ''}</div>
-        <div class="kpi"><span class="l">Custo de ocupação</span><span class="v num">${fmtPP(ctoT)}</span><span class="d muted">${T.parcial ? 'aparece com o mês fechado' : 'boleto ÷ vendas · limite ' + fmtPP(limC)}</span></div>
-        <div class="kpi"><span class="l">Acima do ponto de equilíbrio</span><span class="v num">${comPe.length ? acima + ' de ' + comPe.length : '—'}</span><span class="d muted">${T.parcial ? 'aparece com o mês fechado' : semPct ? semPct + ' loja' + (semPct > 1 ? 's' : '') + ' sem % definido' : 'lojas com % definido'}</span></div>
-      </div>
-      <div class="muted" style="font-size:12.5px">Ponto de equilíbrio = aluguel mínimo ÷ % do contrato: é quanto a loja precisa vender para o aluguel percentual passar do mínimo. Custo de ocupação (CTO) = boleto inteiro da loja (aluguel mínimo, percentual, condomínio, fundo de promoção e outras cobranças) ÷ vendas declaradas no Com21. ${A.fatAte && addMonth(m, 2) > A.fatAte ? 'O aluguel percentual deste mês ainda pode não ter sido faturado. ' : ''}Valores do mês de referência, só cobranças emitidas ou baixadas.</div>
-      <div class="no-print" style="display:grid;grid-template-columns:${isMaster() ? '1fr 1fr' : '1fr'};gap:10px">${isMaster() ? `<button class="btn" data-act="percTodos">${ICON.edit}% de cada loja</button>` : ''}<button class="btn" data-act="alugExcel" data-mes="${m}">${ICON.sync}Baixar Excel</button></div>
-      <div class="chips no-print" style="padding-block:0">${[['cto', 'Maior custo'], ['pe', 'Mais longe do ponto'], ['vendas', 'Maior venda'], ['alug', es.length ? 'Maior valor do encargo' : 'Maior boleto'], ['nome', 'Nome']].map(([k, t]) => `<button class="chip" aria-pressed="${ord === k}" data-act="alOrd" data-k="${k}">${t}</button>`).join('')}</div>
-    </div>
-    <div class="section"><h3 class="h2 gutter">Por loja <span>${L.length}</span></h3>
-      <div class="list">${L.slice(0, mais.alug ? 999 : 20).map(linha).join('') || '<div class="empty">Nenhuma loja com cobrança neste mês.</div>'}
-      ${L.length > 20 ? `<button class="more no-print" data-act="anMais" data-k="alug">${mais.alug ? 'Mostrar menos' : 'Ver todas as ' + L.length + ' lojas'}</button>` : ''}</div></div>
-  </div></main>
-  ${navbar('painel')}`;
-  return { html };
-};
-async function alugExcel(m) {
+async function painelExcel(m) {
   try {
     await carregarXLSX();
-    const X = window.XLSX; const T = alugueisMes(m); const r2 = v => v == null ? '' : Math.round(v * 100) / 100;
-    const cab = ['Loja', 'Contrato', 'Tipo', 'Segmento', 'Vendas (Com21)', 'Aluguel mínimo', 'Aluguel percentual', 'Condomínio', 'Fundo de promoção', 'Outras cobranças', 'Boleto inteiro', 'CTO % (boleto ÷ vendas)', '% do contrato', 'Ponto de equilíbrio', '% do ponto atingido', 'Situação', 'Diferença para o ponto (R$)', 'Diferença para o ponto (%)'];
-    const rows = T.linhas.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map(x => { const a = attrContrato(x.c); return [x.nome, x.c, a.tipo, a.seg, r2(x.v), r2(x.min), r2(x.perc), r2(x.cond), r2(x.fpp), r2(x.outros), r2(x.boleto), r2(x.cto), x.pct == null ? '' : x.pct, r2(x.pe), r2(x.ating), x.ating == null ? '' : x.ating >= 100 ? 'Passou o ponto' : 'Faltou para o ponto', x.ating == null ? '' : r2(x.v - x.pe), x.ating == null ? '' : r2(x.ating - 100)]; });
-    const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([cab].concat(rows)), mesNome(m));
-    // segunda aba: cada loja × cada encargo do mês
-    const EN = encargosDoMes(m).map(e => e.nome);
-    if (EN.length) X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([['Loja', 'Contrato'].concat(EN, ['Boleto inteiro'])].concat(T.linhas.map(x => [x.nome, x.c].concat(EN.map(n => r2((x.enc || {})[n] || 0)), [r2(x.boleto)])))), 'Por encargo');
-    X.writeFile(wb, `Alugueis ${mesNome(m).replace('ç', 'c')}.xlsx`);
+    const X = window.XLSX, y = +m.slice(0, 4), r2 = v => v == null || !isFinite(v) ? '' : Math.round(v * 100) / 100, em = andamento(m), hoje = today().slice(0, 7);
+    const L = lojasPainel(m).slice().sort((a, b) => nomeContrato(a.c).localeCompare(nomeContrato(b.c), 'pt-BR')), wb = X.utils.book_new(), nm = mesNome(m);
+    const base = c => { const a = attrContrato(c), l = lojaDoContrato(c); return [a.nome, c, l ? l.Luc : '', a.tipo, a.seg]; };
+    const cab = ['Loja', 'Contrato', 'LUC', 'Tipo', 'Segmento'], aba = (t, rows) => { const ws = X.utils.aoa_to_sheet(rows); ws['!cols'] = rows[0].map((h, i) => ({ wch: i ? Math.max(11, String(h).length + 1) : 32 })); X.utils.book_append_sheet(wb, ws, t); };
+    aba('Vendas e projeção', [cab.concat([`Vendas de ${nm} (lojista)`, 'Mesmo mês do ano anterior', 'Crescimento %', em ? 'Projeção do mês inteiro' : 'O que se esperava no mês', 'Vendeu % da projeção', 'Auditoria (dias em comum)', 'Lojista (dias em comum)', 'Diferença %', `Vendas de ${y} até agora`, `${y} deve fechar em`, `Vendas de ${y - 1}`])]
+      .concat(L.map(x => {
+        const p = projLoja(x.c, m); let ate = 0; for (let i = 1; i <= 12; i++) { const mm = y + '-' + pad(i); if (mm <= hoje) ate += vendaDecl(x.c, mm); }
+        return base(x.c).concat([r2(x.v), r2(x.ly), r2(x.cr), p ? r2(p.p) : '', p ? r2(x.v / p.p * 100) : '', x.z ? r2(x.z.a) : '', x.z ? r2(x.z.l) : '', x.z ? r2(x.z.p) : '', r2(ate), r2(anoLoja(x.c, y)), r2(anoLoja(x.c, y - 1))]);
+      })));
+    const al = L.filter(x => x.al).map(x => x.al);
+    if (al.length) aba('Aluguel e encargos', [cab.concat(['Vendas (Com21)', 'Aluguel mínimo', 'Aluguel percentual', 'Condomínio', 'Fundo de promoção', 'Outras cobranças', 'Boleto inteiro', 'Custo de ocupação %', '% do contrato', 'Ponto de equilíbrio', '% do ponto atingido', 'Diferença para o ponto (R$)'])]
+      .concat(al.map(x => base(x.c).concat([r2(x.v), r2(x.min), r2(x.perc), r2(x.cond), r2(x.fpp), r2(x.outros), r2(x.boleto), r2(x.cto), x.pct == null ? '' : x.pct, r2(x.pe), r2(x.ating), x.ating == null ? '' : r2(x.v - x.pe)]))));
+    const EN = al.length ? encargosDoMes(m).map(e => e.nome) : [];
+    if (EN.length) aba('Por encargo', [['Loja', 'Contrato'].concat(EN, ['Boleto inteiro'])].concat(al.map(x => [nomeContrato(x.c), x.c].concat(EN.map(n => r2(x.enc[n] || 0)), [r2(x.boleto)]))));
+    const venc = [], I = A => (S.anal.inad || {})[A] || {};
+    for (let i = 1; i <= 12; i++) { const mm = y + '-' + pad(i); Object.keys(I(mm)).filter(passaFiltro).forEach(c => { const q = I(mm)[c], a = q[1] + q[3] + q[5]; if (a > 1) venc.push([nomeContrato(c), c, MES_CURTO(mm), r2(q[0] + q[2] + q[4]), r2(a)]); }); }
+    if (venc.length) aba('Em aberto em ' + y, [['Loja', 'Contrato', 'Mês do vencimento', 'Venceu (R$)', 'Em aberto (R$)']].concat(venc));
+    X.writeFile(wb, `Painel ${nm.replace('ç', 'c')}.xlsx`);
+    toast('Planilha baixada.');
   } catch (e) { toast(e.message); }
 }
 /* % de aluguel percentual de cada contrato (só o master) */
@@ -4167,113 +3562,6 @@ async function savePercentuais() {
   try { const r = await api('salvarPercentuais', { valores: mud }); S.anal.perc = r.perc; KV.set('anal', { r: S.anal, at: S.analAt }); toast('Percentuais salvos.'); back(); }
   catch (e) { $('#pcErr').innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; btn.disabled = false; }
 }
-/* ---------- editor da planta (master) ---------- */
-function ferramentasPlanta(piso) {
-  const t = S.ui.mapaTool || '';
-  const ret = espacosDoPiso(piso, true).filter(e => e.retirado);
-  return `<div class="seg" style="font-size:13px">${[['', 'Escolher loja'], ['draw', 'Desenhar'], ['move', 'Mover / tamanho']].map(([k, l]) => `<button data-act="mapaTool" data-t="${k}" aria-pressed="${t === k}">${l}</button>`).join('')}</div>
-    ${ret.length ? `<details class="card" style="padding:10px 14px"><summary style="font-weight:700;cursor:pointer">Espaços retirados do ${esc(piso)} (${ret.length})</summary>
-      <div style="display:grid;gap:6px;margin-top:8px">${ret.map(e => { const r = resolverEspaco(e); return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px"><span>${esc(e.id)} · ${esc(r.nome)}${e.extra ? ' <span class="muted">(desenhado)</span>' : ''}</span><button class="btn" style="min-height:34px;padding:4px 12px" data-act="mapaDevolver" data-id="${esc(e.id)}">Devolver</button></div>`; }).join('')}</div></details>` : ''}`;
-}
-function pontoSvg(svg, ev) { const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); }
-function ladoQuiosque(piso) { const F = (window.MAPA_PLANTA || {})[piso]; return Math.round(Math.max(18, Math.min(F.vb[2], F.vb[3]) * 0.035)); }
-/* desenhar (arrastar = retângulo; toque = quiosque quadrado) e mover/redimensionar os espaços desenhados */
-function ligarEditorPlanta() {
-  const svg = $('svg.planta'); if (!svg) return;
-  const piso = svg.dataset.piso; const tool = S.ui.mapaTool;
-  const NS = 'http://www.w3.org/2000/svg';
-  let st = null;
-  svg.addEventListener('pointerdown', ev => {
-    if (ev.button > 0) return;
-    const p0 = pontoSvg(svg, ev);
-    if (tool === 'draw') {
-      const r = document.createElementNS(NS, 'rect'); r.setAttribute('class', 'hm-rasc'); svg.appendChild(r);
-      st = { p0, r };
-    } else if (tool === 'move') {
-      const al = ev.target.closest('[data-alca]'), g = ev.target.closest('[data-esp][data-extra]');
-      const id = al ? al.dataset.alca : g ? g.dataset.esp : null; if (!id) return;
-      const x = ((S.data && S.data.mapaExtra) || []).find(e => e.id === id); if (!x) return;
-      st = { p0, id, modo: al ? 'tam' : 'mover', orig: { x: x.x, y: x.y, w: x.w || x.lado, h: x.h || x.lado }, path: svg.querySelector(`[data-esp="${id}"] path`), alca: svg.querySelector(`[data-alca="${id}"]`) };
-    } else return;
-    svg.setPointerCapture(ev.pointerId); ev.preventDefault();
-  });
-  svg.addEventListener('pointermove', ev => {
-    if (!st) return;
-    const p = pontoSvg(svg, ev);
-    if (tool === 'draw') {
-      const x = Math.min(st.p0.x, p.x), y = Math.min(st.p0.y, p.y);
-      st.r.setAttribute('x', x); st.r.setAttribute('y', y); st.r.setAttribute('width', Math.abs(p.x - st.p0.x)); st.r.setAttribute('height', Math.abs(p.y - st.p0.y));
-      st.fim = p;
-    } else {
-      const o = st.orig, dx = p.x - st.p0.x, dy = p.y - st.p0.y;
-      const n = st.modo === 'mover' ? { x: o.x + dx, y: o.y + dy, w: o.w, h: o.h }
-        : (() => { const w = Math.max(10, o.w + dx), h = Math.max(10, o.h + dy); return { x: o.x - o.w / 2 + w / 2, y: o.y - o.h / 2 + h / 2, w, h }; })();
-      st.novo = n; st.moveu = st.moveu || Math.abs(dx) + Math.abs(dy) > 2;
-      if (st.path) st.path.setAttribute('d', `M${n.x - n.w / 2} ${n.y - n.h / 2}h${n.w}v${n.h}h${-n.w}z`);
-      if (st.alca) { st.alca.setAttribute('cx', n.x + n.w / 2); st.alca.setAttribute('cy', n.y + n.h / 2); }
-    }
-  });
-  const fim = async ev => {
-    if (!st) return; const s0 = st; st = null;
-    if (tool === 'draw') {
-      s0.r.remove();
-      const p = s0.fim || s0.p0; const w = Math.abs(p.x - s0.p0.x), h = Math.abs(p.y - s0.p0.y);
-      if (w < 8 && h < 8) { const l = ladoQuiosque(piso); return criarEspaco(piso, s0.p0.x, s0.p0.y, l, l); }
-      if (w < 10 || h < 10) return toast('Espaço muito fino: arraste um pouco mais.');
-      return criarEspaco(piso, Math.min(s0.p0.x, p.x) + w / 2, Math.min(s0.p0.y, p.y) + h / 2, w, h);
-    }
-    if (!s0.moveu || !s0.novo) return;
-    const n = s0.novo;
-    try {
-      const r = await api('moverEspacoExtra', { espaco: { id: s0.id, x: Math.round(n.x), y: Math.round(n.y), w: Math.round(n.w), h: Math.round(n.h) } });
-      S.data.mapaExtra = r.mapaExtra; S.ver++; persist();
-    } catch (e) { toast(e.message); }
-    refresh();
-  };
-  svg.addEventListener('pointerup', fim);
-  svg.addEventListener('pointercancel', () => { if (st && st.r) st.r.remove(); st = null; refresh(); });
-}
-async function criarEspaco(piso, x, y, w, h) {
-  if (!DEMO && !navigator.onLine) return toast('Desenhar na planta precisa de internet.');
-  try {
-    const lado = ladoQuiosque(piso);
-    const r = await api('salvarEspacoExtra', { espaco: { piso, x: Math.round(x), y: Math.round(y), lado, w: Math.round(w), h: Math.round(h) } });
-    S.data.mapaExtra = r.mapaExtra; S.ver++; await persist();
-    toast('Espaço criado. Escolha a loja.');
-    go('mapaEspaco', { id: r.id });
-  } catch (e) { toast(e.message); refresh(); }
-}
-async function ocultarEspaco(id, oculto) {
-  if (!DEMO && !navigator.onLine) return toast('Precisa de internet.');
-  try {
-    const r = await api('ocultarEspaco', { id, oculto });
-    S.data.mapaExtra = r.mapaExtra; S.ver++; await persist();
-    toast(oculto ? 'Espaço tirado do mapa.' : 'Espaço devolvido ao mapa.');
-    if (oculto) { S.ui.mapaSel = ''; back(); } else refresh();
-  } catch (e) { toast(e.message); }
-}
-/* quiosques desenhados pelo master */
-async function criarQuiosque(ev, svg) {
-  const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
-  const q = pt.matrixTransform(svg.getScreenCTM().inverse());
-  const piso = S.ui.mapaPiso || 'L1'; const F = (window.MAPA_PLANTA || {})[piso];
-  const lado = Math.round(Math.max(18, Math.min(F.vb[2], F.vb[3]) * 0.035));
-  S.ui.mapaAdd = false;
-  try {
-    const r = await api('salvarEspacoExtra', { espaco: { piso, x: Math.round(q.x), y: Math.round(q.y), lado } });
-    S.data.mapaExtra = r.mapaExtra; S.ver++; await persist();
-    toast('Quiosque criado. Escolha a loja.');
-    go('mapaEspaco', { id: r.id });
-  } catch (e) { toast(e.message); refresh(); }
-}
-async function removerQuiosque(id) {
-  try {
-    const r = await api('removerEspacoExtra', { id });
-    S.data.mapaExtra = r.mapaExtra; if (r.mapa) S.data.mapa = r.mapa;
-    S.ver++; await persist(); toast('Quiosque apagado.'); back();
-  } catch (e) { toast(e.message); }
-}
-
 /* ---------- Conta / sincronização ---------- */
 VIEWS.mais = () => {
   const errs = S.queue.filter(q => q.error);
@@ -4286,68 +3574,27 @@ VIEWS.mais = () => {
     return 'Exclusão de lançamento';
   };
   const html = `
-  ${topbar({ title: 'Conta' })}
-  <main><div class="wrap">
-    <div class="gutter section">
-      <div class="card" style="padding:16px;display:flex;gap:14px;align-items:center">
-        <span id="minhaFotoPrev">${audAvatar(S.user.id, 52)}</span>
-        <div style="min-width:0;flex:1"><div style="font-weight:800;font-size:17px">${esc(S.user.nome)}</div><div class="muted" style="font-size:13px">${isMaster() ? 'Master — pode alterar todas as informações' : isConsulta() ? 'Consulta — vê painéis, análises e o mapa' : 'Auditor(a) — lança vendas e solicita alterações'}</div></div>
-        <button class="btn" data-act="logout">Sair</button>
-      </div>
-      ${S.confirmLogout && (S.queue.length || (!DEMO && !navigator.onLine)) ? `<div class="alert warn" style="margin-top:10px"><div>${S.queue.length ? `<b>Você tem ${contaVendas(S.queue)} sem enviar.</b> Conecte à internet antes de sair. Se sair assim mesmo, nada se perde: fica guardado neste aparelho até você entrar de novo aqui.` : ''}${!DEMO && !navigator.onLine ? `${S.queue.length ? '<br>' : ''}<b>Sem internet ninguém consegue entrar.</b> Se sair agora, o app só volta a funcionar neste aparelho quando houver sinal.` : ''}</div>
-        <div style="display:flex;gap:14px;flex-wrap:wrap">${S.queue.length ? '<button data-act="syncNow">Enviar agora</button>' : ''}<button data-act="logoutJa">Sair assim mesmo</button><button data-act="logoutNao">Ficar</button></div></div>` : ''}
-      ${S.filaOutros.length ? `<div style="margin-top:10px;display:grid;gap:8px">${avisoFilaOutros()}</div>` : ''}
-      <div style="display:grid;grid-template-columns:${minhaFoto() ? '1fr 1fr' : '1fr'};gap:10px;margin-top:10px">
-        <label class="btn" style="position:relative;overflow:hidden">${ICON.user}${minhaFoto() ? 'Trocar minha foto' : 'Adicionar minha foto'}<input type="file" id="minhaFoto" accept="image/*" style="position:absolute;inset:0;opacity:0"></label>
-        ${minhaFoto() ? `<button class="btn" data-act="minhaFotoRemover">${ICON.x}Remover foto</button>` : ''}
-      </div>
-      <div class="hint muted" style="font-size:12.5px;margin-top:6px">A foto aparece na tela de entrada e no topo do app. No celular dá para tirar na hora ou escolher da galeria.</div>
+  ${telaN({ title: 'Conta', nav: 'mais', corpo: `
+    <div class="box" style="margin-top:16px">
+      <div class="row a"><span class="nm" style="grid-template-columns:48px minmax(0,1fr)"><span id="minhaFotoPrev">${audAvatar(S.user.id, 48)}</span><span><b class="t">${esc(S.user.nome)}</b><small class="q">${isMaster() ? 'Master: pode alterar todas as informações' : isConsulta() ? 'Consulta: vê painéis, análises e o mapa' : 'Auditor(a): lança vendas e pede alterações'}</small></span></span><button class="btn s" data-act="logout">Sair</button></div>
+      <label class="row" style="position:relative;overflow:hidden"><span><b class="t">${minhaFoto() ? 'Trocar minha foto' : 'Adicionar minha foto'}</b><small class="q">Aparece na entrada e no topo do app</small></span><span class="chev">${ICON.right}</span><input type="file" id="minhaFoto" accept="image/*" style="position:absolute;inset:0;opacity:0"></label>
+      ${minhaFoto() ? menuN('Remover minha foto', '', 'minhaFotoRemover') : ''}
     </div>
-    <div class="gutter section">
-      <h3 class="h2">Sincronização</h3>
-      <div class="card" style="padding:16px;display:grid;gap:12px">
-        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
-          <div><div style="font-weight:700">${S.syncing ? 'Sincronizando…' : S.queue.length ? S.queue.length + ' alteração(ões) aguardando envio' : 'Tudo enviado para a planilha'}</div>
-          <div class="muted" style="font-size:13px">${S.lastSync ? 'Última atualização: ' + new Date(S.lastSync).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'Ainda não sincronizado'}${S.syncErr ? ' · ' + esc(S.syncErr) : ''}</div></div>
-          <button class="btn primary" data-act="syncNow" ${S.syncing ? 'disabled' : ''}>${ICON.sync}Sincronizar</button>
-        </div>
-        ${S.queue.length ? `<div class="list" style="border-radius:10px;border:1px solid var(--line)">${S.queue.map(q => `<div class="row" style="grid-template-columns:1fr auto"><div><div class="t" style="white-space:normal;font-size:14px">${esc(qdesc(q))}</div>${q.error ? `<div class="s" style="color:var(--bad);white-space:normal">${esc(q.error)}</div>` : '<div class="s">Na fila</div>'}</div>${q.error ? `<div style="display:grid;gap:6px"><button class="quick" data-act="retry" data-qid="${q.qid}">Tentar</button><button class="quick" style="color:var(--bad)" data-act="descartar" data-qid="${q.qid}">Descartar</button></div>` : ''}</div>`).join('')}</div>` : ''}
-        ${errs.length ? '<div class="alert bad">Alguns itens foram recusados pela planilha. Corrija ou descarte.</div>' : ''}
-      </div>
-    </div>
-    ${isMaster() ? `<div class="gutter section" style="display:grid;gap:10px">
-      <h3 class="h2" style="margin:0">Cadastros</h3>
-      <button class="btn" style="width:100%" data-act="auditores">${ICON.user}Auditores: nome, senha, foto e perfil</button>
-      <button class="btn" style="width:100%" data-act="novaLoja">${ICON.plus}Cadastrar nova loja</button>
-      <button class="btn" style="width:100%" data-act="mesclar">${ICON.store}Mesclar lojas repetidas</button>
-      <button class="btn" style="width:100%" data-act="numerar">${ICON.edit}Contrato sequencial das eventuais</button>
-      <button class="btn" style="width:100%" data-act="recarregarLogos">${ICON.sync}Recarregar logos das lojas</button>
-      <button class="btn" style="width:100%" data-act="rotaConfig">${ICON.route}Lojas da rota diária</button>
-      <button class="btn" style="width:100%" data-act="regras">${ICON.chart}Regras e pontuação da equipe</button>
-      <h3 class="h2" style="margin:8px 0 0">Lojista e mapa</h3>
-      <button class="btn" style="width:100%" data-act="importar">${ICON.sync}Importar Com21, fluxo e faturamento</button>
-      <button class="btn" style="width:100%" data-act="abrasce">${ICON.chart}Indicadores da Abrasce</button>
-      <button class="btn" style="width:100%" data-act="faixas">${ICON.chart}Faixas de cor do mapa e limites</button>
-      ${cinemaSeparado().length ? `<button class="btn" style="width:100%" data-act="cinema">${ICON.store}Juntar as ${cinemaSeparado().length} lojas do cinema</button>` : ''}
-    </div>` : ''}
-    ${S.installEvt ? `<div class="gutter section"><h3 class="h2">Aplicativo</h3><button class="btn primary" style="width:100%" data-act="install">Instalar na tela inicial</button></div>` : ''}
-    <div class="gutter section">
-      <h3 class="h2">Aparência</h3>
-      <div class="seg" role="group" aria-label="Tema">${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([k, l]) => `<button data-tema="${k}" aria-pressed="${temaAtual() === k}">${l}</button>`).join('')}</div>
-      <div class="hint muted" style="font-size:12.5px;margin-top:8px">Automático segue o tema do celular.</div>
-    </div>
-    ${!isMaster() ? `<div class="gutter muted" style="font-size:12.5px;padding-block:8px 20px">Versão ${APP_VERSION}</div>` : `<div class="gutter section">
-      <h3 class="h2">Servidor</h3>
-      <div class="card" style="padding:16px;display:grid;gap:10px">
-        ${DEMO ? '<div class="muted">Modo demonstração: os dados ficam só nesta página.</div>' : `
-        <div class="field"><label for="cfgUrl">Endereço do App da Web (Apps Script)</label>
-        <input class="input" id="cfgUrl" value="${esc(S.apiUrl)}" style="font-size:13px" ${CFG.apiUrl ? 'readonly' : ''}></div>
-        ${CFG.apiUrl ? '<div class="hint muted" style="font-size:12.5px">Definido no arquivo config.js.</div>' : '<button class="btn" data-act="saveUrl">Salvar endereço</button>'}`}
-        <div class="muted" style="font-size:12.5px">Versão ${APP_VERSION}${S.data && S.data.version ? ' · servidor ' + esc(S.data.version) : ''}</div>
-      </div>
-    </div>`}
-  </div></main>
-  ${navbar('mais')}`;
+    ${S.confirmLogout && (S.queue.length || (!DEMO && !navigator.onLine)) ? `<div class="alert warn" style="margin-top:10px"><div>${S.queue.length ? `<b>Você tem ${contaVendas(S.queue)} sem enviar.</b> Conecte à internet antes de sair. Se sair assim mesmo, nada se perde: fica guardado neste aparelho até você entrar de novo aqui.` : ''}${!DEMO && !navigator.onLine ? `${S.queue.length ? '<br>' : ''}<b>Sem internet ninguém consegue entrar.</b> Se sair agora, o app só volta a funcionar neste aparelho quando houver sinal.` : ''}</div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap">${S.queue.length ? '<button data-act="syncNow">Enviar agora</button>' : ''}<button data-act="logoutJa">Sair assim mesmo</button><button data-act="logoutNao">Ficar</button></div></div>` : ''}
+    ${S.filaOutros.length ? `<div style="margin-top:10px;display:grid;gap:8px">${avisoFilaOutros()}</div>` : ''}
+    <h2>Sincronização</h2>
+    <div class="box"><div class="row"><span><b class="t" style="white-space:normal">${S.syncing ? 'Sincronizando…' : S.queue.length ? plural(S.queue.length, 'item', 'itens') + ' esperando envio' : 'Tudo enviado'}</b><small class="q">${S.lastSync ? 'Última atualização: ' + new Date(S.lastSync).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'Ainda não sincronizado'}${S.syncErr ? ' · ' + esc(S.syncErr) : ''}</small></span><button class="btn s" data-act="syncNow" ${S.syncing ? 'disabled' : ''}>${ICON.sync}Sincronizar</button></div>
+      ${S.queue.map(q => `<div class="row"><span><b class="t" style="white-space:normal;font-size:14px">${esc(qdesc(q))}</b><small class="q" ${q.error ? 'style="color:var(--bad)"' : ''}>${q.error ? esc(q.error) : 'Na fila'}</small></span>${q.error ? `<span style="display:grid;gap:6px"><button class="btn s" data-act="retry" data-qid="${q.qid}">Tentar</button><button class="btn s d" data-act="descartar" data-qid="${q.qid}">Descartar</button></span>` : '<span class="tag na">na fila</span>'}</div>`).join('')}</div>
+    ${errs.length ? '<div class="alert bad" style="margin-top:10px">Alguns itens não foram aceitos pela planilha. Corrija ou descarte.</div>' : ''}
+    ${isMaster() ? `<h2>Lojas</h2><div class="box">${menuN('Cadastrar nova loja', '', 'novaLoja')}${menuN('Lojas da rota diária', rotaConfigResumo(), 'rotaConfig')}${menuN('Juntar lojas repetidas', '', 'mesclar')}${cinemaSeparado().length ? menuN(`Juntar as ${cinemaSeparado().length} lojas do cinema`, '', 'cinema') : ''}${menuN('Contrato das lojas eventuais', 'Numeração em sequência', 'numerar')}${menuN('Recarregar logos', '', 'recarregarLogos')}</div>
+      <h2>Equipe</h2><div class="box">${menuN('Auditores', 'Nome, senha, foto e perfil', 'auditores')}</div>
+      <h2>Dados do Painel</h2><div class="box">${menuN('Importar relatórios', 'Com21, fluxo e faturamento', 'importar')}${menuN('Indicadores da Abrasce', '', 'abrasce')}${menuN('Aluguel percentual por contrato', 'Usado no ponto de equilíbrio', 'percTodos')}${menuN('Cores do mapa e limites', '', 'faixas')}</div>` : ''}
+    ${S.installEvt ? '<h2>Aplicativo</h2><button class="btn p" style="width:100%" data-act="install">Instalar na tela inicial</button>' : ''}
+    <h2>Aparência</h2>${segN([['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']], temaAtual(), 'data-tema')}
+    <p class="sub">Automático segue o tema do celular.</p>
+    ${isMaster() && !DEMO ? `<h2>Servidor</h2><div class="box" style="padding:12px 14px;display:grid;gap:8px"><label for="cfgUrl" style="font-weight:600;font-size:13.5px">Endereço do App da Web (Apps Script)</label><input class="in" id="cfgUrl" value="${esc(S.apiUrl)}" style="font-size:13px" ${CFG.apiUrl ? 'readonly' : ''}>${CFG.apiUrl ? '<small class="muted" style="border:0">Definido no arquivo config.js.</small>' : '<button class="btn" data-act="saveUrl">Salvar endereço</button>'}</div>` : ''}
+    <p class="sub" style="text-align:center;margin-top:20px">Versão ${APP_VERSION}${isMaster() && S.data && S.data.version ? ' · servidor ' + esc(S.data.version) : ''}</p>` })}`;
   return { html, mount() { const i = $('#minhaFoto'); if (i) i.addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; try { salvarMinhaFoto(await resizeImage(f, 320)); } catch (err) { toast('Não foi possível ler a imagem.'); } }); } };
 };
 function minhaFoto() { const a = audInfo(S.user && S.user.id); return a && a.foto ? a.foto : ''; }
@@ -4620,10 +3867,12 @@ function render() {
   const focusId = document.activeElement && document.activeElement.id;
   const selStart = document.activeElement && document.activeElement.selectionStart;
   app.innerHTML = current.html;
-  if (focusId && (focusId === 'busca' || focusId === 'hBusca' || focusId === 'cnpjIn')) {
+  if (focusId && ['busca', 'hBusca', 'pBusca', 'cnpjIn'].includes(focusId)) {
     const el = $('#' + focusId); if (el) { el.focus(); try { el.setSelectionRange(selStart, selStart); } catch (e) { /* */ } }
   }
+  document.body.style.overflow = current.cheia ? 'hidden' : '';
   if (current.mount) current.mount();
+  desenhaFolha();
 }
 /* Redesenha só se não houver formulário aberto (para não perder o que está sendo digitado) */
 function refresh(soft) {
@@ -4644,21 +3893,20 @@ function updateChrome(full) {
 
 /* ============================ Eventos ============================ */
 document.addEventListener('click', e => {
-  if (S.ui.mapaEdit && S.ui.mapaTool && isMaster() && e.target.closest('svg.planta')) return;
-  const t = e.target.closest('[data-esp],[data-anrank],[data-mpiso],[data-mmet],[data-mfonte],[data-act],[data-hordem],[data-tema],[data-jog],[data-paba],[data-rotatoggle],[data-gmes],[data-aud],[data-segval],[data-solic],[data-ptipo],[data-tab],[data-loja],[data-registrar],[data-venda],[data-filtro],[data-htab],[data-rank],[data-resp],[data-mot],[data-step],[data-who],[data-sit]');
+  if (e.target.id === 'folha') { S.folha = ''; return desenhaFolha(); }   // tocou fora da folha
+  const t = e.target.closest('[data-ltab],[data-pab],[data-pmodo],[data-pq],[data-pgraf],[data-mpiso],[data-mmet],[data-act],[data-hordem],[data-tema],[data-aud],[data-segval],[data-solic],[data-ptipo],[data-tab],[data-loja],[data-registrar],[data-venda],[data-filtro],[data-htab],[data-resp],[data-mot],[data-step],[data-who],[data-sit]');
   if (!t || t.disabled) return;
   const d = t.dataset;
   if (d.tab) return tab(d.tab);
-  if (d.esp) { if (S.ui.mapaTool && S.ui.mapaEdit) return; if (S.ui.mapaEdit && isMaster()) return go('mapaEspaco', { id: d.esp }); S.ui.mapaSel = S.ui.mapaSel === d.esp ? '' : d.esp; return refresh(); }
-  if (d.anrank) { S.ui.anRank = d.anrank; return refresh(); }
-  if (d.mpiso) { S.ui.mapaPiso = d.mpiso; S.ui.mapaSel = ''; return refresh(); }
-  if (d.mmet) { S.ui.mapaMet = d.mmet; return refresh(); }
-  if (d.mfonte) { S.ui.mapaFonte = d.mfonte; return refresh(); }
+  if (d.ltab) { cur().p.aba = d.ltab; render(); return window.scrollTo(0, 0); }
+  if (d.pab) { S.ui.painelAba = d.pab; render(); return window.scrollTo(0, 0); }
+  if (d.pmodo) { S.ui.pModo = d.pmodo; return render(); }
+  if (d.pq) { S.ui.pQ = d.pq; return render(); }
+  if (d.pgraf) { S.ui.pGraf = d.pgraf; return render(); }
+  if (d.mpiso) { S.ui.mapaPiso = d.mpiso; S.ui.mapaSel = ''; return render(); }
+  if (d.mmet) { S.ui.mapaMet = d.mmet; return render(); }
   if (d.hordem) { S.ui.histOrdem = d.hordem; S.ui.histLim = 12; return render(); }
   if (d.tema) { setTema(d.tema); $$('[data-tema]').forEach(b => b.setAttribute('aria-pressed', b === t)); return; }
-  if (d.paba) { go('painel', { aba: d.paba }); return window.scrollTo(0, 0); }
-  if (d.gmes) { S.ui.gameMes = d.gmes; return refresh(); }
-  if (d.jog) return go('jogador', { nome: d.jog, mes: S.ui.gameMes || today().slice(0, 7) });
   if (d.solic) return go('solic', { id: d.solic });
   if (d.aud) return go('audForm', { id: d.aud });
   if (d.segval) { $$('[data-segval]', t.parentNode).forEach(b => b.setAttribute('aria-pressed', b === t)); return; }
@@ -4670,10 +3918,9 @@ document.addEventListener('click', e => {
     return cur().v === 'proxima' ? replace('registrar', par) : go('registrar', par);
   }
   if (d.venda) return go('venda', { id: d.venda });
-  if (d.loja) return go('loja', { id: d.loja, mes: d.lojames || '' });
+  if (d.loja) return go('loja', { id: d.loja, mes: d.lojames || '', aba: d.laba || '' });
   if (d.filtro) { S.ui.filtro = d.filtro; persist(); return render(); }
   if (d.htab) { S.ui.histTab = d.htab; return render(); }
-  if (d.rank) { S.ui.rankBy = d.rank; return refresh(); }
   if (d.resp) { const r = $('#vResp'); r.value = d.resp; r.dataset.auto = ''; $('#respHint').textContent = ''; fieldErr('fdResp', ''); return; }
   if (d.mot) { const ta = $('#mTxt'); ta.value = ta.value ? ta.value + '. ' + d.mot : d.mot; return; }
   if (d.step) { const i = $('#vTicket'); i.value = Math.max(0, (+i.value || 0) + +d.step); i.dispatchEvent(new Event('input')); return; }
@@ -4683,14 +3930,13 @@ document.addEventListener('click', e => {
   switch (d.act) {
     case 'back': return back();
     case 'sync': case 'syncNow': return sync({ full: true, quiet: false, forcar: true });
-    case 'toggleBusca': S.ui.buscaAberta = !S.ui.buscaAberta; if (!S.ui.buscaAberta) S.ui.busca = ''; render(); { const b = $('#busca'); if (b) b.focus(); } return;
-    case 'toggleInativas': S.ui.inativas = !S.ui.inativas; persist(); return render();
+    case 'folha': S.folha = d.f; return desenhaFolha();
+    case 'folhaFecha': S.folha = ''; return desenhaFolha();
+    case 'refDia': S.ui.ref = d.dia === ontem() ? '' : d.dia; return render();
     case 'lojaMes': c.p.mes = d.mes; return refresh();
     case 'lojaMais': c.p.lim = (c.p.lim || 15) + 30; return refresh();
     case 'histMes': S.ui.histMes = d.mes; S.ui.histLim = 12; render(); return window.scrollTo(0, 0);
     case 'histMais': S.ui.histLim = (S.ui.histLim || 12) + 12; return refresh();
-    case 'painelMes': S.ui.painelMes = d.mes; return refresh();
-    case 'rankAll': S.ui.rankAll = !S.ui.rankAll; return refresh();
     case 'motivo': return go('motivo', { loja: d.id });
     case 'verSolic': S.ui.histTab = 'solic'; return tab('historico');
     case 'outlierOk': S.outlierOk = true; return saveVenda();
@@ -4731,8 +3977,6 @@ document.addEventListener('click', e => {
     }
     case 'recarregarLogos': S.logos = {}; persistLogos(); toast('Buscando os logos de novo…'); return loadLogos();
     case 'saveRota': return saveRota();
-    case 'regras': return go('regras');
-    case 'saveRegras': return saveRegras();
     case 'proxRota': return go('registrar', { loja: d.pl, data: d.pd, modo: 'rota' });
     case 'pedirAlteracao': return go('pedir', { id: d.id });
     case 'enviarPedido': return enviarPedido(d.id);
@@ -4829,18 +4073,30 @@ document.addEventListener('click', e => {
     case 'audFotoRemover': S.audFoto = ''; S.audFotoRemover = true; $('#audPrev').innerHTML = `<span class="avatar" style="width:72px;height:72px;border-radius:50%;background:var(--soft);color:var(--muted)">${ICON.user.replace('<svg', '<svg width="34" height="34"')}</span>`; t.hidden = true; return;
     case 'importar': S.imp = null; return go('importar');
     case 'desconectar': return desconectarAparelhos(d.id);
-    case 'rMes': S.ui.rMes = S.ui.anMes = S.ui.painelMes = d.mes; return refresh();
-    case 'pAbre': go('painel', { aba: d.aba }); return window.scrollTo(0, 0);
-    case 'projAno': S.ui.projAno = +d.ano; return refresh();
-    case 'premissas': return go('premissas', {});
-    case 'premissaLoja': return go('premissas', { c: d.c });
-    case 'savePremissas': return savePremissas();
-    case 'projExcel': return projExcel(+d.ano);
-    case 'rLimpar': S.ui.rTipo = S.ui.rSeg = S.ui.rLoja = ''; return refresh();
+    case 'rMes': S.ui.rMes = d.mes; S.ui.iMes = ''; return render();
+    case 'rLimpar': S.ui.rTipo = S.ui.rSeg = S.ui.pOrdem = ''; S.ui.encSel = []; return render();
+    case 'pVer': Object.assign(S.ui, { painelAba: 'lojas', pQ: d.q, pModo: d.modo, pBusca: '', pOrdem: '' }); render(); return window.scrollTo(0, 0);
+    case 'barraN': { const g = t.closest('.graf'); $$('button', g).forEach(b => b.classList.toggle('on', b === t)); g.querySelector('.tip').textContent = d.t; return; }
+    case 'iMes': S.ui.iMes = d.v; return refresh();
+    case 'irInad': { const h = $('#inad'); if (h) window.scrollTo({ top: h.getBoundingClientRect().top + window.scrollY - $('.n9.fixo').offsetHeight - 8, behavior: 'smooth' }); return; }
+    case 'painelExcel': return painelExcel(d.mes);
+    case 'plZoom': return +d.z ? vista.z(+d.z) : vista.fit();
+    case 'plEditar': return abreEditor();
+    case 'edPiso': S.ui.mapaPiso = d.p; return edPiso();
+    case 'edTool': Object.assign(ED, { tool: d.t, pts: null, cur: null, guia: [] }); if (d.t !== 'mover') ED.sel = null; edTela(); return edDesenha();
+    case 'edDes': return edVolta('des', 'ref');
+    case 'edRef': return edVolta('ref', 'des');
+    case 'edFecha': return edFecha();
+    case 'edTira': ED.pts.pop(); ED.cur = null; edTela(); return edDesenha();
+    case 'edEsconde': return edEsconde();
+    case 'edDup': return edDuplica();
+    case 'edApaga': return edApaga();
+    case 'edSalvar': return edSalvar();
     case 'resumoAtualizar': return atualizarResumo();
     case 'abrasce': return go('abrasce');
     case 'saveAbrasce': return saveAbrasce();
     case 'impColadoTipo': return importarColadoTipo(d.tipo);
+    case 'verNoMapa': S.ui.mapaPiso = d.id.slice(0, 2); S.ui.mapaSel = d.id; S.ui.painelAba = 'mapa'; return tab('painel');
     case 'mapaPick': return go('mapaPick', { id: d.id });
     case 'pickEspaco': { const lj = cur().p.id; return salvarEspaco(d.id, { IdLoja: lj }, today().slice(0, 7)).then(ok => { if (ok) { toast('Loja colocada no espaço ' + d.id + '.'); back(); } }); }
     case 'liberarEspaco': return salvarEspaco(d.id, { Rotulo: 'Disponível' }, today().slice(0, 7)).then(ok => { if (ok) { toast('Espaço ' + d.id + ' vago a partir deste mês.'); refresh(); } });
@@ -4851,34 +4107,25 @@ document.addEventListener('click', e => {
     case 'impEnviar': return enviarImportacao();
     case 'impColado': return importarColado();
     case 'analRecarregar': return loadAnal(true);
-    case 'anMes': S.ui.anMes = d.mes; return refresh();
-    case 'mapaZoom': S.ui.mapaZoom = +d.z; return refresh();
-    case 'mapaEdit': S.ui.mapaEdit = !S.ui.mapaEdit; S.ui.mapaSel = ''; S.ui.mapaTool = ''; return refresh();
-    case 'mapaAdd': S.ui.mapaTool = S.ui.mapaTool === 'draw' ? '' : 'draw'; return refresh();
-    case 'mapaTool': S.ui.mapaTool = d.t || ''; S.ui.mapaSel = ''; return refresh();
-    case 'mapaOcultar': if (S.ui.ocultarConf !== d.id) { S.ui.ocultarConf = d.id; render(); setTimeout(() => { if (S.ui.ocultarConf === d.id) { S.ui.ocultarConf = ''; if (cur().v === 'mapaEspaco') render(); } }, 5000); return; } S.ui.ocultarConf = ''; return ocultarEspaco(d.id, true);
-    case 'mapaDevolver': return ocultarEspaco(d.id, false);
-    case 'mapaExtraDel': if (S.ui.apagarConf !== d.id) { S.ui.apagarConf = d.id; render(); setTimeout(() => { if (S.ui.apagarConf === d.id) { S.ui.apagarConf = ''; if (cur().v === 'mapaEspaco') render(); } }, 5000); return; } S.ui.apagarConf = ''; return removerQuiosque(d.id);
     case 'percEditar': return go('percentuais', { c: d.c });
     case 'percTodos': return go('percentuais', {});
     case 'savePerc': return savePercentuais();
-    case 'alOrd': S.ui.alOrd = d.k; return refresh();
-    case 'encTog': { const a = encSel().slice(); const i = a.indexOf(d.n); if (i >= 0) a.splice(i, 1); else a.push(d.n); S.ui.encSel = a; S.ui.encAberto = true; if (a.length && !S.ui.alOrd) S.ui.alOrd = 'alug'; return refresh(); }
-    case 'encLimpar': S.ui.encSel = []; return refresh();
-    case 'encAbrir': S.ui.encAberto = !e.target.closest('details').open; return;
-    case 'alugExcel': return alugExcel(d.mes);
+    case 'encTog': { const a = encSel().slice(); const i = a.indexOf(d.n); if (i >= 0) a.splice(i, 1); else a.push(d.n); S.ui.encSel = a; return refresh(); }
     case 'percSug': $$('[data-pc][data-sug]').forEach(i => { if (!i.value.trim()) i.value = String(i.dataset.sug).replace('.', ','); }); return;
     case 'imprimir': return window.print();
     case 'mapaTrocar': return go('mapaEspaco', { id: d.id });
-    case 'mapaFechar': S.ui.mapaSel = ''; return refresh();
     case 'mapaAvisos': S.ui.mapaAvisos = !S.ui.mapaAvisos; return refresh();
     case 'escolher': return escolherEspaco(cur().p.id, d.val);
     case 'saveFaixas': return saveFaixas();
     case 'comparar': return go('comparar', { id: d.id, mes: d.mes });
-    case 'anMais': S.ui.anMais = Object.assign({}, S.ui.anMais, { [d.k]: !(S.ui.anMais || {})[d.k] }); return refresh();
   }
 });
 document.addEventListener('keydown', e => {
+  if (cur().v === 'planta' && ED && !/SELECT|INPUT/.test(e.target.tagName)) {
+    const c = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+    if (c && (k === 'z' || k === 'y')) { e.preventDefault(); return k === 'y' || e.shiftKey ? edVolta('ref', 'des') : edVolta('des', 'ref'); }
+    if (e.key === 'Delete' && ED.sel && edEsp(ED.sel)) return edApaga();
+  }
   if (e.key === 'Enter' && e.target.id === 'senha') doLogin();
   if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('store')) { e.preventDefault(); e.target.click(); }
 });
@@ -4895,6 +4142,7 @@ document.addEventListener('input', e => {
   }
   if (id === 'busca') { S.ui.busca = e.target.value; debounceRender(); }
   if (id === 'hBusca') { S.ui.histBusca = e.target.value; debounceRender(); }
+  if (id === 'pBusca') { S.ui.pBusca = e.target.value; debounceRender(); }
   if (id === 'espBusca') { S.ui.espBusca = e.target.value; filtrarEscolhas(); }
 });
 document.addEventListener('change', e => {
@@ -4903,7 +4151,8 @@ document.addEventListener('change', e => {
   if (id === 'refDate') { S.ui.ref = e.target.value && e.target.value !== ontem() ? e.target.value : ''; render(); }
   if (id === 'fPiso') { S.ui.piso = e.target.value; persist(); render(); }
   if (id === 'fOrdem') { S.ui.ordem = e.target.value; persist(); render(); }
-  if (id === 'fAtraso') { S.ui.atrasoDias = +e.target.value; render(); }
+  if (id === 'fAtraso') { S.ui.atrasoDias = +e.target.value === janelaAtraso() ? 0 : +e.target.value; render(); }
+  if (id === 'fInativas') { S.ui.inativas = e.target.checked; persist(); render(); }
   if (e.target.dataset && e.target.dataset.lojaflag) {
     const l = lojaById(e.target.dataset.id); if (!l) return;
     const campo = e.target.dataset.lojaflag;
@@ -4914,12 +4163,13 @@ document.addEventListener('change', e => {
     return refresh();
   }
   if (e.target.dataset && e.target.dataset.solchk) { const id = e.target.dataset.solchk; if (e.target.checked) S.selSolic.add(id); else S.selSolic.delete(id); return refresh(); }
-  if (e.target.dataset && e.target.dataset.rotachk) { S.rotaEdit[e.target.dataset.rotachk] = e.target.checked ? 'Sim' : 'Não'; const n = $('#rotaCount'); if (n) n.textContent = rotaConfigResumo(); }
+  if (e.target.dataset && e.target.dataset.rotachk) { S.rotaEdit[e.target.dataset.rotachk] = e.target.checked ? 'Sim' : 'Não'; const n = $('#rotaCount'); if (n) n.textContent = rotaConfigResumo(S.rotaEdit); }
   if (id === 'hAud') { S.ui.histAud = e.target.value; render(); }
   if (id === 'impArq') lerArquivoCom21(e.target.files[0]);
   if (id === 'impFluxo') lerArquivoGeral(e.target.files[0], 'fluxo');
   if (id === 'impFat') lerArquivoGeral(e.target.files[0], 'faturamento');
-  if (id === 'rTipo' || id === 'rSeg' || id === 'rLoja') { S.ui[id] = e.target.value; if (id !== 'rLoja') S.ui.rLoja = ''; refresh(); }
+  if (id === 'rTipo' || id === 'rSeg' || id === 'pOrdem') { S.ui[id] = e.target.value; render(); }
+  if (id === 'edLoja') { const v = e.target.value; edMuda(P => { P.loja[ED.sel] = v; }); }
   if (id === 'abMes') { S.ui.abMes = e.target.value; render(); }
   if (id === 'espDesde') { S.ui.espDesde = e.target.value; }
 });
@@ -4977,7 +4227,7 @@ setInterval(() => { if (S.user && S.queue.some(q => !q.error) && document.visibi
   if (!DEMO && !S.apiUrl) { S.stack = [{ v: 'setup', p: {} }]; return render(); }
   if (!S.user) { S.stack = [{ v: 'login', p: {} }]; render(); return loadAuditores(); }
   S.stack = [{ v: inicioPerfil(), p: {} }];
-  try { const an = await KV.get('anal'); if (an && an.r) { S.anal = an.r; S.analAt = an.at || 0; } } catch (e) { /* sem cache */ }
+  try { const an = await KV.get('anal'); if (an && an.r && an.r.est) { S.anal = an.r; S.analAt = an.at || 0; } } catch (e) { /* sem cache */ }
   render();
   sync({ full: true });
 })();
